@@ -254,8 +254,14 @@ private fun StringBuilder.appendHexInt(value: Any?, bitSize: Int = 32) {
     val unsigned = intVal.toUInt()
     val mask = if (bitSize >= 32) UInt.MAX_VALUE else ((1u shl bitSize) - 1u)
     val masked = unsigned and mask
+    val raw = masked.toString(16).uppercase()
+    val width = when {
+        raw.length <= 2 -> 2
+        raw.length <= 4 -> 4
+        else -> 8
+    }
     append("0x")
-    append(masked.toString(16).uppercase())
+    append(raw.padStart(width, '0'))
 }
 
 private fun StringBuilder.appendStringArg(value: String): StringBuilder {

@@ -107,7 +107,7 @@ class DisassemblyTests : LibTestSuite {
     }
 
     @Test
-    fun hex_int_format_omits_leading_zeros_and_preserves_unsigned_bit_width() {
+    fun hex_int_format_pads_to_byte_word_dword_widths_and_preserves_unsigned_bit_width() {
         val ir = BytecodeIr(
             listOf(
                 InstructionSegment(
@@ -128,6 +128,12 @@ class DisassemblyTests : LibTestSuite {
                         Instruction(
                             opcode = OP_LETI,
                             args = listOf(IntArg(60), IntArg(-1)),
+                            srcLoc = null,
+                            valid = true,
+                        ),
+                        Instruction(
+                            opcode = OP_LETI,
+                            args = listOf(IntArg(61), IntArg(0x10000)),
                             srcLoc = null,
                             valid = true,
                         ),
@@ -164,12 +170,13 @@ class DisassemblyTests : LibTestSuite {
             |.code
             |
             |0:
-            |    set_episode 0x0
-            |    set_floor_handler 0xB, 161
+            |    set_episode 0x00
+            |    set_floor_handler 0x0B, 161
             |    leti r60, 0xFFFFFFFF
+            |    leti r61, 0x00010000
             |    arg_pushb 0xFF
             |    arg_pushw 0xFFFF
-            |    arg_pushw 0x1A0
+            |    arg_pushw 0x01A0
             |    ret
             |
         """.trimMargin()
