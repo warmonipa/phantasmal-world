@@ -106,11 +106,83 @@ class DisassemblyTests : LibTestSuite {
         testDisassembly(ir, asm)
     }
 
+    @Test
+    fun hex_int_format_omits_leading_zeros_and_preserves_unsigned_bit_width() {
+        val ir = BytecodeIr(
+            listOf(
+                InstructionSegment(
+                    labels = mutableListOf(0),
+                    instructions = mutableListOf(
+                        Instruction(
+                            opcode = OP_SET_EPISODE_V3_V4,
+                            args = listOf(IntArg(0)),
+                            srcLoc = null,
+                            valid = true,
+                        ),
+                        Instruction(
+                            opcode = OP_SET_FLOOR_HANDLER_V3_V4,
+                            args = listOf(IntArg(11), IntArg(161)),
+                            srcLoc = null,
+                            valid = true,
+                        ),
+                        Instruction(
+                            opcode = OP_LETI,
+                            args = listOf(IntArg(60), IntArg(-1)),
+                            srcLoc = null,
+                            valid = true,
+                        ),
+                        Instruction(
+                            opcode = OP_ARG_PUSHB_V3_V4,
+                            args = listOf(IntArg(-1)),
+                            srcLoc = null,
+                            valid = true,
+                        ),
+                        Instruction(
+                            opcode = OP_ARG_PUSHW_V3_V4,
+                            args = listOf(IntArg(-1)),
+                            srcLoc = null,
+                            valid = true,
+                        ),
+                        Instruction(
+                            opcode = OP_ARG_PUSHW_V3_V4,
+                            args = listOf(IntArg(0x1A0)),
+                            srcLoc = null,
+                            valid = true,
+                        ),
+                        Instruction(
+                            opcode = OP_RET,
+                            args = emptyList(),
+                            srcLoc = null,
+                            valid = true,
+                        ),
+                    ),
+                )
+            )
+        )
+
+        val asm = """
+            |.code
+            |
+            |0:
+            |    set_episode 0x0
+            |    set_floor_handler 0xB, 161
+            |    leti r60, 0xFFFFFFFF
+            |    arg_pushb 0xFF
+            |    arg_pushw 0xFFFF
+            |    arg_pushw 0x1A0
+            |    ret
+            |
+        """.trimMargin()
+
+        testDisassembly(ir, asm, IntFormat.HEX)
+    }
+
     private fun testDisassembly(
         ir: BytecodeIr,
         expectedAsm: String,
+        intFormat: IntFormat = IntFormat.DECIMAL,
     ) {
-        val result = disassemble(ir, Version.BB_V4)
+        val result = disassemble(ir, Version.BB_V4, intFormat = intFormat)
 
         assertEquals(
             expectedAsm.split('\n'),

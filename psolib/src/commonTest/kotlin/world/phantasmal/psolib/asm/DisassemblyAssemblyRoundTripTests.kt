@@ -135,4 +135,28 @@ class DisassemblyAssemblyRoundTripTests : LibTestSuite {
 
         assertDeepEquals(origBytecode, newBytecode)
     }
+
+    @Test
+    fun assembling_hex_disassembled_bytecode_results_in_the_same_bytecode() =
+        testAsync {
+            val origBin = parseBin(readFile("/quests/ep2/seat of the heart (decompressed).bin"))
+            val origBytecode = origBin.bytecode
+            val ir = parseBytecode(
+                origBytecode,
+                origBin.labelOffsets,
+                setOf(0),
+                stringEncoding = BytecodeStringEncoding.UTF16,
+                lenient = false,
+            ).unwrap()
+
+            val hexAsm = disassemble(ir, BB, intFormat = IntFormat.HEX)
+            val result = assemble(hexAsm, BB)
+
+            assertTrue(result is Success)
+            assertTrue(result.problems.isEmpty())
+
+            val newBytecode = writeBytecode(result.value, BytecodeStringEncoding.UTF16, BB).bytecode
+
+            assertDeepEquals(origBytecode, newBytecode)
+        }
 }
