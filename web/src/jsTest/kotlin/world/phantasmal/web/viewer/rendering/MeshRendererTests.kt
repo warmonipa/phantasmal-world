@@ -20,7 +20,7 @@ import kotlin.math.PI
 class MeshRendererTests : WebTestSuite {
     @Test
     fun item_models_use_their_presentation_rotation() = test {
-        assertEquals(550, ViewerModel.ITEMS.size)
+        assertEquals(413 + 143, ViewerModel.ITEMS.size)
 
         for (model in ViewerModel.ITEMS) {
             assertIs<ViewerModel.Item>(model)
@@ -34,7 +34,11 @@ class MeshRendererTests : WebTestSuite {
         assertProfile(MeshRenderer.ItemPresentationProfile.Gun, 5, 126, 267)
         assertProfile(MeshRenderer.ItemPresentationProfile.Claw, 12, 184, 258)
         assertProfile(MeshRenderer.ItemPresentationProfile.Wok, 54)
-        assertProfile(MeshRenderer.ItemPresentationProfile.Default, 14, 271, 407)
+        assertProfile(MeshRenderer.ItemPresentationProfile.Default, 14)
+        for (slug in listOf("ItemModel_271_Texture_295", "ItemModel_407_Texture_431", "ItemModel_407_Texture_435")) {
+            val item = assertIs<ViewerModel.Item>(ViewerModel.findBySlug(slug))
+            assertEquals(MeshRenderer.ItemPresentationProfile.Default, MeshRenderer.presentationProfile(item), slug)
+        }
     }
 
     @Test

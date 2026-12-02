@@ -7,6 +7,8 @@ import world.phantasmal.cell.observeNow
 import world.phantasmal.core.disposable.Disposable
 import world.phantasmal.core.disposable.DisposableSupervisedScope
 import world.phantasmal.core.disposable.Disposer
+import world.phantasmal.psolib.Episode
+import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.asm.dataFlowAnalysis.ScriptNpcTemplate
 import world.phantasmal.psolib.asm.dataFlowAnalysis.scriptNpcTemplate
 import world.phantasmal.psolib.fileFormats.quest.EntityType
@@ -24,11 +26,15 @@ import world.phantasmal.webui.obj
 
 private val logger = KotlinLogging.logger {}
 
+internal fun cryotubeRenderVariant(episode: Episode?, areaId: Int?): Int =
+    if (episode == Episode.II && areaId == 11) 1 else 0
+
 class EntityMeshManager(
     private val questEditorStore: QuestEntitySelectionState,
     private val questEditorUiStore: QuestEditorUiStore,
     private val renderContext: QuestRenderContext,
     private val entityMeshLoader: EntityMeshLoader,
+    private val currentArea: () -> AreaModel? = { null },
 ) : DisposableContainer() {
     private val scope = addDisposable(DisposableSupervisedScope(this::class, Dispatchers.Main))
 
@@ -350,7 +356,10 @@ class EntityMeshManager(
 
     private fun entityRenderVariant(entity: QuestEntityModel<*, *>): Int? =
         if (entity is QuestObjectModel) {
-            entityTextureVariant(entity.type)?.variantOf(entity.entity)
+            if ((entity.type == ObjectType.LittleCryotube || entity.type == ObjectType.WideGlassWallBreakable)) {
+                val area = currentArea()
+                cryotubeRenderVariant(area?.episode, area?.id)
+            } else entityTextureVariant(entity.type)?.variantOf(entity.entity)
         } else {
             null
         }

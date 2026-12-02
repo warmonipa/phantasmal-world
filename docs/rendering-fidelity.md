@@ -47,8 +47,17 @@ rejects the mesh load even though the other cryotube variants render correctly.
 `63e5e8c2b0af366a27c0f5d04c3de09852161a7f703362ee9c53df251059de03`).
 The existing `547.xvm` is byte-identical to `data.gsl` → `obj_seabed_suiso.xvm`.
 `EntityAssetLoaderTests.tower_terminal_variant_loads_its_textured_model` exercises
-the quest parameter and real asset loading/conversion. This is a static model preview;
-the client's switch-controlled display effects are not simulated.
+the quest parameter and real asset loading/conversion. The BB lookup maps model values
+0–3 to BML entries 32, 0, 12 and 13. The breakable glass wall uses its intact-model
+indices 33, 31 and 11. Seabed Lower has a separate model and XVM pack.
+The editor selects this pack by actual map area and keeps the Tower on the standard pack.
+The client's switch-controlled display effects are outside the static preview.
+
+The five lobby objects use the original BB model and texture bindings. Pigeon and
+butterfly have distinct model choices, and the wedding arch includes two roots.
+The editor applies verified per-object event visibility. Viewer object previews are
+static and expose their verified selectors independently of a lobby event.
+See the [object source register](asset-completeness-object-bindings.json).
 
 - Unit tests: `XjTests`, `NjModelTests` (psolib); `MeshBuilderTests`, `XvrTextureConversionTests`
   (web). They cover vertex color and strip table parsing, NJ colors, diffuse and texture flags, the
@@ -77,6 +86,11 @@ the client's switch-controlled display effects are not simulated.
 
 The separate [asset completeness audit TODO](asset-completeness-todo.md) tracks missing
 models, variants, textures, and other resources across Quest Editor and Viewer.
+
+The nonweapon Viewer catalog uses 143 verified BB V4 ItemPMT model/texture pairs.
+The five confirmed multipart Mags include both geometry roots in their static previews.
+Game-screen comparison, runtime Mag placement, colors and animation remain open.
+See the [source and test evidence](asset-completeness-review-ledger.md#第-2-批非武器-viewer-目录).
 
 | Item | Notes |
 | --- | --- |

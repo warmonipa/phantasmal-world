@@ -73,7 +73,11 @@ class ItemAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
 }
 
 internal fun selectXjRoot(index: Int, roots: List<XjObject>): XjObject =
-    if (index == WOK_MODEL_INDEX) combineXjRoots(roots) else roots.first()
+    when (index) {
+        // BB initializes both NJCM blocks for these five multipart Mags.
+        WOK_MODEL_INDEX, 276, 289, 317, 318, 319 -> combineXjRoots(roots)
+        else -> roots.first()
+    }
 
 internal fun combineXjRoots(roots: List<XjObject>): XjObject {
     require(roots.isNotEmpty()) { "An item model must contain at least one XJ root." }

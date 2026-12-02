@@ -115,9 +115,15 @@ class AssetCompletenessAuditTests : WebTestSuite {
 
     @Test fun viewer_objects() = testAsync {
         for (entry in ViewerModel.ALL.filterIsInstance<ViewerModel.Object>()) {
-            audit("viewer-object/${entry.objectType.name}") {
+            val variant = entry.modelIndex?.let { "/$it" } ?: ""
+            audit("viewer-object/${entry.objectType.name}$variant") {
                 val loader = ObjectAssetLoader(assets)
-                try { convert(loader.loadNinjaObject(entry.objectType), loader.loadXvrTextures(entry.objectType)) }
+                try {
+                    convert(
+                        loader.loadNinjaObject(entry.objectType, entry.modelIndex),
+                        loader.loadXvrTextures(entry.objectType, entry.modelIndex),
+                    )
+                }
                 finally { loader.dispose() }
             }
         }

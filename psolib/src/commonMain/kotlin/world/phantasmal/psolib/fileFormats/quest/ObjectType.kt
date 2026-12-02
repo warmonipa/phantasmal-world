@@ -2370,6 +2370,8 @@ enum class ObjectType(
                 type = EntityPropType.I32,
                 description = "Which movement path the pigeon follows (0 to 2).",
             ),
+            EntityProp(name = "Season", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 60, type = EntityPropType.I32),
         ),
     ),
     ButterflyLobby(

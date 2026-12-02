@@ -147,7 +147,13 @@ class QuestObject(override var floorId: Int, override val data: Buffer) : QuestE
             ObjectType.LaserDetect,
             -> 48
 
+            ObjectType.SpiderPlant,
+            ObjectType.ButterflyLobby,
             ObjectType.Sonic,
+            ObjectType.JungleDesign,
+            ObjectType.OozingDesertPlant,
+            ObjectType.UnknownItem897,
+            ObjectType.UnknownItem901,
             ObjectType.LittleCryotube,
             ObjectType.Cactus,
             ObjectType.BigBrownRock,
@@ -156,8 +162,10 @@ class QuestObject(override var floorId: Int, override val data: Buffer) : QuestE
             -> 52
 
             ObjectType.ForestConsole,
+            ObjectType.WideGlassWallBreakable,
             -> 56
 
+            ObjectType.LobbyPigeon,
             ObjectType.PrincipalWarp,
             ObjectType.LaserFence,
             ObjectType.LaserSquareFence,
@@ -175,9 +183,15 @@ class QuestObject(override var floorId: Int, override val data: Buffer) : QuestE
 
             ObjectType.Saw,
             ObjectType.LaserDetect,
-            -> data.getFloat(48).safeRoundToInt()
+            -> data.getFloat(48).toInt()
 
+            ObjectType.SpiderPlant,
+            ObjectType.ButterflyLobby,
             ObjectType.Sonic,
+            ObjectType.JungleDesign,
+            ObjectType.OozingDesertPlant,
+            ObjectType.UnknownItem897,
+            ObjectType.UnknownItem901,
             ObjectType.LittleCryotube,
             ObjectType.Cactus,
             ObjectType.BigBrownRock,
@@ -186,8 +200,10 @@ class QuestObject(override var floorId: Int, override val data: Buffer) : QuestE
             -> data.getInt(52)
 
             ObjectType.ForestConsole,
+            ObjectType.WideGlassWallBreakable,
             -> data.getInt(56)
 
+            ObjectType.LobbyPigeon,
             ObjectType.PrincipalWarp,
             ObjectType.LaserFence,
             ObjectType.LaserSquareFence,
@@ -206,7 +222,13 @@ class QuestObject(override var floorId: Int, override val data: Buffer) : QuestE
                 ObjectType.LaserDetect,
                 -> data.setFloat(48, value.toFloat())
 
+                ObjectType.SpiderPlant,
+                ObjectType.ButterflyLobby,
                 ObjectType.Sonic,
+                ObjectType.JungleDesign,
+                ObjectType.OozingDesertPlant,
+                ObjectType.UnknownItem897,
+                ObjectType.UnknownItem901,
                 ObjectType.LittleCryotube,
                 ObjectType.Cactus,
                 ObjectType.BigBrownRock,
@@ -215,8 +237,10 @@ class QuestObject(override var floorId: Int, override val data: Buffer) : QuestE
                 -> data.setInt(52, value)
 
                 ObjectType.ForestConsole,
+                ObjectType.WideGlassWallBreakable,
                 -> data.setInt(56, value)
 
+                ObjectType.LobbyPigeon,
                 ObjectType.PrincipalWarp,
                 ObjectType.LaserFence,
                 ObjectType.LaserSquareFence,

@@ -29,7 +29,7 @@ import world.phantasmal.web.questEditor.loading.ParticleAssetLoader
 import world.phantasmal.web.questEditor.loading.SymbolChatColliRepository
 import world.phantasmal.web.questEditor.models.QuestModel
 import world.phantasmal.web.questEditor.models.QuestNpcModel
-import world.phantasmal.web.questEditor.models.lobbyEventSeasonOk
+import world.phantasmal.web.questEditor.models.lobbyObjectSeasonCell
 import world.phantasmal.web.questEditor.stores.*
 import world.phantasmal.web.externals.three.Object3D
 
@@ -213,8 +213,8 @@ class QuestEditorMeshManager(
                         } else {
                             it.floorId == area.id
                         }
-                        val seasonOk = lobbyEventSeasonOk(it.type.lobbyEvent, selectedLobbyEvent)
-                        it.sectionInitialized and (areaMatch && seasonOk)
+                        val seasonOk = lobbyObjectSeasonCell(it, selectedLobbyEvent)
+                        it.sectionInitialized and seasonOk and areaMatch
                     }
                 } else {
                     emptyListCell()

@@ -14,31 +14,40 @@ import world.phantasmal.psolib.fileFormats.ninja.parseXj
 import world.phantasmal.psolib.fileFormats.ninja.parseXvm
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.web.core.loading.AssetLoader
+import world.phantasmal.web.core.loading.originalObjectGeometrySuffix
+import world.phantasmal.web.core.loading.originalObjectTexturePath
+import world.phantasmal.web.core.loading.originalObjectVariant
 import world.phantasmal.web.core.loading.LoadingCache
 import world.phantasmal.webui.DisposableContainer
 
 private val logger = KotlinLogging.logger {}
 
 class ObjectAssetLoader(private val assetLoader: AssetLoader) : DisposableContainer() {
-    private val ninjaObjectCache: LoadingCache<ObjectType, NinjaObject<*, *>> =
+    private data class ModelKey(val objectType: ObjectType, val model: Int?)
+
+    private val ninjaObjectCache: LoadingCache<ModelKey, NinjaObject<*, *>> =
         addDisposable(LoadingCache(::loadGeometry) { /* Nothing to dispose. */ })
 
-    private val xvrTextureCache: LoadingCache<ObjectType, List<XvrTexture>> =
+    private val xvrTextureCache: LoadingCache<ModelKey, List<XvrTexture>> =
         addDisposable(LoadingCache(::loadTextures) { /* Nothing to dispose. */ })
 
-    suspend fun loadNinjaObject(objectType: ObjectType): NinjaObject<*, *> =
-        ninjaObjectCache.get(objectType)
+    suspend fun loadNinjaObject(objectType: ObjectType, model: Int? = null): NinjaObject<*, *> =
+        ninjaObjectCache.get(ModelKey(objectType, originalObjectVariant(objectType, model)))
 
-    suspend fun loadXvrTextures(objectType: ObjectType): List<XvrTexture> =
-        xvrTextureCache.get(objectType)
+    suspend fun loadXvrTextures(objectType: ObjectType, model: Int? = null): List<XvrTexture> =
+        xvrTextureCache.get(ModelKey(objectType, originalObjectVariant(objectType, model)))
 
-    private suspend fun loadGeometry(objectType: ObjectType): NinjaObject<*, *> {
+    private suspend fun loadGeometry(key: ModelKey): NinjaObject<*, *> {
+        val (objectType, model) = key
         val geomFormat = objectTypeToGeometryFormat(objectType)
+        val confirmed = originalObjectTexturePath(objectType, model) != null
+        val selectedSuffix = originalObjectGeometrySuffix(objectType, model)
         val geomParts = objectGeometryParts(objectType).mapNotNull { suffix ->
-            objectTypeToPath(objectType, suffix, geomFormat)?.let { path ->
+            objectTypeToPath(objectType, selectedSuffix ?: suffix, geomFormat)?.let { path ->
                 try {
                     Pair(path, assetLoader.loadArrayBuffer(path))
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    if (confirmed) throw e
                     null
                 }
             }
@@ -52,7 +61,11 @@ class ObjectAssetLoader(private val assetLoader: AssetLoader) : DisposableContai
         return ninjaObject ?: error("Failed to load object geometry for ${objectType.uniqueName}.")
     }
 
-    private suspend fun loadTextures(objectType: ObjectType): List<XvrTexture> {
+    private suspend fun loadTextures(key: ModelKey): List<XvrTexture> {
+        val (objectType, model) = key
+        originalObjectTexturePath(objectType, model)?.let { path ->
+            return parseXvm(assetLoader.loadArrayBuffer(path).cursor(Endianness.Little)).unwrap().textures
+        }
         val suffix =
             if (
                 objectType === ObjectType.FloatingRocks ||
@@ -131,6 +144,7 @@ private fun objectGeometryParts(type: ObjectType): List<String?> =
         ObjectType.ChristmasTree -> listOf("", "-2", "-3", "-4")
         ObjectType.TwentyFirstCentury -> listOf("", "-2")
         ObjectType.WelcomeBoard -> listOf("")
+        ObjectType.WeddingLobby -> listOf("", "-1")
         ObjectType.ForestDoor -> listOf("", "-2", "-3", "-4", "-5")
         ObjectType.ForestSwitch -> listOf("", "-2", "-3")
         ObjectType.LaserFence -> listOf("", "-2")
@@ -189,6 +203,11 @@ private fun objectTypeToGeometryFormat(type: ObjectType): ObjectGeomFormat =
         ObjectType.BeeHive,
         ObjectType.LobbyPigeon,
         ObjectType.ContainerJungEnemy,
+        ObjectType.BreakableBrownRock,
+        ObjectType.OozingDesertPlant,
+        ObjectType.UnknownItem897,
+        ObjectType.UnknownItem901,
+        ObjectType.DesertPlantHasCollision,
         -> ObjectGeomFormat.Nj
 
         else -> ObjectGeomFormat.Xj

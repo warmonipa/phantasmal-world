@@ -6,14 +6,21 @@ import kotlin.test.assertNotNull
 
 class ViewerModelTests {
     @Test
-    fun item_model_ranges_use_their_actual_kinds() {
+    fun nonweapon_models_use_their_pmt_names_categories_and_texture_selectors() {
         assertEquals(ViewerModel.ItemKind.Weapon, item(270).kind)
-        assertEquals(ViewerModel.ItemKind.Mag, item(271).kind)
-        assertEquals(ViewerModel.ItemKind.Mag, item(294).kind)
-        assertEquals(ViewerModel.ItemKind.Barrier, item(295).kind)
-
         assertEquals(413, group(ViewerModel.ItemKind.Weapon).items.size)
-        assertEquals(24, group(ViewerModel.ItemKind.Mag).items.size)
+
+        val mags = group(ViewerModel.ItemKind.Mag).items.filterIsInstance<ViewerModel.Item>()
+        val shields = group(ViewerModel.ItemKind.Barrier).items.filterIsInstance<ViewerModel.Item>()
+        assertEquals(77, mags.size)
+        assertEquals(66, shields.size)
+        assertEquals("Mag", mags.single { it.index == 271 && it.textureIndex == 295 }.uiName)
+        assertEquals("Durga", mags.single { it.index == 295 && it.textureIndex == 319 }.uiName)
+        assertEquals("Sato", mags.single { it.index == 335 && it.textureIndex == 359 }.uiName)
+        assertEquals("Agastya", mags.single { it.index == 348 && it.textureIndex == 372 }.uiName)
+        assertEquals("Red Ring", shields.single { it.index == 354 && it.textureIndex == 378 }.uiName)
+        assertEquals(listOf(424) + (436..444), shields.filter { it.index == 400 }.map { it.textureIndex })
+        assertEquals(143, (mags + shields).map { it.slug }.toSet().size)
     }
 
     @Test

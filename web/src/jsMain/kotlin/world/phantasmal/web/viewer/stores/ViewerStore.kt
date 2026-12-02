@@ -370,7 +370,7 @@ class ViewerStore(
                 is ViewerModel.Character -> characterClassAssetLoader.loadNinjaObject(model.characterClass)
                 is ViewerModel.Npc -> npcAssetLoader.loadNinjaObject(model.npcType, ultimate)
                 is ViewerModel.Item -> itemAssetLoader.loadNinjaObject(model.index)
-                is ViewerModel.Object -> objectAssetLoader.loadNinjaObject(model.objectType)
+                is ViewerModel.Object -> objectAssetLoader.loadNinjaObject(model.objectType, model.modelIndex)
             }
             if (!isCurrentModelLoad(revision)) return
 
@@ -381,7 +381,7 @@ class ViewerStore(
                     )
                     is ViewerModel.Npc -> npcAssetLoader.loadXvrTextures(model.npcType, ultimate)
                     is ViewerModel.Item -> itemAssetLoader.loadXvrTextures(model.textureIndex)
-                    is ViewerModel.Object -> objectAssetLoader.loadXvrTextures(model.objectType)
+                    is ViewerModel.Object -> objectAssetLoader.loadXvrTextures(model.objectType, model.modelIndex)
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e

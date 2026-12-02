@@ -218,15 +218,29 @@ model and select a different texture from ItemPMT. For example, Agito (1975, 197
 1991, and 2001) uses model 15 and texture 271 for every year. Orotiagito shares model 15 but uses
 texture 15.
 
+The Mag and shield catalog uses 143 distinct model/texture pairs from the BB V4 Ephinea ItemPMT
+and Unitxt for the bundled Ep4 archives. A model can appear with several textures, such as Genpei.
+
 Viewer URLs always contain the selected `model` when one is selected. The `section_id` and `body`
 parameters apply only to character models and are removed from NPC and item model URLs.
 
 Item model archives can contain more than one XJ or NJ root. The viewer preserves the original
 behavior of rendering only the first root unless a model has a verified multi-component catalog
-presentation. Currently, only model 54 (`Wok of Akiko's Shop`) combines its two XJ roots (the wok
-and ladle) and enables UV-less texture environment mapping. These are model-specific exceptions;
-they must not be inferred globally from root count, missing UVs, or the PMT weapon kind because
-those properties are also used by unrelated weapon geometry and effects.
+presentation. Model 54 (`Wok of Akiko's Shop`) combines the wok and ladle and enables UV-less
+texture environment mapping. Varaha, Garuda, Angel's Wing, Devil's Wing and Elenor each retain
+both client-confirmed geometry roots in the static preview. Mag animation, runtime placement and
+coloring are outside this preview. Record the client evidence for an additional multipart model
+before changing its assembly.
+
+For lobby objects the Viewer exposes verified model variants and shows the wedding
+arch's two static parts. The Editor also applies the selected lobby event and the
+pigeon's DAT parameters. The butterfly uses two original model/texture pairs.
+Pigeon, curtain, wedding arch and tree use the original shared lobby XVM.
+
+LittleCryotube has four verified models. Seabed Lower uses a separate pack in the
+Editor. The Viewer shows the standard pack, which the Editor also uses for the Tower.
+Original source and static preview limits are recorded in the
+[asset completeness ledger](../docs/asset-completeness-review-ledger.md).
 
 Weapon catalog rotations and multi-item layouts are likewise explicit model-index presentation
 rules. When adjusting a named weapon, retain the established defaults for every unverified model
@@ -382,7 +396,7 @@ without a position change must not trigger another plan.
 
 An object without a static model is not necessarily invisible. `ObjectVisualClass` distinguishes
 static models, editor-only markers, invisible logic, runtime-generated visuals, known unavailable
-models, and unverified object types. The Quest Editor asset loader and standalone Viewer share this
+models, types outside the BB visual baseline, and unverified types. The Editor and Viewer share this
 classification so model availability cannot drift between them. The yellow cylinder remains the
 generic fallback representation for the non-static classes until each class receives a dedicated
 editor marker.
@@ -392,18 +406,19 @@ cross-version reference; qedit labels are reference material only. In particular
 Lobby Game Menu Collision, `0x0212` is Seagull, `0x0213` is Jungle Design, and `0x02BA` is Quest
 Collision 2.
 
-The 82 object types that intentionally do not load a static model are distributed as follows. These
+The 76 object types that intentionally do not load a static model are distributed as follows. These
 counts describe object types, not the number or spatial distribution of instances on a particular
 quest floor.
 
 | Visual class | Object types | Meaning | Representative objects |
 | --- | ---: | --- | --- |
 | `EditorMarker` | 1 | Editor-only position marker | Player Set |
-| `InvisibleLogic` | 36 | Non-rendered triggers, collisions, controllers, and forced transitions | Event Collision, Quest Collision 2, Insta Warp, Lobby Game Menu Collision |
+| `InvisibleLogic` | 39 | Non-rendered triggers, collisions, controllers, and forced transitions | Event Collision, Quest Collision 2, EP4 push, game-flag and HP-drain zones |
 | `RuntimeVisual` | 21 | Client- or map-specific visuals without a standalone editor object model | Particle, Lens Flare, Seagull, Barba Ray Teleporter |
-| `UnavailableModel` | 12 | Visible or model-backed objects for which the editor has no usable model mapping | Jungle Design, Ruins enemy boxes, Solid Desert Plant, GBA Station |
-| `Unverified` | 12 | Object types whose visual semantics have not been confirmed | Unknown object types, Battery |
-| **Total** | **82** | All explicitly classified non-static object types | |
+| `OutsideBlueBurst` | 2 | Registration outside the BB asset baseline | GC GBA Station, V0–V2 Battery |
+| `UnavailableModel` | 7 | Visible or model-backed objects for which the editor has no usable model mapping | Ruins enemy boxes, EP4 test door |
+| `Unverified` | 6 | Object types whose visual semantics have not been confirmed | Unknown type IDs, EP4 test moving-platform objects |
+| **Total** | **76** | All explicitly classified non-static object types | |
 
 `StaticModel` objects normally render their loaded asset and are not included in the table. A
 non-static class, or a static asset that loads but contains no usable geometry, falls back to the

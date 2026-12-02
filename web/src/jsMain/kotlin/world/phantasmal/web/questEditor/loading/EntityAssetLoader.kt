@@ -15,6 +15,9 @@ import world.phantasmal.psolib.fileFormats.quest.EntityType
 import world.phantasmal.psolib.fileFormats.quest.NpcType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.web.core.loading.AssetLoader
+import world.phantasmal.web.core.loading.originalObjectVariant
+import world.phantasmal.web.core.loading.originalObjectGeometrySuffix
+import world.phantasmal.web.core.loading.originalObjectTexturePath
 import world.phantasmal.web.core.loading.LoadingCache
 import world.phantasmal.web.core.loading.NPCS_WITH_ULTIMATE_SKIN
 import world.phantasmal.web.core.models.ObjectVisualClass
@@ -87,9 +90,14 @@ class EntityAssetLoader internal constructor(
         renderVariant: Int?,
     ): InstancedMesh {
         // Types without a texture variant share one cache entry regardless of renderVariant.
-        val normalizedVariant = entityTextureVariant(type)?.let { renderVariant }
+        val normalizedVariant = when {
+            type == ObjectType.LittleCryotube || type == ObjectType.WideGlassWallBreakable -> renderVariant
+            entityTextureVariant(type) != null -> renderVariant
+            else -> null
+        }
+        val normalizedModel = if (type is ObjectType) originalObjectVariant(type, model) ?: model else model
         return cloneInstancedMeshWithOwnedResources(instancedMeshCache.get(
-            EntityMeshKey(type, model, ultimate, normalizedVariant)
+            EntityMeshKey(type, normalizedModel, ultimate, normalizedVariant)
         ))
     }
 
@@ -173,8 +181,15 @@ class EntityAssetLoader internal constructor(
     ): InstancedMesh? {
         val geomFormat = entityTypeToGeometryFormat(type)
 
-        val geomParts = geometryParts(type).mapNotNull { suffix ->
-            loadAssetBuffer(type, AssetType.Geometry, suffix, model, geomFormat, ultimate)
+        val lowerSeabedObject = (type == ObjectType.LittleCryotube || type == ObjectType.WideGlassWallBreakable) && renderVariant == 1
+        val parts = if (type is ObjectType && originalObjectGeometrySuffix(type, model) != null) listOf(null) else geometryParts(type)
+        val geomParts = parts.mapNotNull { suffix ->
+            val selectedSuffix = when {
+                lowerSeabedObject -> "-lower-${model ?: 0}"
+                type is ObjectType -> originalObjectGeometrySuffix(type, model) ?: suffix
+                else -> suffix
+            }
+            loadAssetBuffer(type, AssetType.Geometry, selectedSuffix, model, geomFormat, ultimate)
         }
 
         val ninjaObject = when (geomFormat) {
@@ -183,7 +198,7 @@ class EntityAssetLoader internal constructor(
             GeomFormat.Rel -> parseGeometry(type, geomParts, ::parseRelNj)
         } ?: return null
 
-        val textures = loadTextures(type, model, ultimate)
+        val textures = loadTextures(type, model, ultimate, lowerSeabedObject)
 
         return ninjaObjectToInstancedMesh(
             ninjaObject,
@@ -218,6 +233,10 @@ class EntityAssetLoader internal constructor(
         geomFormat: GeomFormat,
         ultimate: Boolean,
     ): Pair<String, ArrayBuffer>? {
+        if (type is ObjectType && assetType == AssetType.Texture && suffix != "-lower") {
+            originalObjectTexturePath(type, model)?.let { return it to loadArrayBuffer(it) }
+        }
+
         val path = entityTypeToPath(type, assetType, suffix, model, geomFormat, ultimate)
             ?: return null
 
@@ -236,9 +255,12 @@ class EntityAssetLoader internal constructor(
         type: EntityType,
         model: Int?,
         ultimate: Boolean,
+        lowerSeabedObject: Boolean,
     ): List<XvrTexture> {
         val suffix =
-            if (
+            if (lowerSeabedObject) {
+                "-lower"
+            } else if (
                 type === ObjectType.FloatingRocks ||
                 type === ObjectType.BigBrownRock
             ) {
@@ -249,7 +271,7 @@ class EntityAssetLoader internal constructor(
 
         // GeomFormat is irrelevant for textures.
         val (path, buffer) =
-            loadAssetBuffer(type, AssetType.Texture, suffix, model, GeomFormat.Nj, ultimate)
+            loadAssetBuffer(if (lowerSeabedObject) ObjectType.LittleCryotube else type, AssetType.Texture, suffix, model, GeomFormat.Nj, ultimate)
                 ?: return emptyList()
 
         val xvm = parseXvm(buffer.cursor(endianness = Endianness.Little))
@@ -418,6 +440,7 @@ private fun geometryParts(type: EntityType): List<String?> =
         ObjectType.ChristmasTree -> listOf("", "-2", "-3", "-4")
         ObjectType.TwentyFirstCentury -> listOf("", "-2")
         ObjectType.WelcomeBoard -> listOf("") // TODO: position part 2 correctly.
+        ObjectType.WeddingLobby -> listOf("", "-1")
         ObjectType.ForestDoor -> listOf("", "-2", "-3", "-4", "-5")
         ObjectType.ForestSwitch -> listOf("", "-2", "-3")
         ObjectType.LaserFence -> listOf("", "-2")
@@ -507,6 +530,11 @@ private fun entityTypeToGeometryFormat(type: EntityType): GeomFormat =
                 ObjectType.BeeHive,
                 ObjectType.LobbyPigeon,
                 ObjectType.ContainerJungEnemy,
+                ObjectType.BreakableBrownRock,
+                ObjectType.OozingDesertPlant,
+                ObjectType.UnknownItem897,
+                ObjectType.UnknownItem901,
+                ObjectType.DesertPlantHasCollision,
                 -> GeomFormat.Nj
 
                 else -> GeomFormat.Xj

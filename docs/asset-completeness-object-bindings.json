@@ -1,0 +1,665 @@
+{
+  "client_data_gsl_sha256": "043a6e96a04756ea9a373f2c9758d5ce7d1f90c6158b23b198e8f9942e74c229",
+  "files": {
+    "386.xvm": {
+      "archive": "obj_lobby_main.xvm",
+      "stream": "texture",
+      "bytes": 148352,
+      "sha256": "8271e0370faa1c063d7253fa7604b4d00a00790c8e1ebfa1980a4b46d8ea68e8"
+    },
+    "387-1.nj": {
+      "archive": "bm_obj_lobby_pigeon.bml",
+      "archive_sha256": "6e18e9ea40c0a6b82f33b177c6a7ea752a4a4a46c3684069ace61084cec81df0",
+      "entry": 1,
+      "entry_name": "lobby_obj_karasu.nj",
+      "stream": "model",
+      "bytes": 1496,
+      "sha256": "d781ba40aef4ff81bff07a110980c1f07e9fbbba3ef90d6a4a045964fd078298"
+    },
+    "387.nj": {
+      "archive": "bm_obj_lobby_pigeon.bml",
+      "archive_sha256": "6e18e9ea40c0a6b82f33b177c6a7ea752a4a4a46c3684069ace61084cec81df0",
+      "entry": 0,
+      "entry_name": "lobby_obj_hato.nj",
+      "stream": "model",
+      "bytes": 1496,
+      "sha256": "1a2b8233cabb0e488240afc9cab531c5e01314e6355bfe9a62332d2b66a0b745"
+    },
+    "388-1.xj": {
+      "archive": "bm_butterfly_lobby.bml",
+      "archive_sha256": "0afd206e8ffdbea4bf02f6e02dd75da2b0ca735b4a45d3d6d23fcc24fe898208",
+      "entry": 1,
+      "entry_name": "lobby_chou01_red.xj",
+      "stream": "model",
+      "bytes": 1024,
+      "sha256": "b9cada866e261fafd76b5f7cb3db889e664c726b63165b7ec7031ad6f185abc7"
+    },
+    "388-1.xvm": {
+      "archive": "bm_butterfly_lobby.bml",
+      "archive_sha256": "0afd206e8ffdbea4bf02f6e02dd75da2b0ca735b4a45d3d6d23fcc24fe898208",
+      "entry": 1,
+      "entry_name": "lobby_chou01_red.xj",
+      "stream": "texture",
+      "bytes": 640,
+      "sha256": "92b4fbeb24cb663931b6014fb476288be513880aa77434d8baa8759ecd41ef66"
+    },
+    "388.xj": {
+      "archive": "bm_butterfly_lobby.bml",
+      "archive_sha256": "0afd206e8ffdbea4bf02f6e02dd75da2b0ca735b4a45d3d6d23fcc24fe898208",
+      "entry": 0,
+      "entry_name": "lobby_chou00_bule.xj",
+      "stream": "model",
+      "bytes": 1024,
+      "sha256": "74d8b5951c21e5624a056a8e9f24a373da5d31f88b8d98e618d9979e1929f294"
+    },
+    "388.xvm": {
+      "archive": "bm_butterfly_lobby.bml",
+      "archive_sha256": "0afd206e8ffdbea4bf02f6e02dd75da2b0ca735b4a45d3d6d23fcc24fe898208",
+      "entry": 0,
+      "entry_name": "lobby_chou00_bule.xj",
+      "stream": "texture",
+      "bytes": 640,
+      "sha256": "f1055b08d4cdb2ca48a759ca6f131d0bb0a91203372e643002128cbd9aa0483e"
+    },
+    "392.xj": {
+      "archive": "bm_obj_lobby_curtain.bml",
+      "archive_sha256": "4ed2944d85f11586c240e9477e85cd43e206af156f2208d6bb9df3d856e6e49c",
+      "entry": 0,
+      "entry_name": "lobby_kouhaku_hashira.xj",
+      "stream": "model",
+      "bytes": 12832,
+      "sha256": "c91ef0952bfeb00115d1da3d1ed52efa18b056d4da587911a9166978a6d06baa"
+    },
+    "393-1.xj": {
+      "archive": "bm_obj_lobby_bell.bml",
+      "archive_sha256": "67898e30ecc8842161d8fb79d084ac71441e0f866601e5bfd61bfb36c5ad16d1",
+      "entry": 1,
+      "entry_name": "lobby_obj_bell_VN_null1.xj",
+      "stream": "model",
+      "bytes": 34816,
+      "sha256": "427f5b619b161d15910705d33ecc119574b662ad299ebbc8274c58bd51b7e9da"
+    },
+    "393.xj": {
+      "archive": "bm_obj_lobby_bell.bml",
+      "archive_sha256": "67898e30ecc8842161d8fb79d084ac71441e0f866601e5bfd61bfb36c5ad16d1",
+      "entry": 0,
+      "entry_name": "lobby_obj_bell_D8_yane.xj",
+      "stream": "model",
+      "bytes": 18784,
+      "sha256": "50dce7ed0214579f6187f5f3f90c8c3a66c86b97a408218d22718a824ac5f819"
+    },
+    "394.xj": {
+      "archive": "bm_obj_lobby_tree.bml",
+      "archive_sha256": "853da3fd667773b891b6139cd1c969c07310d60e36d1d9bf05682bcad15a2241",
+      "entry": 0,
+      "entry_name": "lobby_yukieda_hachi.xj",
+      "stream": "model",
+      "bytes": 17984,
+      "sha256": "815375cd7b26d40ac53ca67dac5d7f01f205ac8921437af899c37261e2ec278d"
+    },
+    "521-1.xj": {
+      "archive": "bm_o_grass_jungle.bml",
+      "archive_sha256": "78296b456ec73e972ed8e03d33c83c7e46ae96794ce75370c52822a673f24de3",
+      "entry": 1,
+      "entry_name": "fe_obj_kusa_kage.xj",
+      "stream": "model",
+      "bytes": 992,
+      "sha256": "56d3a6111d8de81b2ce39b9b0d8606f9713fbcf9deb7f4455a9bddcd996b6878"
+    },
+    "521.xj": {
+      "archive": "bm_o_grass_jungle.bml",
+      "archive_sha256": "78296b456ec73e972ed8e03d33c83c7e46ae96794ce75370c52822a673f24de3",
+      "entry": 0,
+      "entry_name": "fe_obj_kusa_hinata.xj",
+      "stream": "model",
+      "bytes": 992,
+      "sha256": "0bd756000444d30471713bd75b03c5a38b081db159071cb90caeef29e6b0da7c"
+    },
+    "521.xvm": {
+      "archive": "o_grass_jungle.xvm",
+      "stream": "texture",
+      "bytes": 8320,
+      "sha256": "fc4bf4ef2e5aa43108716fbb88115d2bccef9e8ef040efc2670ee6d15f001435"
+    },
+    "527-0.xj": {
+      "archive": "bm_obj_jungle_nokogiri.bml",
+      "archive_sha256": "c91cf6787dbcd5bf5c5e61c392f5c23a190a2cde0dac74b319a78b75bae039b7",
+      "entry": 0,
+      "entry_name": "fe_obj_nokogiri_2m.xj",
+      "stream": "model",
+      "bytes": 20096,
+      "sha256": "2431ae8e1923bb53cd751d7ec0759b0d122ec7678cbccbccde7081cd8d71e582"
+    },
+    "527-0.xvm": {
+      "archive": "bm_obj_jungle_nokogiri.bml",
+      "archive_sha256": "c91cf6787dbcd5bf5c5e61c392f5c23a190a2cde0dac74b319a78b75bae039b7",
+      "entry": 0,
+      "entry_name": "fe_obj_nokogiri_2m.xj",
+      "stream": "texture",
+      "bytes": 4800,
+      "sha256": "638e6ba5fe255b7d7640ba22b651db008cc93829d8dc466e6f6d62a3b8ebfb25"
+    },
+    "527-1.xj": {
+      "archive": "bm_obj_jungle_nokogiri.bml",
+      "archive_sha256": "c91cf6787dbcd5bf5c5e61c392f5c23a190a2cde0dac74b319a78b75bae039b7",
+      "entry": 1,
+      "entry_name": "fe_obj_nokogiri_4m.xj",
+      "stream": "model",
+      "bytes": 22112,
+      "sha256": "4ab3b942d8bae31fe3aa3e2c072e7ec05dc96adba3992568c9827550ac054fc6"
+    },
+    "528-0.xj": {
+      "archive": "bm_obj_jungle_nokogiri.bml",
+      "archive_sha256": "c91cf6787dbcd5bf5c5e61c392f5c23a190a2cde0dac74b319a78b75bae039b7",
+      "entry": 3,
+      "entry_name": "fe_obj_sekigai2m_moto.xj",
+      "stream": "model",
+      "bytes": 18496,
+      "sha256": "879e348bdbc18060c7ccfec3d3e69ee65f239b505504a9001cf1a4342b3eb532"
+    },
+    "528-1.xj": {
+      "archive": "bm_obj_jungle_nokogiri.bml",
+      "archive_sha256": "c91cf6787dbcd5bf5c5e61c392f5c23a190a2cde0dac74b319a78b75bae039b7",
+      "entry": 4,
+      "entry_name": "fe_obj_sekigai4m_moto.xj",
+      "stream": "model",
+      "bytes": 18144,
+      "sha256": "075ee2c58feb082ec843074f667f4830463df1f4ec0a300e167d550120e8adda"
+    },
+    "528.xvm": {
+      "archive": "bm_obj_jungle_nokogiri.bml",
+      "archive_sha256": "c91cf6787dbcd5bf5c5e61c392f5c23a190a2cde0dac74b319a78b75bae039b7",
+      "entry": 3,
+      "entry_name": "fe_obj_sekigai2m_moto.xj",
+      "stream": "texture",
+      "bytes": 13376,
+      "sha256": "eda58df8d13a7eaac2c4dfdb1ddb5beb8bcef4449d71db401236e75cdc3c492a"
+    },
+    "531-1.xj": {
+      "archive": "bm_obj_jungle_tree.bml",
+      "archive_sha256": "ac41999e2c59b9c4ecd68cd3d0e7e2600b9613ced1a674791fd6d2dea6d69d91",
+      "entry": 1,
+      "entry_name": "fe_obj_ryuuboku_02.xj",
+      "stream": "model",
+      "bytes": 9696,
+      "sha256": "48a10c8a9b3ea9fbb95da21a2f906d3ab0b5cdd4a372c87b994fce0fa4ee2557"
+    },
+    "531-2.xj": {
+      "archive": "bm_obj_jungle_tree.bml",
+      "archive_sha256": "ac41999e2c59b9c4ecd68cd3d0e7e2600b9613ced1a674791fd6d2dea6d69d91",
+      "entry": 2,
+      "entry_name": "fe_obj_ryuuboku_03.xj",
+      "stream": "model",
+      "bytes": 8256,
+      "sha256": "5ee6a8f6237b13f6e56d1a7dea7a9cf8fde86fca57d870ef5e6d59eb7a4c343b"
+    },
+    "531.xj": {
+      "archive": "bm_obj_jungle_tree.bml",
+      "archive_sha256": "ac41999e2c59b9c4ecd68cd3d0e7e2600b9613ced1a674791fd6d2dea6d69d91",
+      "entry": 0,
+      "entry_name": "fe_obj_ryuuboku_01.xj",
+      "stream": "model",
+      "bytes": 10016,
+      "sha256": "d4454e2046c0f41c0f890078702983e0af1c638daa1ad4a60b9e7b1e39c2eb55"
+    },
+    "531.xvm": {
+      "archive": "bm_obj_jungle_tree.bml",
+      "archive_sha256": "ac41999e2c59b9c4ecd68cd3d0e7e2600b9613ced1a674791fd6d2dea6d69d91",
+      "entry": 0,
+      "entry_name": "fe_obj_ryuuboku_01.xj",
+      "stream": "texture",
+      "bytes": 4288,
+      "sha256": "fe851eafa34a7552322b6d9c85949918a646ec07840d9bffb3ad02d2e6931e87"
+    },
+    "547-0.xj": {
+      "archive": "bm_obj_seabed_suiso.bml",
+      "archive_sha256": "c07b93a87fa9271658aa718d9bdd2892482429f59f88be7afbe53a405ce6d9ac",
+      "entry": 32,
+      "entry_name": "suisou_h_obj1.xj",
+      "stream": "model",
+      "bytes": 41376,
+      "sha256": "88935631bfb1b2389cc895f4e087f8f338df38699252884682c80c215aac41f8"
+    },
+    "547-1.xj": {
+      "archive": "bm_obj_seabed_suiso.bml",
+      "archive_sha256": "c07b93a87fa9271658aa718d9bdd2892482429f59f88be7afbe53a405ce6d9ac",
+      "entry": 0,
+      "entry_name": "contena01_obj2.xj",
+      "stream": "model",
+      "bytes": 8320,
+      "sha256": "c68bc2f32569d752c6313817f9fd46ad5e73f1232052d9a8f9e289be401fbe81"
+    },
+    "547-2.xj": {
+      "archive": "bm_obj_seabed_suiso.bml",
+      "archive_sha256": "c07b93a87fa9271658aa718d9bdd2892482429f59f88be7afbe53a405ce6d9ac",
+      "entry": 12,
+      "entry_name": "moni02.xj",
+      "stream": "model",
+      "bytes": 12992,
+      "sha256": "42fd13b42967f047c3c9d45e30115464119f1dc809dd0ebf7a345deeaacc1b29"
+    },
+    "547-3.xj": {
+      "archive": "bm_obj_seabed_suiso.bml",
+      "archive_sha256": "c07b93a87fa9271658aa718d9bdd2892482429f59f88be7afbe53a405ce6d9ac",
+      "entry": 13,
+      "entry_name": "obj_o_orga.xj",
+      "stream": "model",
+      "bytes": 29056,
+      "sha256": "63e5e8c2b0af366a27c0f5d04c3de09852161a7f703362ee9c53df251059de03"
+    },
+    "547-lower-0.xj": {
+      "archive": "bm_obj_seabed_suiso_2.bml",
+      "archive_sha256": "851398d94b6aa8308650480ab30d18973fecb66326c4a226fc7c94e2cc62e153",
+      "entry": 32,
+      "entry_name": "suisou_h_obj1.xj",
+      "stream": "model",
+      "bytes": 41376,
+      "sha256": "16d0fe99d98cca3accf9496b3aff6d3eb7feb329b9224377fba3891a70c4851e"
+    },
+    "547-lower-1.xj": {
+      "archive": "bm_obj_seabed_suiso_2.bml",
+      "archive_sha256": "851398d94b6aa8308650480ab30d18973fecb66326c4a226fc7c94e2cc62e153",
+      "entry": 0,
+      "entry_name": "contena01_obj2.xj",
+      "stream": "model",
+      "bytes": 8320,
+      "sha256": "6957ed59abe10f40f4660f231e16d02690f03bbe2d953eadd8888142c7529a8e"
+    },
+    "547-lower-2.xj": {
+      "archive": "bm_obj_seabed_suiso_2.bml",
+      "archive_sha256": "851398d94b6aa8308650480ab30d18973fecb66326c4a226fc7c94e2cc62e153",
+      "entry": 12,
+      "entry_name": "moni02.xj",
+      "stream": "model",
+      "bytes": 12992,
+      "sha256": "dd2c7ad6bbf912f935bd2a1f9c6dadd222fab1c0868d3b753fed84777718e672"
+    },
+    "547-lower-3.xj": {
+      "archive": "bm_obj_seabed_suiso_2.bml",
+      "archive_sha256": "851398d94b6aa8308650480ab30d18973fecb66326c4a226fc7c94e2cc62e153",
+      "entry": 13,
+      "entry_name": "obj_o_orga.xj",
+      "stream": "model",
+      "bytes": 29056,
+      "sha256": "c5e693f1f2546d483b9460d80568d4ad21fec4880b94c33b0eac4951fa93f81f"
+    },
+    "547-lower.xvm": {
+      "archive": "obj_seabed_suiso_2.xvm",
+      "stream": "texture",
+      "bytes": 119360,
+      "sha256": "98fc1742724b8633964aea21eb759c58637da5af6a57c0accc550222760680e6"
+    },
+    "547.xvm": {
+      "archive": "obj_seabed_suiso.xvm",
+      "stream": "texture",
+      "bytes": 113280,
+      "sha256": "173a163699277c395525fe99ed9ee4ea5df03da56062eebad15e2b42153c2f5f"
+    },
+    "548-1.xj": {
+      "archive": "bm_obj_seabed_suiso.bml",
+      "archive_sha256": "c07b93a87fa9271658aa718d9bdd2892482429f59f88be7afbe53a405ce6d9ac",
+      "entry": 31,
+      "entry_name": "suisou_c2koware_obj1.xj",
+      "stream": "model",
+      "bytes": 27584,
+      "sha256": "469a97251f5f257d04af5ea097907a49d4c0fd9eb80c5c0eadae267ca544665f"
+    },
+    "548-2.xj": {
+      "archive": "bm_obj_seabed_suiso.bml",
+      "archive_sha256": "c07b93a87fa9271658aa718d9bdd2892482429f59f88be7afbe53a405ce6d9ac",
+      "entry": 11,
+      "entry_name": "kowaremoni_obj.xj",
+      "stream": "model",
+      "bytes": 13696,
+      "sha256": "673760a10121e03486d4f478b11012771fb0e5e8ea4fe2e9a8fd6a49aa74e3f2"
+    },
+    "548-lower-0.xj": {
+      "archive": "bm_obj_seabed_suiso_2.bml",
+      "archive_sha256": "851398d94b6aa8308650480ab30d18973fecb66326c4a226fc7c94e2cc62e153",
+      "entry": 33,
+      "entry_name": "suisou_l2_obj1.xj",
+      "stream": "model",
+      "bytes": 33952,
+      "sha256": "2fc71583a3345e5bbe55143dd459ed1d91008a1d63f5e1e2ca29e0726c7e4ee8"
+    },
+    "548-lower-1.xj": {
+      "archive": "bm_obj_seabed_suiso_2.bml",
+      "archive_sha256": "851398d94b6aa8308650480ab30d18973fecb66326c4a226fc7c94e2cc62e153",
+      "entry": 31,
+      "entry_name": "suisou_c2koware_obj1.xj",
+      "stream": "model",
+      "bytes": 27584,
+      "sha256": "47fa8b5b96ac2a11c25b91dc7245aa19d9af898c6de8754ae112f25ab10d4d83"
+    },
+    "548-lower-2.xj": {
+      "archive": "bm_obj_seabed_suiso_2.bml",
+      "archive_sha256": "851398d94b6aa8308650480ab30d18973fecb66326c4a226fc7c94e2cc62e153",
+      "entry": 11,
+      "entry_name": "kowaremoni_obj.xj",
+      "stream": "model",
+      "bytes": 13696,
+      "sha256": "3cd938cb049a2dc20387e5639630b54505fa2b27127a02447cde0816a545f3ff"
+    },
+    "548.xj": {
+      "archive": "bm_obj_seabed_suiso.bml",
+      "archive_sha256": "c07b93a87fa9271658aa718d9bdd2892482429f59f88be7afbe53a405ce6d9ac",
+      "entry": 33,
+      "entry_name": "suisou_l2_obj1.xj",
+      "stream": "model",
+      "bytes": 33952,
+      "sha256": "dab0d71b9e72010d172842145752cc0ca7dc01180931213156f96698dce55d43"
+    },
+    "548.xvm": {
+      "archive": "obj_seabed_suiso.xvm",
+      "stream": "texture",
+      "bytes": 113280,
+      "sha256": "173a163699277c395525fe99ed9ee4ea5df03da56062eebad15e2b42153c2f5f"
+    },
+    "769-0.nj": {
+      "archive": "bm_obj_ep4_sabotena.bml",
+      "archive_sha256": "9ccdcdf70c3bfa6f68fa870aa30304ab35050a34835f1921b82213464281c988",
+      "entry": 0,
+      "entry_name": "sabotenA.nj",
+      "stream": "model",
+      "bytes": 3264,
+      "sha256": "01f8e1038700d4f5e668c725e55cd6c121896f378fe810b8e09dfe2e44236182"
+    },
+    "769-0.xvm": {
+      "archive": "bm_obj_ep4_sabotena.bml",
+      "archive_sha256": "9ccdcdf70c3bfa6f68fa870aa30304ab35050a34835f1921b82213464281c988",
+      "entry": 0,
+      "entry_name": "sabotenA.nj",
+      "stream": "texture",
+      "bytes": 10432,
+      "sha256": "7fa5c11a35f162434fab1b74da565ef91a6224f1d2690f7fab2f1eb745604479"
+    },
+    "769-1.nj": {
+      "archive": "bm_obj_ep4_sabotena.bml",
+      "archive_sha256": "9ccdcdf70c3bfa6f68fa870aa30304ab35050a34835f1921b82213464281c988",
+      "entry": 1,
+      "entry_name": "sabotenB.nj",
+      "stream": "model",
+      "bytes": 4052,
+      "sha256": "7819d5162116bdcb9f190b9e10174529b836ecb13d7b34b5f796f184794e886d"
+    },
+    "769-1.xvm": {
+      "archive": "bm_obj_ep4_sabotena.bml",
+      "archive_sha256": "9ccdcdf70c3bfa6f68fa870aa30304ab35050a34835f1921b82213464281c988",
+      "entry": 1,
+      "entry_name": "sabotenB.nj",
+      "stream": "texture",
+      "bytes": 14592,
+      "sha256": "34ba7480e9e4167b479203990f0dd0c5060a166c03e249f35ae7774075215a9e"
+    },
+    "769-2.nj": {
+      "archive": "bm_obj_ep4_sabotena.bml",
+      "archive_sha256": "9ccdcdf70c3bfa6f68fa870aa30304ab35050a34835f1921b82213464281c988",
+      "entry": 2,
+      "entry_name": "sabotenC.nj",
+      "stream": "model",
+      "bytes": 16444,
+      "sha256": "1b4a5d42be312585351205ecb41522ccfd19eb9c98ae2ecd2354d8d4a7ed13d0"
+    },
+    "769-2.xvm": {
+      "archive": "bm_obj_ep4_sabotena.bml",
+      "archive_sha256": "9ccdcdf70c3bfa6f68fa870aa30304ab35050a34835f1921b82213464281c988",
+      "entry": 2,
+      "entry_name": "sabotenC.nj",
+      "stream": "texture",
+      "bytes": 14592,
+      "sha256": "34ba7480e9e4167b479203990f0dd0c5060a166c03e249f35ae7774075215a9e"
+    },
+    "770-0.nj": {
+      "archive": "bm_obj_ep4_iwa_crater.bml",
+      "archive_sha256": "159cd836305d4e724a89fe7934646b7f0825cf989e58f780891b5a0656eba98c",
+      "entry": 0,
+      "entry_name": "iwaA.nj",
+      "stream": "model",
+      "bytes": 1556,
+      "sha256": "ffbca4f902d8f22ecf3bd017cdc922728a74f7c955181d5a1e5c708e0def7141"
+    },
+    "770-0.xvm": {
+      "archive": "bm_obj_ep4_iwa_crater.bml",
+      "archive_sha256": "159cd836305d4e724a89fe7934646b7f0825cf989e58f780891b5a0656eba98c",
+      "entry": 0,
+      "entry_name": "iwaA.nj",
+      "stream": "texture",
+      "bytes": 49408,
+      "sha256": "98a9fa179a128fdff4d213881d260316dedb21eb5cfce67c604c167f72f6580e"
+    },
+    "770-1.nj": {
+      "archive": "bm_obj_ep4_iwa_crater.bml",
+      "archive_sha256": "159cd836305d4e724a89fe7934646b7f0825cf989e58f780891b5a0656eba98c",
+      "entry": 1,
+      "entry_name": "iwaB.nj",
+      "stream": "model",
+      "bytes": 1504,
+      "sha256": "2b0c5e1cdb26a66d768d30a4c72a9a8393577bcfb47f82bfbf2b507b76797224"
+    },
+    "770-1.xvm": {
+      "archive": "bm_obj_ep4_iwa_crater.bml",
+      "archive_sha256": "159cd836305d4e724a89fe7934646b7f0825cf989e58f780891b5a0656eba98c",
+      "entry": 1,
+      "entry_name": "iwaB.nj",
+      "stream": "texture",
+      "bytes": 49408,
+      "sha256": "f0df41700380b2d25c96fd9aa4cfd422e4797ade9ebc58863940663608ad7d73"
+    },
+    "770-2.nj": {
+      "archive": "bm_obj_ep4_iwa_crater.bml",
+      "archive_sha256": "159cd836305d4e724a89fe7934646b7f0825cf989e58f780891b5a0656eba98c",
+      "entry": 2,
+      "entry_name": "iwaC.nj",
+      "stream": "model",
+      "bytes": 2232,
+      "sha256": "15f18fcb7388efb09088437770df2bea9742b48eab71e458718ea602cacb07e3"
+    },
+    "770-2.xvm": {
+      "archive": "bm_obj_ep4_iwa_crater.bml",
+      "archive_sha256": "159cd836305d4e724a89fe7934646b7f0825cf989e58f780891b5a0656eba98c",
+      "entry": 2,
+      "entry_name": "iwaC.nj",
+      "stream": "texture",
+      "bytes": 49408,
+      "sha256": "f0df41700380b2d25c96fd9aa4cfd422e4797ade9ebc58863940663608ad7d73"
+    },
+    "771.nj": {
+      "archive": "bm_obj_ep4_iwa_crater_brk.bml",
+      "archive_sha256": "a482ad512c3b86366b7cff5bd384c2449bc26912b73f3d865f76edddf66d3168",
+      "entry": 0,
+      "entry_name": "rockA.nj",
+      "stream": "model",
+      "bytes": 1908,
+      "sha256": "f6d6741fdd2ff6ef21efd60bdd8746c918b842e462015b46e23d50841d631245"
+    },
+    "771.xvm": {
+      "archive": "bm_obj_ep4_iwa_crater_brk.bml",
+      "archive_sha256": "a482ad512c3b86366b7cff5bd384c2449bc26912b73f3d865f76edddf66d3168",
+      "entry": 0,
+      "entry_name": "rockA.nj",
+      "stream": "texture",
+      "bytes": 32896,
+      "sha256": "5501d16d146b0554a2236cba521356cb988d39a75238c49c67685e9800e77af9"
+    },
+    "897-1.nj": {
+      "archive": "bm_obj_ep4_sakana.bml",
+      "archive_sha256": "ee9586e498c8cc4438a5d139acdea2f2ed862aa3f0091fc5ce7372fc308946cb",
+      "entry": 1,
+      "entry_name": "bm_obj_ep4_sakana02.nj",
+      "stream": "model",
+      "bytes": 13376,
+      "sha256": "d56b8417034da61232f4d8def26caef8a3c30a70ae9fb9430be4556c2265ff10"
+    },
+    "897.nj": {
+      "archive": "bm_obj_ep4_sakana.bml",
+      "archive_sha256": "ee9586e498c8cc4438a5d139acdea2f2ed862aa3f0091fc5ce7372fc308946cb",
+      "entry": 0,
+      "entry_name": "bm_obj_ep4_sakana01.nj",
+      "stream": "model",
+      "bytes": 1776,
+      "sha256": "129638cd7efbe40dae3ecb434626f1747b8044f941d024dc58339ee1fc8f6990"
+    },
+    "897.xvm": {
+      "archive": "bm_obj_ep4_sakana.bml",
+      "archive_sha256": "ee9586e498c8cc4438a5d139acdea2f2ed862aa3f0091fc5ce7372fc308946cb",
+      "entry": 0,
+      "entry_name": "bm_obj_ep4_sakana01.nj",
+      "stream": "texture",
+      "bytes": 87552,
+      "sha256": "899aed89d8fe36d3956318401eec2cee4381aca6ba4fd3f2fe2118921b4e57cc"
+    },
+    "899-1.nj": {
+      "archive": "bm_obj_ep4_bohu.bml",
+      "archive_sha256": "456436c890568fb56341352c5263648240b0afa73b0283f7be98c45f593bd027",
+      "entry": 1,
+      "entry_name": "bm_obj_ep4_bohu4.nj",
+      "stream": "model",
+      "bytes": 5836,
+      "sha256": "73a51a96e9edd860c717beb66aa0e381675769b0a05d1213d6bc1ed5d9bbd705"
+    },
+    "899-1.xvm": {
+      "archive": "bm_obj_ep4_bohu.bml",
+      "archive_sha256": "456436c890568fb56341352c5263648240b0afa73b0283f7be98c45f593bd027",
+      "entry": 1,
+      "entry_name": "bm_obj_ep4_bohu4.nj",
+      "stream": "texture",
+      "bytes": 13888,
+      "sha256": "4a15d70a7667fa7d6fca095cae7ace62d351554cbf606991eba3b65f459425d5"
+    },
+    "899.nj": {
+      "archive": "bm_obj_ep4_bohu.bml",
+      "archive_sha256": "456436c890568fb56341352c5263648240b0afa73b0283f7be98c45f593bd027",
+      "entry": 0,
+      "entry_name": "bm_obj_ep4_bohu3.nj",
+      "stream": "model",
+      "bytes": 5836,
+      "sha256": "b5a3f79f835b82b282c65e71c2477f2760cb053cb79b7bb0dc43cfc2357d49ca"
+    },
+    "899.xvm": {
+      "archive": "bm_obj_ep4_bohu.bml",
+      "archive_sha256": "456436c890568fb56341352c5263648240b0afa73b0283f7be98c45f593bd027",
+      "entry": 0,
+      "entry_name": "bm_obj_ep4_bohu3.nj",
+      "stream": "texture",
+      "bytes": 13888,
+      "sha256": "18c49d44b2a74e4b37ee495e83c3a82375897b0cab8c860184c67bef5d8ec161"
+    },
+    "901-1.nj": {
+      "archive": "bm_obj_ep4_nameko.bml",
+      "archive_sha256": "6a8e14daeffeab020f495dd299f312c1acc080b333dc0691203f2892bad37c23",
+      "entry": 1,
+      "entry_name": "bm_obj_ep4_nameko2.nj",
+      "stream": "model",
+      "bytes": 5976,
+      "sha256": "69fb7ad46755fd520e6461aac1951f07f71329d1bc049ba3c2f1ae876097d37f"
+    },
+    "901-1.xvm": {
+      "archive": "bm_obj_ep4_nameko.bml",
+      "archive_sha256": "6a8e14daeffeab020f495dd299f312c1acc080b333dc0691203f2892bad37c23",
+      "entry": 1,
+      "entry_name": "bm_obj_ep4_nameko2.nj",
+      "stream": "texture",
+      "bytes": 11072,
+      "sha256": "f845096b129bb5c273640ce417165796360a1936c877a436ab7b5d318d73f150"
+    },
+    "901.nj": {
+      "archive": "bm_obj_ep4_nameko.bml",
+      "archive_sha256": "6a8e14daeffeab020f495dd299f312c1acc080b333dc0691203f2892bad37c23",
+      "entry": 0,
+      "entry_name": "bm_obj_ep4_nameko01.nj",
+      "stream": "model",
+      "bytes": 5960,
+      "sha256": "c9419410e98aa4c4f9a23706df53d48ae5e3109b6e2d1f31bb974f3934b51b6d"
+    },
+    "901.xvm": {
+      "archive": "bm_obj_ep4_nameko.bml",
+      "archive_sha256": "6a8e14daeffeab020f495dd299f312c1acc080b333dc0691203f2892bad37c23",
+      "entry": 0,
+      "entry_name": "bm_obj_ep4_nameko01.nj",
+      "stream": "texture",
+      "bytes": 11072,
+      "sha256": "ba0dbf8a111b604ab0ec9f80c27d79d87ef49cdf56fb7bf7cc6db74d437f277b"
+    },
+    "902-0.nj": {
+      "archive": "bm_obj_ep4_iwa_desert.bml",
+      "archive_sha256": "11d70dc8a2654f5ba45b2d67ae46ec3e6997ee228c75bfa223c96d0a92d9005d",
+      "entry": 0,
+      "entry_name": "mb_obj_ep4_liwa.nj",
+      "stream": "model",
+      "bytes": 2952,
+      "sha256": "196b885e4843e2c6eb547b0e1fd7a24f7ca0781a0a47fc88d1ab45c4956a40e5"
+    },
+    "902-1.nj": {
+      "archive": "bm_obj_ep4_iwa_desert.bml",
+      "archive_sha256": "11d70dc8a2654f5ba45b2d67ae46ec3e6997ee228c75bfa223c96d0a92d9005d",
+      "entry": 1,
+      "entry_name": "mb_obj_ep4_miwa.nj",
+      "stream": "model",
+      "bytes": 1708,
+      "sha256": "9de2e70a946f6549c06c3ec19b31ba7a8ad4698055e83fc9135149696400a36d"
+    },
+    "902-2.nj": {
+      "archive": "bm_obj_ep4_iwa_desert.bml",
+      "archive_sha256": "11d70dc8a2654f5ba45b2d67ae46ec3e6997ee228c75bfa223c96d0a92d9005d",
+      "entry": 2,
+      "entry_name": "mb_obj_ep4_siwa.nj",
+      "stream": "model",
+      "bytes": 1100,
+      "sha256": "dbb0996858d39118367f575bb9bf9950b765ce8cca356cea558fb045b35d371a"
+    },
+    "902.xvm": {
+      "archive": "bm_obj_ep4_iwa_desert.bml",
+      "archive_sha256": "11d70dc8a2654f5ba45b2d67ae46ec3e6997ee228c75bfa223c96d0a92d9005d",
+      "entry": 0,
+      "entry_name": "mb_obj_ep4_liwa.nj",
+      "stream": "texture",
+      "bytes": 9408,
+      "sha256": "28fdea9dd34a02beddb8362b684d979b54615683585ed3c3975d20adf6011847"
+    },
+    "908.nj": {
+      "archive": "bm_obj_ep4_kogomi.bml",
+      "archive_sha256": "7ed384ac9d5101451f71cac448702634c80ff8c1fc170d9345e2022ffb58df37",
+      "entry": 0,
+      "entry_name": "kogome_bm_obj_ep4_kogomi.nj",
+      "stream": "model",
+      "bytes": 8420,
+      "sha256": "61898451c7d898816063e8d29707295f32dc61d8688aaec758507f661d505b6f"
+    },
+    "908.xvm": {
+      "archive": "bm_obj_ep4_kogomi.bml",
+      "archive_sha256": "7ed384ac9d5101451f71cac448702634c80ff8c1fc170d9345e2022ffb58df37",
+      "entry": 0,
+      "entry_name": "kogome_bm_obj_ep4_kogomi.nj",
+      "stream": "texture",
+      "bytes": 22080,
+      "sha256": "d99c001487182222770600ff17648039ddad5814cdfe5a1a685f4f3d7191fd86"
+    },
+    "911-1.nj": {
+      "archive": "bm_obj_ep4_bee_nest.bml",
+      "archive_sha256": "de8fe64d690e011caa680e0b881adc8b1e3e5ed54c788b14d3719a30b85d718f",
+      "entry": 1,
+      "entry_name": "bm_obj_ep4_beenest_b.nj",
+      "stream": "model",
+      "bytes": 2276,
+      "sha256": "b6439b82a5b6dfe7aa3fca92fed60bc578ec367df87e9166b1f97c1fb2b91618"
+    },
+    "911.nj": {
+      "archive": "bm_obj_ep4_bee_nest.bml",
+      "archive_sha256": "de8fe64d690e011caa680e0b881adc8b1e3e5ed54c788b14d3719a30b85d718f",
+      "entry": 0,
+      "entry_name": "bm_obj_ep4_beenest_a.nj",
+      "stream": "model",
+      "bytes": 2192,
+      "sha256": "6c275b3770d989107c8b65f99b8763e583f0071cea43e029e4d0691837a5fb38"
+    },
+    "911.xvm": {
+      "archive": "bm_obj_ep4_bee_nest.bml",
+      "archive_sha256": "de8fe64d690e011caa680e0b881adc8b1e3e5ed54c788b14d3719a30b85d718f",
+      "entry": 0,
+      "entry_name": "bm_obj_ep4_beenest_a.nj",
+      "stream": "texture",
+      "bytes": 43840,
+      "sha256": "9a1b7a043232646acfae5cb5d7de822252de3d38bacc9d933f61f2f6ef8c1a19"
+    }
+  }
+}

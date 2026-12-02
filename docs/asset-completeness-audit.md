@@ -5,7 +5,15 @@ listed explicitly in the [reviewed repair plan](asset-completeness-repair-plan.m
 This is not a claim that the asset collection or rendering is complete. The PW4
 terminal (`547-3.xj`) remains fixed; this audit found additional independent gaps.
 
-## Current disposition after final review
+## Current disposition after the follow-up
+
+The updated inventory completed 6,788 cases. Its 34 findings are the same character
+head/hair observations in the post-BML snapshot. No item material or lobby object
+findings remain in that browser inventory. The source-verified repairs and the open
+character, object-classification, and runtime behavior boundaries are recorded in the
+[review ledger](asset-completeness-review-ledger.md).
+
+## Disposition after BML review
 
 BML/Vol Opt extraction and loading defects are fixed: nine damaged files replaced and
 one missing shared texture added. The 6,737-case post-repair audit has no Vol Opt

@@ -8,6 +8,7 @@ internal enum class ObjectVisualClass {
     EditorMarker,
     InvisibleLogic,
     RuntimeVisual,
+    OutsideBlueBurst,
     UnavailableModel,
     Unverified,
 }
@@ -52,6 +53,9 @@ internal fun objectVisualClass(type: ObjectType): ObjectVisualClass =
         ObjectType.Heat,
         ObjectType.Ep4BossRockSpawner,
         ObjectType.LobbyGameMenuCollision,
+        ObjectType.UnknownItem904,
+        ObjectType.UnknownItem905,
+        ObjectType.UnknownItem906,
         -> ObjectVisualClass.InvisibleLogic
 
         ObjectType.Particle,
@@ -77,32 +81,25 @@ internal fun objectVisualClass(type: ObjectType): ObjectVisualClass =
         ObjectType.Ep4TestParticle,
         -> ObjectVisualClass.RuntimeVisual
 
+        ObjectType.GBAStation,
+        ObjectType.Battery,
+        -> ObjectVisualClass.OutsideBlueBurst
+
         ObjectType.MainRagolTeleporterBattleInNextArea,
         ObjectType.PopupTrapNoTech,
         ObjectType.EnemyTypeBoxYellow,
         ObjectType.EnemyTypeBoxBlue,
         ObjectType.EmptyTypeBoxBlue,
-        ObjectType.BreakableBrownRock,
-        ObjectType.OozingDesertPlant,
-        ObjectType.DesertPlantHasCollision,
         ObjectType.Ep4TestDoor,
         ObjectType.TopOfSaintMillionEgg,
-        ObjectType.GBAStation,
-        ObjectType.JungleDesign,
         -> ObjectVisualClass.UnavailableModel
 
         ObjectType.Unknown,
         ObjectType.UnknownItem16,
         ObjectType.UnknownItem832,
         ObjectType.UnknownItem833,
-        ObjectType.UnknownItem897,
         ObjectType.UnknownItem898,
-        ObjectType.UnknownItem901,
         ObjectType.UnknownItem903,
-        ObjectType.UnknownItem904,
-        ObjectType.UnknownItem905,
-        ObjectType.UnknownItem906,
-        ObjectType.Battery,
         -> ObjectVisualClass.Unverified
 
         else -> ObjectVisualClass.StaticModel

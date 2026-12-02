@@ -34,6 +34,7 @@ import world.phantasmal.web.core.stores.UiStore
 import world.phantasmal.web.questEditor.models.AreaModel
 import world.phantasmal.web.questEditor.models.AreaVariantModel
 import world.phantasmal.web.questEditor.models.LobbyEventFilter
+import world.phantasmal.web.questEditor.models.lobbyEventOptions
 import world.phantasmal.web.questEditor.models.QuestModel
 import world.phantasmal.web.questEditor.models.SectionModel
 import world.phantasmal.web.questEditor.rendering.QuestMapExporter
@@ -502,18 +503,9 @@ class QuestEditorToolbarController(
                     if (area == null) {
                         listOf(LobbyEventFilter.None)
                     } else {
-                        val present = objects
-                            .filter {
-                                if (floorIds != null) it.floorId in floorIds else it.floorId == area.id
-                            }
-                            .mapNotNull { it.type.lobbyEvent }
-                            .distinct()
-                            .sortedBy { it.ordinal }
-                        buildList {
-                            add(LobbyEventFilter.None)
-                            present.forEach { add(LobbyEventFilter.Event(it)) }
-                            if (present.isNotEmpty()) add(LobbyEventFilter.All)
-                        }
+                        lobbyEventOptions(objects.filter {
+                            if (floorIds != null) it.floorId in floorIds else it.floorId == area.id
+                        }.map { it.entity })
                     }
                 }
             }

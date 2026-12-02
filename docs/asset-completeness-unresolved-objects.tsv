@@ -1,25 +1,25 @@
 type	type_id	classification	bundled_placements	raw_client_placements	disposition
-MainRagolTeleporterBattleInNextArea	85	UnavailableModel	0	0	UNRESOLVED: client model/material binding not established
-PopupTrapNoTech	340	UnavailableModel	2	0	UNRESOLVED: client model/material binding not established
-EnemyTypeBoxYellow	355	UnavailableModel	3	0	UNRESOLVED: client model/material binding not established
-EnemyTypeBoxBlue	356	UnavailableModel	1	0	UNRESOLVED: client model/material binding not established
-EmptyTypeBoxBlue	357	UnavailableModel	7	0	UNRESOLVED: client model/material binding not established
-BreakableBrownRock	771	UnavailableModel	17	3	UNRESOLVED: client model/material binding not established
-OozingDesertPlant	899	UnavailableModel	16	0	UNRESOLVED: client model/material binding not established
-DesertPlantHasCollision	908	UnavailableModel	7	0	UNRESOLVED: client model/material binding not established
-Ep4TestDoor	910	UnavailableModel	9	0	UNRESOLVED: client model/material binding not established
-TopOfSaintMillionEgg	960	UnavailableModel	0	0	UNRESOLVED: client model/material binding not established
-GBAStation	695	UnavailableModel	1	0	UNRESOLVED: client model/material binding not established
-JungleDesign	531	UnavailableModel	55	22	UNRESOLVED: client model/material binding not established
-Unknown		Unverified	0	0	UNRESOLVED: client model/material binding not established
-UnknownItem16	16	Unverified	0	0	UNRESOLVED: client model/material binding not established
-UnknownItem832	832	Unverified	0	0	UNRESOLVED: client model/material binding not established
-UnknownItem833	833	Unverified	0	0	UNRESOLVED: client model/material binding not established
-UnknownItem897	897	Unverified	0	0	UNRESOLVED: client model/material binding not established
-UnknownItem898	898	Unverified	0	0	UNRESOLVED: client model/material binding not established
-UnknownItem901	901	Unverified	3	0	UNRESOLVED: client model/material binding not established
-UnknownItem903	903	Unverified	0	0	UNRESOLVED: client model/material binding not established
-UnknownItem904	904	Unverified	0	0	UNRESOLVED: client model/material binding not established
-UnknownItem905	905	Unverified	0	0	UNRESOLVED: client model/material binding not established
-UnknownItem906	906	Unverified	0	0	UNRESOLVED: client model/material binding not established
-Battery	138	Unverified	0	0	UNRESOLVED: client model/material binding not established
+MainRagolTeleporterBattleInNextArea	85	UnavailableModel	0	0	OPEN: BB TObjCityMainWarpChallenge; dest_floor param4 / switch_flag param5 confirmed in registry, model and texture untraced
+PopupTrapNoTech	340	UnavailableModel	2	0	OPEN: TOTrapAncient02 has a body hidden by positive angle.z; original geometry and blue highlight bindings unverified
+EnemyTypeBoxYellow	355	UnavailableModel	3	0	SOURCE_CONFIRMED: 0x618408 uses selected BML entry 0 NJCM/NJTL; Temple/Spaceship override depends on untraced BB flag 0x9f9860
+EnemyTypeBoxBlue	356	UnavailableModel	1	0	SOURCE_CONFIRMED: BB enemy box uses selected BML model and alternate texture list; map/flag dispatch 0x618668 remains open
+EmptyTypeBoxBlue	357	UnavailableModel	7	0	SOURCE_CONFIRMED: BB empty box uses selected BML model and alternate texture list; map/flag dispatch 0x618668 remains open
+BreakableBrownRock	771	StaticModel	17	3	VERIFIED: 0x675d50 uses bm_obj_ep4_iwa_crater_brk.bml entry 0 model and XVM; six break fragments from entry 1 are runtime
+OozingDesertPlant	899	StaticModel	16	0	VERIFIED: 0x678268 clamps param4 to 0..1 and selects paired model/XVM in bm_obj_ep4_bohu.bml; ooze animation is runtime
+DesertPlantHasCollision	908	StaticModel	7	0	VERIFIED: 0x67a5c4 uses bm_obj_ep4_kogomi.bml entry 0 model and XVM; per-placement scale behavior remains open
+Ep4TestDoor	910	UnavailableModel	9	0	OPEN: BB Episode IV test door; switch and param6 lock behavior known, original geometry untraced
+TopOfSaintMillionEgg	960	UnavailableModel	0	0	OPEN: BB Episode IV boss egg; original geometry and boss-state binding untraced
+GBAStation	695	OutsideBlueBurst	1	0	VERSION: newserv 0x02B7 TObjGbAdvance is GC-only; outside the BB visual baseline
+JungleDesign	531	StaticModel	55	22	VERIFIED: 0x629490 clamps param4 to 0..2 and selects bm_obj_jungle_tree.bml geometry; entry 0 shared XVM
+Unknown		Unverified	0	0	OPEN: project sentinel for unrecognized type IDs; no single client constructor or visual classification
+UnknownItem16	16	Unverified	0	0	OPEN: no named 0x0010 descriptor in the audited newserv registry; client constructor and visibility unverified
+UnknownItem832	832	Unverified	0	0	OPEN: BB Episode IV test moving platform (group ID param4); original draw and resources untraced
+UnknownItem833	833	Unverified	0	0	OPEN: BB Episode IV test moving-platform trigger (group / trigger ID); no draw callback evidence
+UnknownItem897	897	StaticModel	0	0	VERIFIED: 0x6796f4 clamps param4 to 0..1; bm_obj_ep4_sakana.bml has two models with identical XVM; motion remains open
+UnknownItem898	898	Unverified	0	0	OPEN: BB 0x0382 Episode IV Desert/Test registration; visual binding unknown
+UnknownItem901	901	StaticModel	3	0	VERIFIED: 0x678644 clamps param4 to 0..1; bm_obj_ep4_nameko.bml has two model/XVM pairs; motion remains open
+UnknownItem903	903	Unverified	0	0	OPEN: BB Desert pull/hole mechanics are identified; original draw visibility remains unverified
+UnknownItem904	904	InvisibleLogic	0	0	VERIFIED: BB constructor 0x635d98 configures push zone; vtable draw 0x61cdb0 is x86 ret
+UnknownItem905	905	InvisibleLogic	0	0	VERIFIED: BB constructor 0x638188 configures game flag zone; vtable draw 0x61cdb0 is x86 ret
+UnknownItem906	906	InvisibleLogic	0	0	VERIFIED: BB constructor 0x619680 configures HP drain zone; vtable draw 0x61cdb0 is x86 ret
+Battery	138	OutsideBlueBurst	0	0	VERSION: newserv 0x008A TObjBattery registered V0–V2; outside the BB visual baseline

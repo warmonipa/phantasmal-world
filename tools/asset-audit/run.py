@@ -74,7 +74,7 @@ def main():
     if len(ids) != len(set(ids)):
         raise RuntimeError("Duplicate diagnostic case IDs")
     for prefix, expected in [("player-animation/", 572), ("source-item/", len(pairs)),
-                             ("standalone-texture/", len(xvm_paths)), ("area/", 230),
+                             ("standalone-texture/", len(xvm_paths)), ("area/", 229),
                              ("character-skin-face/", 660), ("particle/", 47)]:
         actual = sum(i.startswith(prefix) for i in ids)
         if actual != expected:

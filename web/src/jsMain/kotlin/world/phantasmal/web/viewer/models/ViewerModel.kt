@@ -3,6 +3,7 @@ package world.phantasmal.web.viewer.models
 import world.phantasmal.psolib.fileFormats.quest.NpcType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.fileFormats.quest.displayName
+import world.phantasmal.web.core.loading.originalObjectMaximumVariant
 import world.phantasmal.web.core.models.ObjectVisualClass
 import world.phantasmal.web.core.models.objectVisualClass
 
@@ -27,9 +28,10 @@ sealed class ViewerModel {
         override val slug: String = npcType.name
     }
 
-    data class Object(val objectType: ObjectType) : ViewerModel() {
-        override val uiName: String = objectType.uniqueName
-        override val slug: String = "Object_${objectType.name}"
+    data class Object(val objectType: ObjectType, val modelIndex: Int? = null) : ViewerModel() {
+        override val uiName: String = modelIndex?.let { "${objectType.uniqueName} (model $it)" }
+            ?: objectType.uniqueName
+        override val slug: String = "Object_${objectType.name}" + (modelIndex?.let { "_$it" } ?: "")
     }
 
     data class Item(
@@ -55,8 +57,6 @@ sealed class ViewerModel {
         Weapon,
         Mag,
         Barrier,
-        Tool,
-        Other,
     }
 
     data class Group(val label: String, val items: List<ViewerModel>)
@@ -175,7 +175,9 @@ sealed class ViewerModel {
 
         val OBJECTS: List<ViewerModel> = ObjectType.entries
             .filter(::objectTypeHasViewerAsset)
-            .map(::Object)
+            .flatMap { type ->
+                listOf(Object(type)) + (1..(originalObjectMaximumVariant(type) ?: 0)).map { Object(type, it) }
+            }
 
         val OBJECT_GROUPS: List<Group> = OBJECTS
             .filterIsInstance<Object>()
@@ -200,17 +202,13 @@ sealed class ViewerModel {
         private val LEGACY_WEAPON_MODELS: List<ViewerModel> = buildList {
             val textureVariants = weaponTextureVariants()
             for (index in 0 until MAG_MODEL_OFFSET) {
-                add(itemModel(index))
+                val id = index.toString().padStart(3, '0')
+                add(Item(index, "Weapon $id - ${weaponModelLabel(index)}", ItemKind.Weapon))
                 addAll(textureVariants.filter { it.index == index })
             }
         }
 
-        val ITEMS: List<ViewerModel> = buildList {
-            addAll(WEAPONS)
-            for (index in MAG_MODEL_OFFSET until ITEM_MODEL_COUNT) {
-                add(itemModel(index))
-            }
-        }
+        val ITEMS: List<ViewerModel> = WEAPONS + VIEWER_NONWEAPON_CATALOG
 
         val ITEM_GROUPS: List<Group> = ITEMS
             .filterIsInstance<Item>()
@@ -273,11 +271,7 @@ sealed class ViewerModel {
         private fun objectTypeHasViewerAsset(type: ObjectType): Boolean =
             type.typeId != null && objectVisualClass(type) == ObjectVisualClass.StaticModel
 
-        private const val ITEM_MODEL_COUNT = 408
         private const val MAG_MODEL_OFFSET = 271
-        private const val BARRIER_MODEL_OFFSET = 295
-        private const val TOOL_MODEL_OFFSET = 362
-        private const val OTHER_ITEM_MODEL_OFFSET = 368
 
         private fun weaponCatalogItem(entry: ViewerWeaponCatalogEntry): Item {
             val itemTypeId = entry.itemTypeId.toString(16).padStart(6, '0').uppercase()
@@ -334,43 +328,11 @@ sealed class ViewerModel {
             )
         }
 
-        private fun itemModel(index: Int): Item {
-            val id = index.toString().padStart(3, '0')
-
-            return when {
-                index < MAG_MODEL_OFFSET -> {
-                    val name = weaponModelLabel(index)
-                    Item(index, "Weapon $id - $name", ItemKind.Weapon)
-                }
-
-                index < BARRIER_MODEL_OFFSET -> {
-                    val skin = index - MAG_MODEL_OFFSET
-                    Item(index, "Mag $id - skin $skin", ItemKind.Mag)
-                }
-
-                index < TOOL_MODEL_OFFSET -> {
-                    val skin = index - BARRIER_MODEL_OFFSET
-                    val name = barrierModelLabel(skin)
-                    Item(index, "Barrier $id - $name", ItemKind.Barrier)
-                }
-
-                index < OTHER_ITEM_MODEL_OFFSET -> {
-                    val skin = index - TOOL_MODEL_OFFSET
-                    val name = toolModelLabel(skin)
-                    Item(index, "Tool $id - $name", ItemKind.Tool)
-                }
-
-                else -> Item(index, "Item Model $id", ItemKind.Other)
-            }
-        }
-
         private fun itemGroupLabel(kind: ItemKind): String =
             when (kind) {
                 ItemKind.Weapon -> "Item Models - Weapons"
                 ItemKind.Mag -> "Item Models - Mags"
                 ItemKind.Barrier -> "Item Models - Barriers"
-                ItemKind.Tool -> "Item Models - Tools"
-                ItemKind.Other -> "Item Models - Other"
             }
 
         private fun weaponModelLabel(skin: Int): String =
@@ -634,81 +596,6 @@ sealed class ViewerModel {
                 270 -> "TypeSS/Sw"
                 in 126..294 -> "Rare weapon skin $skin"
                 else -> "Weapon skin $skin"
-            }
-
-        private fun barrierModelLabel(skin: Int): String =
-            when (skin) {
-                0 -> "Red Ring"
-                1 -> "Tripolic Shield"
-                2 -> "Standstill Shield"
-                3 -> "Safety Heart"
-                4 -> "Kasami Bracer"
-                5 -> "Gods Shield Suzaku"
-                6 -> "Gods Shield Genbu"
-                7 -> "Gods Shield Byakko"
-                8 -> "Gods Shield Seiryu"
-                9 -> "Hunter's Shell"
-                10 -> "Rico's Glasses"
-                11 -> "Rico's Earring"
-                12 -> "Blue Ring"
-                13 -> "Yellow Ring"
-                14 -> "Secure Feet"
-                15 -> "Purple Ring"
-                16 -> "Green Ring"
-                17 -> "Black Ring"
-                18 -> "White Ring"
-                19 -> "Weapons Gold Shield"
-                20 -> "Black Gear"
-                21 -> "Works Guard"
-                22 -> "Ragol Ring"
-                23 -> "Blue Ring"
-                24 -> "Blue Ring"
-                25 -> "Blue Ring"
-                26 -> "Blue Ring"
-                27 -> "Blue Ring"
-                28 -> "Blue Ring"
-                29 -> "Blue Ring"
-                30 -> "Green Ring"
-                31 -> "Green Ring"
-                32 -> "Green Ring"
-                33 -> "Green Ring"
-                34 -> "Green Ring"
-                35 -> "Green Ring"
-                36 -> "Green Ring"
-                37 -> "Yellow Ring"
-                38 -> "Yellow Ring"
-                39 -> "Yellow Ring"
-                40 -> "Yellow Ring"
-                41 -> "Yellow Ring"
-                42 -> "Yellow Ring"
-                43 -> "Yellow Ring"
-                44 -> "Purple Ring"
-                45 -> "Purple Ring"
-                46 -> "Purple Ring"
-                47 -> "DF Shield"
-                48 -> "From the Depths"
-                49 -> "De Rol Le Shield"
-                50 -> "Honeycomb Reflector"
-                51 -> "Epsiguard"
-                52 -> "Angel Ring"
-                53 -> "Union Guard"
-                54 -> "Gods Shield Kouryu"
-                55 -> "Union Guard"
-                56 -> "Union Guard"
-                57 -> "Union Guard"
-                in 58..66 -> "Genpei"
-                else -> "Barrier skin $skin"
-            }
-
-        private fun toolModelLabel(skin: Int): String =
-            when (skin) {
-                0 -> "Mate / Fluid / Atomizer"
-                1 -> "Event consumables"
-                2 -> "Present"
-                3 -> "Christmas Present"
-                4 -> "Easter Egg"
-                5 -> "Jack-O-Lantern"
-                else -> "Tool skin $skin"
             }
     }
 }
