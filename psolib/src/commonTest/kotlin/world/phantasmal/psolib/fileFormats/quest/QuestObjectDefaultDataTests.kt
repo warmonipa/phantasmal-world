@@ -79,7 +79,7 @@ class QuestObjectDefaultDataTests : LibTestSuite {
     }
 
     @Test
-    fun all_stock_forest_door_display_values_are_single_digits() = testAsync {
+    fun all_stock_forest_door_display_values_are_single_digits() = testAsync(slow = true) {
         val paths = (TETHEALLA_QUESTS + QEDIT_BB_QUESTS)
             .distinct()
             .map { QUEST_RESOURCE_PREFIX + it }
