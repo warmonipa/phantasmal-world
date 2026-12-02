@@ -14,6 +14,8 @@ For review/fix/release requests, use this workflow:
    handoff.
 6. Monitor both the Deploy job and the resulting Pages publication to
    completion before reporting deployment success.
+7. After a successful deployment, clean up older GitHub Actions workflow runs
+   so only the current deployment's runs remain.
 
 ## Stacked branches
 
