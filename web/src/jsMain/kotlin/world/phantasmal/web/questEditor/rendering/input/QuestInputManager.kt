@@ -139,7 +139,7 @@ class QuestInputManager(
                 renderContext.canvas.style.cursor = "crosshair"
                 if (placementEscapeListener == null) {
                     placementEscapeListener = window.disposableListener("keydown", { e: KeyboardEvent ->
-                        if (e.key == "Escape" && !isEditableOrMonacoTarget(e.target)) {
+                        if (e.key == "Escape" && !e.defaultPrevented && !isEditableOrMonacoTarget(e.target)) {
                             questEditorUiStore.setPlacementEntityType(null)
                         }
                     })

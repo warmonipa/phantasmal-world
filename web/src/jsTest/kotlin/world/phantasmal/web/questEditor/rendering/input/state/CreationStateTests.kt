@@ -250,10 +250,62 @@ class CreationStateTests : WebTestSuite {
             dialog.remove()
         }
 
+        // Escape already consumed by an open menu (e.g. FloorSelectWidget calling preventDefault)
+        // should not also exit placement mode.
+        val consumedEscape = KeyboardEvent("keydown", KeyboardEventInit(key = "Escape", cancelable = true))
+        consumedEscape.preventDefault()
+        window.dispatchEvent(consumedEscape)
+        assertEquals(NpcType.Booma, uiStore.placementEntityType.value)
+        assertEquals("crosshair", canvas.style.cursor)
+
         // Escape dispatched directly on window exits placement mode.
         window.dispatchEvent(KeyboardEvent("keydown", KeyboardEventInit(key = "Escape")))
         assertNull(uiStore.placementEntityType.value)
         assertEquals("", canvas.style.cursor)
+    }
+
+    @Test
+    fun enabling_quest_editing_after_init_rebuilds_idle_state_for_click_placement() = testAsync {
+        val store = components.questEditorStore
+        val uiStore = components.questEditorUiStore
+
+        // Initialize QuestInputManager while no quest is loaded (questEditingEnabled == false).
+        val canvas = document.createElement("canvas") as HTMLCanvasElement
+        canvas.width = 200
+        canvas.height = 200
+        canvas.asDynamic().setPointerCapture = { _: dynamic -> }
+        canvas.asDynamic().releasePointerCapture = { _: dynamic -> }
+        canvas.asDynamic().getBoundingClientRect = {
+            js("({ left: 0, top: 0, width: 200, height: 200 })")
+        }
+        val camera = PerspectiveCamera(45.0, 1.0, 1.0, 2000.0)
+        val renderContext = disposer.add(QuestRenderContext(canvas, camera))
+        renderContext.collisionGeometry = createFlatGroundMesh()
+        disposer.add(
+            QuestInputManager(
+                store,
+                uiStore,
+                components.viewportStore,
+                renderContext,
+                onNavigateToScriptLabel = {},
+                onActivateEventsWidget = {},
+            )
+        )
+        camera.updateMatrixWorld(force = true)
+
+        // Load quest afterwards so questEditingEnabled transitions false -> true.
+        val quest = createQuestModel()
+        store.setCurrentQuest(quest)
+        store.setCurrentArea(quest.areaVariants.value.first().area)
+
+        uiStore.setPlacementEntityType(NpcType.Booma)
+
+        // Left-click center of canvas -> should place a Booma (IdleState must have refreshed).
+        canvas.dispatchEvent(PointerEvent("pointerdown", PointerEventInit(button = 0, buttons = 1, clientX = 100, clientY = 100)))
+        window.dispatchEvent(PointerEvent("pointerup", PointerEventInit(button = 0, buttons = 0, clientX = 100, clientY = 100)))
+
+        assertEquals(1, quest.npcs.value.size)
+        assertEquals(NpcType.Booma, quest.npcs.value.single().type)
     }
 
     @Test
