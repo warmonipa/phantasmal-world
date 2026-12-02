@@ -23,9 +23,13 @@ class IdleState(
     private var panning = false
     private var rotating = false
     private var zooming = false
+    private var pendingPlacement = false
     private var pressedParticle: ParticleSpawn? = null
     private val pointerDevicePosition = Vector2()
     private var shouldCheckHighlight = false
+
+    private val activePlacementEntityType
+        get() = if (entityManipulationEnabled) ctx.placementEntityType.value else null
 
     override fun processEvent(event: Evt): State {
         // Don't highlight or manipulate entities in forced panning/rotating mode.
@@ -52,6 +56,25 @@ class IdleState(
             is PointerDownEvt -> {
                 // A canceled pointer sequence can leave the previous target behind.
                 pressedParticle = null
+                pendingPlacement = false
+
+                if (activePlacementEntityType != null) {
+                    when (event.buttons) {
+                        1 -> {
+                            panning = true
+                            if (!forcedPanningRotatingMode) {
+                                pendingPlacement = true
+                            }
+                        }
+                        2 -> {
+                            rotating = true
+                        }
+                        4 -> {
+                            zooming = true
+                        }
+                    }
+                    return this
+                }
 
                 val particle =
                     if (forcedPanningRotatingMode || event.buttons != 1) null
@@ -105,16 +128,30 @@ class IdleState(
             }
 
             is PointerUpEvt -> {
-                if (panning) {
-                    updateCameraTarget()
-                }
-
+                val wasPanning = panning
+                val shouldPlace = pendingPlacement
                 panning = false
                 rotating = false
                 zooming = false
+                pendingPlacement = false
 
                 val clickedParticle = pressedParticle
                 pressedParticle = null
+
+                val placementType = activePlacementEntityType
+                if (placementType != null) {
+                    if (shouldPlace && event.pointerDragDistance <= PLACEMENT_CLICK_MAX_DRAG_PX) {
+                        ctx.placeEntityAt(placementType, event.pointerDevicePosition)
+                    }
+                    if (wasPanning) {
+                        updateCameraTarget()
+                    }
+                    return this
+                }
+
+                if (wasPanning) {
+                    updateCameraTarget()
+                }
 
                 if (clickedParticle != null) {
                     clickedParticle.primaryInteractionEvent()?.let { interactionEvent ->
@@ -132,7 +169,7 @@ class IdleState(
             is PointerMoveEvt -> {
                 if (!panning && !rotating && !zooming) {
                     // User is hovering.
-                    if (forcedPanningRotatingMode) {
+                    if (forcedPanningRotatingMode || activePlacementEntityType != null) {
                         ctx.setHighlightedEntity(null)
                     } else {
                         pointerDevicePosition.copy(event.pointerDevicePosition)
@@ -156,6 +193,8 @@ class IdleState(
                 val area = ctx.area.value
 
                 if (quest != null && area != null) {
+                    // Dragging an entity from the list intentionally exits click-to-place mode.
+                    ctx.setPlacementEntityType(null)
                     return CreationState(ctx, event, quest, area)
                 }
             }

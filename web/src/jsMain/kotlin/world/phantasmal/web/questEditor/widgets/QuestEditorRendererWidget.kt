@@ -9,11 +9,13 @@ import org.w3c.dom.events.Event
 import org.w3c.dom.events.KeyboardEvent
 import world.phantasmal.cell.Cell
 import world.phantasmal.cell.cell
+import world.phantasmal.cell.flatMapNull
 import world.phantasmal.cell.map
 import world.phantasmal.cell.mutableCell
 import world.phantasmal.cell.observeNow
 import world.phantasmal.core.disposable.Disposable
 import world.phantasmal.core.disposable.Disposer
+import world.phantasmal.psolib.fileFormats.quest.NpcType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.fileFormats.quest.displayName
 import world.phantasmal.web.externals.three.Vector3
@@ -509,6 +511,101 @@ class QuestEditorRendererWidget(
         observeNow(areaNpcListCtrl.unavailable) { unavailable ->
             overlayContainer.style.display = if (unavailable) "none" else ""
         }
+
+        // --- Continuous click-to-place mode banner ---
+        val selectedWaveId = questEditorStore.selectedEvent
+            .flatMapNull { it?.wave }
+            .map { it?.id ?: 0 }
+        val placementEntityName = map(
+            questEditorUiStore.placementEntityType,
+            questEditorUiStore.ultimate,
+        ) { entityType, ult ->
+            entityType?.displayName(ult) ?: ""
+        }
+        val placementBanner = dom {
+            div {
+                className = "pw-quest-editor-placement-banner"
+                style.display = "none"
+
+                // Prevent clicks on the banner from leaking to the 3D canvas underneath.
+                addEventListener("pointerdown", { e -> e.stopPropagation() })
+                onmousedown = { e -> e.stopPropagation() }
+
+                span {
+                    className = "pw-quest-editor-placement-dot"
+                }
+
+                span {
+                    className = "pw-quest-editor-placement-label"
+                    textContent = "Place"
+                }
+
+                span {
+                    className = "pw-quest-editor-placement-name"
+                    observeNow(placementEntityName) { textContent = it }
+                }
+
+                span {
+                    className = "pw-quest-editor-placement-wave"
+                    observeNow(
+                        map(questEditorUiStore.placementEntityType, selectedWaveId) { entityType, waveId ->
+                            if (entityType is NpcType) waveId else null
+                        }
+                    ) { waveId ->
+                        if (waveId != null) {
+                            style.display = ""
+                            textContent = "Wave $waveId"
+                            if (waveId == 0) {
+                                classList.add("pw-wave-default")
+                            } else {
+                                classList.remove("pw-wave-default")
+                            }
+                        } else {
+                            style.display = "none"
+                        }
+                    }
+                }
+
+                span {
+                    className = "pw-quest-editor-placement-divider"
+                }
+
+                span {
+                    className = "pw-quest-editor-placement-hints"
+
+                    span {
+                        className = "pw-quest-editor-placement-key"
+                        textContent = "LMB"
+                    }
+                    span { textContent = "Add" }
+
+                    span {
+                        className = "pw-quest-editor-placement-key"
+                        textContent = "RMB"
+                    }
+                    span { textContent = "/" }
+                    span {
+                        className = "pw-quest-editor-placement-key"
+                        textContent = "Esc"
+                    }
+                    span { textContent = "Exit" }
+                }
+
+                span {
+                    className = "pw-quest-editor-placement-banner-close"
+                    title = "Exit placement mode (Esc)"
+                    textContent = "\u00D7"
+                    onclick = { e ->
+                        e.stopPropagation()
+                        questEditorUiStore.setPlacementEntityType(null)
+                    }
+                }
+            }
+        }
+        element.appendChild(placementBanner)
+        observeNow(questEditorUiStore.placementEntityType) { entityType ->
+            placementBanner.style.display = if (entityType != null) "flex" else "none"
+        }
     }
 
     override fun dispose() {
@@ -631,6 +728,111 @@ class QuestEditorRendererWidget(
 
                 .pw-quest-editor-overlay-entity-row.pw-selected .pw-quest-editor-overlay-entity-detail {
                     color: rgba(255, 255, 255, 0.7);
+                }
+
+                .pw-quest-editor-placement-banner {
+                    position: absolute;
+                    top: 10px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 6px 10px 6px 12px;
+                    border-radius: 6px;
+                    border: 1px solid hsla(200, 80%, 55%, 0.6);
+                    background: rgba(18, 24, 32, 0.88);
+                    backdrop-filter: blur(6px);
+                    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+                    color: hsl(210, 20%, 88%);
+                    font-family: var(--pw-font-family, sans-serif);
+                    font-size: 12px;
+                    z-index: 1000;
+                    user-select: none;
+                    white-space: nowrap;
+                }
+
+                .pw-quest-editor-placement-dot {
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 50%;
+                    background: hsl(198, 95%, 60%);
+                    box-shadow: 0 0 6px hsl(198, 95%, 60%);
+                    flex-shrink: 0;
+                }
+
+                .pw-quest-editor-placement-label {
+                    color: hsl(210, 15%, 65%);
+                    font-size: 11px;
+                    text-transform: uppercase;
+                    letter-spacing: 0.04em;
+                }
+
+                .pw-quest-editor-placement-name {
+                    color: #fff;
+                    font-weight: 600;
+                }
+
+                .pw-quest-editor-placement-wave {
+                    padding: 1px 6px;
+                    border-radius: 3px;
+                    font-family: monospace;
+                    font-size: 11px;
+                    font-weight: 600;
+                    background: hsla(200, 75%, 45%, 0.28);
+                    border: 1px solid hsla(200, 80%, 60%, 0.45);
+                    color: hsl(200, 95%, 82%);
+                }
+
+                .pw-quest-editor-placement-wave.pw-wave-default {
+                    background: hsla(38, 80%, 45%, 0.22);
+                    border-color: hsla(38, 80%, 55%, 0.45);
+                    color: hsl(40, 90%, 76%);
+                }
+
+                .pw-quest-editor-placement-divider {
+                    width: 1px;
+                    height: 14px;
+                    background: rgba(255, 255, 255, 0.16);
+                }
+
+                .pw-quest-editor-placement-hints {
+                    display: flex;
+                    align-items: center;
+                    gap: 4px;
+                    color: hsl(210, 14%, 68%);
+                    font-size: 11px;
+                }
+
+                .pw-quest-editor-placement-key {
+                    padding: 1px 5px;
+                    border-radius: 3px;
+                    background: rgba(255, 255, 255, 0.1);
+                    border: 1px solid rgba(255, 255, 255, 0.16);
+                    color: hsl(210, 20%, 88%);
+                    font-family: monospace;
+                    font-size: 10px;
+                    line-height: 1.3;
+                }
+
+                .pw-quest-editor-placement-banner-close {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    width: 20px;
+                    height: 20px;
+                    margin-left: 2px;
+                    border-radius: 4px;
+                    cursor: pointer;
+                    font-size: 16px;
+                    line-height: 1;
+                    color: hsl(210, 15%, 70%);
+                    transition: background-color 0.15s, color 0.15s;
+                }
+
+                .pw-quest-editor-placement-banner-close:hover {
+                    background: rgba(255, 255, 255, 0.14);
+                    color: #fff;
                 }
             """.trimIndent())
         }

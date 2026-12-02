@@ -34,6 +34,7 @@ class PointerUpEvt(
     override val shiftKey: Boolean,
     override val pointerDevicePosition: Vector2,
     override val movedSinceLastPointerDown: Boolean,
+    val pointerDragDistance: Double = 0.0,
 ) : PointerEvt()
 
 class PointerMoveEvt(

@@ -487,6 +487,29 @@ Keep lobby numbers, asset basenames, and DAT filenames together in `FreeRoamArea
 layout stays synchronized. Legacy quest variant 0 remains outside the numbered layout: it uses
 `map_lobby_00` geometry with the lobby 1 texture because no `map_lobby_00.xvm` exists.
 
+## Quest Editor Click-to-Place and Event Selection
+
+Entities in the **NPCs** and **Objects** lists (`EntityListWidget`) support both drag-and-drop and
+QEdit-style continuous click-to-place (`QuestEditorUiStore.placementEntityType`):
+
+- Clicking an entity card arms click-to-place mode (clicking the same card again disarms; dragging
+  an entity into the 3D view continues to work and exits click-to-place mode).
+- In the 3D viewport (`QuestInputManager`, `IdleState`, `StateContext.placeEntityAt`), left-clicking
+  walkable collision ground (`pickGround`, within a 4 px drag threshold) spawns a new entity at the
+  hit point with its ground section and the currently selected event's wave (or wave 0 when no event
+  is selected), and pushes an individual `CreateEntityCommand` onto the main undo stack. Off-ground
+  clicks, camera drags, and Ctrl-clicks do not spawn entities.
+- A top-center viewport banner (`QuestEditorRendererWidget`) shows the active entity name, target
+  wave for NPCs, and exit shortcuts. Right-clicking (within 4 px), pressing `Esc` outside editable
+  inputs/Monaco/dialogs, switching quests or areas, disabling quest editing, or disposing
+  `QuestInputManager` exits placement mode.
+- In the **Events** panel (`EventWidget`, `EventsController.isSoleSelectedEvent`), clicking the
+  solely selected event card deselects it back to showing all events, while ignoring clicks inside
+  interactive controls, double-clicks, text selections, multi-selection narrowing, and clicks that
+  pause active playback.
+
+Regression coverage lives in `CreationStateTests` and `EventWidgetTests`.
+
 ### web:shared
 
 Contains code used by web, web:assembly-worker and web:assets-generation.

@@ -1,5 +1,6 @@
 package world.phantasmal.web.questEditor.rendering.input.state
 
+import world.phantasmal.psolib.fileFormats.quest.EntityType
 import world.phantasmal.psolib.fileFormats.quest.NpcType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.fileFormats.quest.QuestNpc
@@ -15,37 +16,8 @@ class CreationState(
     private val quest: QuestModel,
     area: AreaModel,
 ) : State() {
-    private val floorId = creationFloorId(ctx.currentFloorIds.value, area.id)
-
     private val entity: QuestEntityModel<*, *> =
-        when (event.entityType) {
-            is NpcType -> {
-                val wave = ctx.wave.value
-                val waveId = wave?.id ?: 0
-                val npc = QuestNpc(
-                    event.entityType,
-                    ctx.areaVariant.value?.episode ?: quest.episode,
-                    floorId,
-                    waveId.toShort(),
-                )
-                wave?.let {
-                    npc.sectionId = wave.sectionId.toShort()
-                }
-                QuestNpcModel(npc, waveId, quest.npcPlacementPolicy).also {
-                    it.setSectionInitialized()
-                    quest.addNpc(it)
-                }
-            }
-            is ObjectType -> {
-                QuestObjectModel(
-                    QuestObject(event.entityType, floorId)
-                ).also {
-                    it.setSectionInitialized()
-                    quest.addObject(it)
-                }
-            }
-            else -> error("Unsupported entity type ${event.entityType::class}.")
-        }
+        createQuestEntity(ctx, event.entityType, quest, area)
 
     private val dragAdjust = Vector3(.0, .0, .0)
     private val pointerDevicePosition = Vector2()
@@ -122,6 +94,44 @@ class CreationState(
 
     companion object {
         private val ZERO_VECTOR = Vector3(.0, .0, .0)
+    }
+}
+
+internal fun createQuestEntity(
+    ctx: StateContext,
+    entityType: EntityType,
+    quest: QuestModel,
+    area: AreaModel,
+): QuestEntityModel<*, *> {
+    val floorId = creationFloorId(ctx.currentFloorIds.value, area.id)
+
+    return when (entityType) {
+        is NpcType -> {
+            val wave = ctx.wave.value
+            val waveId = wave?.id ?: 0
+            val npc = QuestNpc(
+                entityType,
+                ctx.areaVariant.value?.episode ?: quest.episode,
+                floorId,
+                waveId.toShort(),
+            )
+            wave?.let {
+                npc.sectionId = wave.sectionId.toShort()
+            }
+            QuestNpcModel(npc, waveId, quest.npcPlacementPolicy).also {
+                it.setSectionInitialized()
+                quest.addNpc(it)
+            }
+        }
+        is ObjectType -> {
+            QuestObjectModel(
+                QuestObject(entityType, floorId)
+            ).also {
+                it.setSectionInitialized()
+                quest.addObject(it)
+            }
+        }
+        else -> error("Unsupported entity type ${entityType::class}.")
     }
 }
 

@@ -3,6 +3,7 @@ package world.phantasmal.web.questEditor.stores
 import mu.KotlinLogging
 import world.phantasmal.cell.Cell
 import world.phantasmal.cell.mutableCell
+import world.phantasmal.psolib.fileFormats.quest.EntityType
 import world.phantasmal.web.core.PwToolType
 import world.phantasmal.web.core.stores.UiStore
 import world.phantasmal.web.questEditor.models.LobbyEventFilter
@@ -35,6 +36,7 @@ class QuestEditorUiStore(
     private val _ultimate = mutableCell(true)
     private val _selectedLobbyEvent = mutableCell<LobbyEventFilter>(LobbyEventFilter.None)
     private val _walkthroughPlayer = mutableCell(WalkthroughPlayer.Off)
+    private val _placementEntityType = mutableCell<EntityType?>(null)
 
     val devMode: Cell<Boolean> = _devMode
     val showCollisionGeometry: Cell<Boolean> = _showCollisionGeometry
@@ -54,6 +56,7 @@ class QuestEditorUiStore(
     val ultimate: Cell<Boolean> = _ultimate
     val selectedLobbyEvent: Cell<LobbyEventFilter> = _selectedLobbyEvent
     val walkthroughPlayer: Cell<WalkthroughPlayer> = _walkthroughPlayer
+    val placementEntityType: Cell<EntityType?> = _placementEntityType
 
     init {
         addDisposables(
@@ -111,5 +114,9 @@ class QuestEditorUiStore(
 
     fun setWalkthroughPlayer(player: WalkthroughPlayer) {
         _walkthroughPlayer.value = player
+    }
+
+    fun setPlacementEntityType(entityType: EntityType?) {
+        _placementEntityType.value = entityType
     }
 }

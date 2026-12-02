@@ -6,6 +6,7 @@ import world.phantasmal.cell.Cell
 import world.phantasmal.cell.flatMapNull
 import world.phantasmal.psolib.asm.dataFlowAnalysis.ParticleSpawn
 import world.phantasmal.psolib.fileFormats.ninja.XjObject
+import world.phantasmal.psolib.fileFormats.quest.EntityType
 import world.phantasmal.web.core.dot
 import world.phantasmal.web.core.minusAssign
 import world.phantasmal.web.core.plusAssign
@@ -46,6 +47,30 @@ class StateContext(
     val currentFloorIds: Cell<Set<Int>?> = questEditorStore.currentFloorIds
     val wave: Cell<WaveModel?> = questEditorStore.selectedEvent.flatMapNull { it?.wave }
     val selectedEntity: Cell<QuestEntityModel<*, *>?> = questEditorStore.selectedEntity
+    val placementEntityType: Cell<EntityType?> = questEditorUiStore.placementEntityType
+
+    fun setPlacementEntityType(entityType: EntityType?) {
+        questEditorUiStore.setPlacementEntityType(entityType)
+    }
+
+    fun placeEntityAt(
+        entityType: EntityType,
+        pointerPosition: Vector2,
+    ): QuestEntityModel<*, *>? {
+        val quest = quest.value ?: return null
+        val area = area.value ?: return null
+        val pick = pickGround(pointerPosition) ?: return null
+
+        questEditorStore.makeMainUndoCurrent()
+        val entity = createQuestEntity(this, entityType, quest, area)
+        (pick.`object`.userData as? AreaUserData)?.section?.let { section ->
+            entity.setSection(section)
+        }
+        entity.setWorldPosition(pick.point.clone())
+        setSelectedEntity(entity)
+        finalizeEntityCreation(quest, entity)
+        return entity
+    }
     fun setHighlightedEntity(entity: QuestEntityModel<*, *>?) {
         questEditorStore.setHighlightedEntity(entity)
     }

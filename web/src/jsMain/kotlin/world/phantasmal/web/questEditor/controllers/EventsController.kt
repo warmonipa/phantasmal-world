@@ -209,8 +209,11 @@ class EventsController(
         }
     }
 
-    /** Called when user clicks an event during playback - pauses auto-play. */
-    fun onEventClickedDuringPlayback(clickedEvent: QuestEventModel) {
+    /**
+     * Called when user clicks an event during playback - pauses auto-play.
+     * Returns true if active playback was paused by this click.
+     */
+    fun onEventClickedDuringPlayback(clickedEvent: QuestEventModel): Boolean {
         if (_playbackState.value == PlaybackState.Playing) {
             cancelTimer()
             _playbackState.value = PlaybackState.Paused
@@ -218,7 +221,9 @@ class EventsController(
             if (idx >= 0) {
                 _playbackIndex.value = idx
             }
+            return true
         }
+        return false
     }
 
     private fun applyPlaybackSelection() {
@@ -311,6 +316,11 @@ class EventsController(
 
     fun isMultiSelected(event: QuestEventModel): Cell<Boolean> =
         store.selectedEvents.map { selectedEvents -> selectedEvents.any { it === event } }
+
+    fun isSoleSelectedEvent(event: QuestEventModel): Boolean {
+        val selected = store.selectedEvents.value
+        return selected.size == 1 && selected.first() === event && store.selectedEvent.value === event
+    }
 
     fun selectEvent(event: QuestEventModel?, ctrlKey: Boolean = false) {
         if (ctrlKey && event != null) {

@@ -4,6 +4,7 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.events.Event
+import org.w3c.dom.events.EventTarget
 import org.w3c.dom.events.FocusEvent
 import org.w3c.dom.events.KeyboardEvent
 import org.w3c.dom.pointerevents.PointerEvent
@@ -40,11 +41,14 @@ class QuestInputManager(
     private val pointerPosition = Vector2()
     private val pointerDevicePosition = Vector2()
     private val lastPointerPosition = Vector2()
+    private val pointerDownPosition = Vector2()
+    private var pointerDragDistance = 0.0
     private var movedSinceLastPointerDown = false
     private var state: State
     private var onPointerUpListener: Disposable? = null
     private var onPointerMoveListener: Disposable? = null
     private var contextMenuListener: Disposable? = null
+    private var placementEscapeListener: Disposable? = null
     private val pointerDragging: Boolean get() = onPointerUpListener != null
 
     /**
@@ -64,7 +68,10 @@ class QuestInputManager(
     private var entityManipulationEnabled: Boolean = true
         set(enabled) {
             field = enabled
-            returnToIdleState()
+            if (state !is IdleState) {
+                state.cancel()
+            }
+            state = IdleState(stateContext, enabled)
         }
 
     /** True until the first camera navigation, used to decide whether to apply a fixed offset. */
@@ -109,10 +116,40 @@ class QuestInputManager(
         state = IdleState(stateContext, entityManipulationEnabled)
 
         // Observe quest editing enabled state
-        observeNow(questEditorStore.questEditingEnabled) { entityManipulationEnabled = it }
+        observeNow(questEditorStore.questEditingEnabled) { enabled ->
+            entityManipulationEnabled = enabled
+            if (!enabled) {
+                mutateDeferred { questEditorUiStore.setPlacementEntityType(null) }
+            }
+        }
 
-        // Reset initial camera flag when a new quest is loaded.
-        observe(questEditorStore.currentQuest) { cameraIsAtInitialPosition = true }
+        // Reset initial camera flag and placement mode when a new quest or area is loaded.
+        observe(questEditorStore.currentQuest) {
+            cameraIsAtInitialPosition = true
+            mutateDeferred { questEditorUiStore.setPlacementEntityType(null) }
+        }
+        observe(questEditorStore.currentArea) {
+            mutateDeferred { questEditorUiStore.setPlacementEntityType(null) }
+        }
+
+        // Update canvas cursor and Escape listener while continuous click-to-place mode is active.
+        observeNow(questEditorUiStore.placementEntityType) { entityType ->
+            if (entityType != null) {
+                questEditorStore.setHighlightedEntity(null)
+                renderContext.canvas.style.cursor = "crosshair"
+                if (placementEscapeListener == null) {
+                    placementEscapeListener = window.disposableListener("keydown", { e: KeyboardEvent ->
+                        if (e.key == "Escape" && !isEditableOrMonacoTarget(e.target)) {
+                            questEditorUiStore.setPlacementEntityType(null)
+                        }
+                    })
+                }
+            } else {
+                renderContext.canvas.style.cursor = ""
+                placementEscapeListener?.dispose()
+                placementEscapeListener = null
+            }
+        }
         
         // Observe target camera position for navigation — preserves current zoom level.
         // After handling, immediately clear the cell so subsequent navigations to the same
@@ -151,6 +188,10 @@ class QuestInputManager(
         onPointerUpListener?.dispose()
         onPointerMoveListener?.dispose()
         contextMenuListener?.dispose()
+        placementEscapeListener?.dispose()
+        placementEscapeListener = null
+        renderContext.canvas.style.cursor = ""
+        questEditorUiStore.setPlacementEntityType(null)
         window.document.body?.removeChild(pointerTrap)
         super.dispose()
     }
@@ -215,15 +256,24 @@ class QuestInputManager(
                     shiftKey = e.shiftKey,
                     pointerDevicePosition,
                     movedSinceLastPointerDown,
+                    pointerDragDistance,
                 )
             )
 
-            // Show context menu on single right-click (no drag).
+            // Show context menu on single right-click (no drag), or exit placement mode if active.
             // Temporarily disable OrbitControls to prevent the click from applying a rotation.
-            if (e.button.toInt() == 2 && !movedSinceLastPointerDown) {
-                cameraInputManager.enabled = false
-                cameraInputManager.enabled = true
-                viewportStore.requestContextMenu(e.clientX, e.clientY)
+            if (e.button.toInt() == 2) {
+                if (questEditorUiStore.placementEntityType.value != null) {
+                    if (pointerDragDistance <= PLACEMENT_CLICK_MAX_DRAG_PX) {
+                        cameraInputManager.enabled = false
+                        cameraInputManager.enabled = true
+                        questEditorUiStore.setPlacementEntityType(null)
+                    }
+                } else if (!movedSinceLastPointerDown) {
+                    cameraInputManager.enabled = false
+                    cameraInputManager.enabled = true
+                    viewportStore.requestContextMenu(e.clientX, e.clientY)
+                }
             }
         } finally {
             onPointerUpListener?.dispose()
@@ -332,11 +382,17 @@ class QuestInputManager(
 
         when (type) {
             "pointerdown" -> {
+                pointerDownPosition.copy(pointerPosition)
+                pointerDragDistance = 0.0
                 movedSinceLastPointerDown = false
             }
             "pointermove", "pointerup" -> {
                 if (!pointerPosition.equals(lastPointerPosition)) {
                     movedSinceLastPointerDown = true
+                }
+                val distance = pointerPosition.distanceTo(pointerDownPosition)
+                if (distance > pointerDragDistance) {
+                    pointerDragDistance = distance
                 }
             }
         }
@@ -395,6 +451,16 @@ class QuestInputManager(
             state = IdleState(stateContext, entityManipulationEnabled)
         }
     }
+}
+
+internal const val PLACEMENT_CLICK_MAX_DRAG_PX = 4.0
+
+internal fun isEditableOrMonacoTarget(target: EventTarget?): Boolean {
+    val element = target as? HTMLElement ?: return false
+    if (element.isContentEditable) return true
+    return element.closest(
+        "input, textarea, select, [contenteditable='true'], .monaco-editor, dialog, [role='dialog'], .pw-dialog"
+    ) != null
 }
 
 internal fun resolveCurrentFloorId(

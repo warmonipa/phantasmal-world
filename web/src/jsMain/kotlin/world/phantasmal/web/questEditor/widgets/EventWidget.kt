@@ -39,14 +39,27 @@ class EventWidget(
 
             onclick = { e ->
                 e.stopPropagation()
-                ctrl.onEventClickedDuringPlayback(event)
+                val pausedPlayback = ctrl.onEventClickedDuringPlayback(event)
                 val isMultiSelectKey = e.ctrlKey || e.metaKey
 
                 if (isMultiSelectKey) {
                     ctrl.selectEvent(event, true)
                 } else {
-                    ctrl.selectEvent(event, false)
-                    mutateDeferred { ctrl.goToEventSection(event) }
+                    val clickedInteractive = (e.target as? Element)
+                        ?.closest("input, button, select, textarea, a, label") != null
+                    val selectedText = window.asDynamic().getSelection()?.toString() as? String
+                    val hasTextSelection = !selectedText.isNullOrEmpty()
+                    if (!pausedPlayback &&
+                        !clickedInteractive &&
+                        e.detail <= 1 &&
+                        !hasTextSelection &&
+                        ctrl.isSoleSelectedEvent(event)
+                    ) {
+                        ctrl.selectEvent(null, false)
+                    } else {
+                        ctrl.selectEvent(event, false)
+                        mutateDeferred { ctrl.goToEventSection(event) }
+                    }
                 }
             }
 

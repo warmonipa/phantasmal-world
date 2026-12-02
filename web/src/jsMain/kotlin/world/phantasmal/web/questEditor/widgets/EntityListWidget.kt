@@ -102,6 +102,20 @@ class EntityListWidget(
             div {
                 className = "pw-quest-editor-entity-list-entity"
                 draggable = true
+                title = "Click to place repeatedly on map, or drag and drop"
+
+                if (uiStore != null) {
+                    toggleClass("pw-selected", uiStore.placementEntityType.map { it == entityType })
+
+                    onclick = {
+                        if (ctrl.enabled.value) {
+                            val next =
+                                if (uiStore.placementEntityType.value == entityType) null
+                                else entityType
+                            uiStore.setPlacementEntityType(next)
+                        }
+                    }
+                }
 
                 img {
                     width = 100
@@ -225,7 +239,7 @@ class EntityListWidget(
 
                 .pw-quest-editor-entity-list-inner {
                     display: grid;
-                    grid-template-columns: repeat(auto-fill, 100px);
+                    grid-template-columns: repeat(auto-fill, 106px);
                     grid-column-gap: 6px;
                     grid-row-gap: 6px;
                     justify-content: center;
@@ -236,7 +250,24 @@ class EntityListWidget(
                     box-sizing: border-box;
                     display: flex;
                     flex-direction: column;
+                    align-items: center;
                     text-align: center;
+                    cursor: pointer;
+                    border: 1px solid transparent;
+                    border-radius: 4px;
+                    padding: 2px;
+                    user-select: none;
+                }
+
+                .pw-quest-editor-entity-list-entity:hover {
+                    border-color: hsl(210, 40%, 40%);
+                    background-color: hsla(210, 50%, 35%, 0.25);
+                }
+
+                .pw-quest-editor-entity-list-entity.pw-selected {
+                    border-color: hsl(200, 90%, 55%);
+                    background-color: hsla(200, 70%, 35%, 0.45);
+                    box-shadow: 0 0 4px hsla(200, 90%, 55%, 0.6);
                 }
             """.trimIndent())
         }
