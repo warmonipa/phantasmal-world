@@ -524,7 +524,7 @@ internal fun setNpcDefaultData(type: NpcType, view: Buffer) {
             view.setShort(4, -1)
             view.setShort(8, 6)
             view.setShort(10, -27881)
-            view.setFloat(48, 1f) // Jump appear
+            view.setFloat(48, 1f) // Spawn type
             view.setShort(68, -7552)
             view.setShort(70, 20554)
         }

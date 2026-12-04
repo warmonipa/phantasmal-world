@@ -4,6 +4,7 @@ import kotlinx.browser.document
 import org.w3c.dom.HTMLCanvasElement
 import world.phantasmal.cell.observeNow
 import world.phantasmal.core.disposable.Disposer
+import world.phantasmal.psolib.fileFormats.quest.EntityPropNames
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.web.core.rendering.disposeObject3DResources
 import world.phantasmal.web.externals.three.*
@@ -114,7 +115,7 @@ class SymbolChatBillboardManager(
             }
         })
 
-        // Observe all three SC ID properties. Any id flipping between
+        // Observe all three Symbol chat n properties. Any id flipping between
         // sentinel and in-range can add/remove a stage strip — which
         // changes both the canvas size and the plane geometry, so we
         // refresh both if the stage count moves.
@@ -129,7 +130,7 @@ class SymbolChatBillboardManager(
     }
 
     /**
-     * Walks spec1 → spec2 → spec3 and returns a Stage for each whose SC ID
+     * Walks spec1 → spec2 → spec3 and returns a Stage for each whose Symbol chat entry
      * is in [0, ENTRY_COUNT). Out-of-range sentinels are skipped.
      */
     private fun collectValidStages(entity: QuestObjectModel): List<SymbolChatStageRenderer.Stage> {
@@ -207,6 +208,6 @@ class SymbolChatBillboardManager(
         private const val BILLBOARD_WIDTH = 120.0
         private const val BILLBOARD_Y_OFFSET = 60.0
         private const val BASE_DISTANCE = 800.0
-        private val SC_ID_PROP_NAMES = listOf("SC ID 1", "SC ID 2", "SC ID 3")
+        private val SC_ID_PROP_NAMES = (1..3).map(EntityPropNames::symbolChatId)
     }
 }

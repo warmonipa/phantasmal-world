@@ -35,8 +35,18 @@ enum class ObjectType(
         ),
         typeId = 0,
         properties = listOf(
-            EntityProp(name = "Slot ID", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Return flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Player slot",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Player slot 0 to 3 (newserv client_id).",
+            ),
+            EntityProp(
+                name = "Arrival type",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "0 = arrive from the lower floor, 1 = return from the higher floor. Larger values are only used by quest area warps. Not a boolean.",
+            ),
         ),
     ),
     Particle(
@@ -51,10 +61,30 @@ enum class ObjectType(
         properties = listOf(
             EntityProp(name = "Particle type", offset = 40, type = EntityPropType.F32),
             EntityProp(name = "Param 2", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Param 3", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Long range (1=1500)", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Param 5", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Param 6", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Particle flags",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Negative = 2, 2 = 8, 3 = 4, anything else = 0 (newserv TObjParticle).",
+            ),
+            EntityProp(
+                name = "Long range",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "1 = visible from up to 1500 units away instead of 400. Together with Extra long range = 1, up to 10000 units.",
+            ),
+            EntityProp(
+                name = "Particle layer",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "1 = created under the particle model layer instead of the default layer.",
+            ),
+            EntityProp(
+                name = "Extra long range",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "1 together with Long range = 1 extends the draw distance to 10000 units.",
+            ),
         ),
     ),
     Teleporter(
@@ -67,7 +97,12 @@ enum class ObjectType(
         typeId = 2,
         properties = listOf(
             EntityProp(name = "Destination floor", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Color (0=blue, 1=red)", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Color",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "0 = blue, 1 = red.",
+            ),
         ),
     ),
     Warp(
@@ -79,10 +114,10 @@ enum class ObjectType(
         ),
         typeId = 3,
         properties = listOf(
-            EntityProp(name = "Destination x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Destination y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Destination z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Dst. rotation y", offset = 52, type = EntityPropType.Angle),
+            EntityProp(name = "Destination X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Destination Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Destination Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Destination angle", offset = 52, type = EntityPropType.Angle),
         ),
     ),
     LightCollision(
@@ -109,7 +144,7 @@ enum class ObjectType(
         typeId = 6,
         properties = listOf(
             EntityProp(name = "Radius", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "SE", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Sound ID", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Volume", offset = 56, type = EntityPropType.I32),
         ),
     ),
@@ -123,7 +158,12 @@ enum class ObjectType(
         typeId = 7,
         properties = listOf(
             EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Fog index no.", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Fog entry index",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "0x1000 or more: subtract 0x1000 and override the later fog entry.",
+            ),
             EntityProp(
                 name = "Transition type",
                 offset = 56,
@@ -163,11 +203,21 @@ enum class ObjectType(
         ),
         typeId = 10,
         properties = listOf(
-            EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Trap link", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Damage", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Subtype", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Delay", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Trigger radius delta",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+            ),
+            EntityProp(
+                name = "Trap group",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Negative = alone, 0 = follows the player (online), positive = traps with the same group trigger together.",
+            ),
+            EntityProp(name = "Trap power", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Damage type", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Explosion delay (frames)", offset = 60, type = EntityPropType.I32),
         ),
     ),
     StatusTrap(
@@ -179,10 +229,25 @@ enum class ObjectType(
         ),
         typeId = 11,
         properties = listOf(
-            EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Trap link", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Subtype", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Delay", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Trigger radius delta",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+            ),
+            EntityProp(
+                name = "Trap group",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Negative = alone, 0 = follows the player (online), positive = traps with the same group trigger together.",
+            ),
+            EntityProp(
+                name = "Damage type",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "Clamped to 15-18: 15 = poison, 16 = paralysis, 17 = slow, 18 = confuse.",
+            ),
+            EntityProp(name = "Explosion delay (frames)", offset = 60, type = EntityPropType.I32),
         ),
     ),
     HealTrap(
@@ -194,11 +259,26 @@ enum class ObjectType(
         ),
         typeId = 12,
         properties = listOf(
-            EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Trap link", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "HP", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Subtype", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Delay", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Trigger radius delta",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+            ),
+            EntityProp(
+                name = "Trap group",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Negative = alone, 0 = follows the player (online), positive = traps with the same group trigger together.",
+            ),
+            EntityProp(name = "Trap power", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Damage type",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "Clamped to 6-8: 6 = heal HP (amount = Trap power), 7 = clear negative status effects, 8 = no known effect.",
+            ),
+            EntityProp(name = "Explosion delay (frames)", offset = 60, type = EntityPropType.I32),
         ),
     ),
     LargeElementalTrap(
@@ -210,11 +290,21 @@ enum class ObjectType(
         ),
         typeId = 13,
         properties = listOf(
-            EntityProp(name = "Radus", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Trap link", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Damage", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Subtype", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Delay", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Trigger radius delta",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+            ),
+            EntityProp(
+                name = "Trap group",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Negative = alone, 0 = follows the player (online), positive = traps with the same group trigger together.",
+            ),
+            EntityProp(name = "Trap power", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Damage type", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Explosion delay (frames)", offset = 60, type = EntityPropType.I32),
         ),
     ),
     ObjRoomID(
@@ -227,15 +317,15 @@ enum class ObjectType(
         typeId = 14,
         properties = listOf(
             EntityProp(
-                name = "Radius / 10", offset = 40, type = EntityPropType.F32,
+                name = "Radius factor (x10)", offset = 40, type = EntityPropType.F32,
                 description = "Formerly SCL_TAMA. Effective radius = value * 10. Updates the player's current room ID when their XZ distance from this object is strictly less than that radius.",
             ),
             EntityProp(
-                name = "Positive-side room ID", offset = 44, type = EntityPropType.F32,
+                name = "Forward room", offset = 44, type = EntityPropType.F32,
                 description = "Player's current room ID when the XZ vector from this object to the player has a positive dot product with the direction vector. Does not mean the next room in a sequence.",
             ),
             EntityProp(
-                name = "Nonpositive-side room ID", offset = 48, type = EntityPropType.F32,
+                name = "Reverse room", offset = 48, type = EntityPropType.F32,
                 description = "Player's current room ID when the XZ vector from this object to the player has a zero or negative dot product with the direction vector. Includes the dividing line; does not record the previously visited room.",
             ),
             EntityProp(
@@ -255,7 +345,7 @@ enum class ObjectType(
         ),
         typeId = 15,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     UnknownItem16(
@@ -330,7 +420,12 @@ enum class ObjectType(
         ),
         typeId = 22,
         properties = listOf(
-            EntityProp(name = "Subtype", offset = 40, type = EntityPropType.F32),
+            EntityProp(
+                name = "Radius",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Negative = 30.",
+            ),
         ),
     ),
     RadarCollision(
@@ -361,14 +456,19 @@ enum class ObjectType(
                 type = EntityPropType.F32,
                 description = "1 or more: the fog is on while the switch flag is on. Otherwise it's on while the flag is off.",
             ),
-            EntityProp(name = "Fog index no.", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Fog entry index",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "0x1000 or more: subtract 0x1000 and override the later fog entry.",
+            ),
             EntityProp(
                 name = "Transition type",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "0 = fade in, 1 = switch instantly.",
             ),
-            EntityProp(name = "Switch ID", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 60, type = EntityPropType.I32),
         ),
     ),
     BossTeleporter(
@@ -380,7 +480,7 @@ enum class ObjectType(
         ),
         typeId = 25,
         properties = listOf(
-            EntityProp(name = "Unlock ID", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 56, type = EntityPropType.I32),
         ),
     ),
     ImageBoard(
@@ -392,9 +492,9 @@ enum class ObjectType(
         ),
         typeId = 26,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
         ),
     ),
     QuestWarp(
@@ -407,7 +507,12 @@ enum class ObjectType(
         properties = listOf(
             EntityProp(name = "Player set ID", offset = 40, type = EntityPropType.F32),
             EntityProp(name = "Destination floor", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Color (0=blue, 1=red)", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Color",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "0 = blue, 1 = red.",
+            ),
         ),
     ),
     Epilogue(
@@ -460,9 +565,19 @@ enum class ObjectType(
         typeId = 32,
         properties = listOf(
             EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Plate ID", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Item Type", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Amount", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Item type",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "0 or other = any, 1 weapon, 2 armor, 3 shield, 4 unit, 5 mag, 6 tool, 7 meseta.",
+            ),
+            EntityProp(
+                name = "Item count minus 1",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "Required item count minus 1.",
+            ),
         ),
     ),
     SymbolChatObject(
@@ -478,12 +593,42 @@ enum class ObjectType(
         // are documented in newserv Map.cc TOSymbolchatColli.
         properties = listOf(
             EntityProp(name = "Radius",        offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "SC ID 1",       offset = 52, type = EntityPropType.U16),
-            EntityProp(name = "SC Flag 1", offset = 54, type = EntityPropType.U16),
-            EntityProp(name = "SC ID 2",       offset = 56, type = EntityPropType.U16),
-            EntityProp(name = "SC Flag 2", offset = 58, type = EntityPropType.U16),
-            EntityProp(name = "SC ID 3",       offset = 60, type = EntityPropType.U16),
-            EntityProp(name = "SC Flag 3", offset = 62, type = EntityPropType.U16),
+            EntityProp(
+                name = EntityPropNames.symbolChatId(1),
+                offset = 52,
+                type = EntityPropType.U16,
+                description = "Entry index of the symbol chat shown (low half of the packed value).",
+            ),
+            EntityProp(
+                name = EntityPropNames.symbolChatSwitchFlag(1),
+                offset = 54,
+                type = EntityPropType.U16,
+                description = "Switch flag that triggers the symbol chat (high half of the packed value).",
+            ),
+            EntityProp(
+                name = EntityPropNames.symbolChatId(2),
+                offset = 56,
+                type = EntityPropType.U16,
+                description = "Entry index of the symbol chat shown (low half of the packed value).",
+            ),
+            EntityProp(
+                name = EntityPropNames.symbolChatSwitchFlag(2),
+                offset = 58,
+                type = EntityPropType.U16,
+                description = "Switch flag that triggers the symbol chat (high half of the packed value).",
+            ),
+            EntityProp(
+                name = EntityPropNames.symbolChatId(3),
+                offset = 60,
+                type = EntityPropType.U16,
+                description = "Entry index of the symbol chat shown (low half of the packed value).",
+            ),
+            EntityProp(
+                name = EntityPropNames.symbolChatSwitchFlag(3),
+                offset = 62,
+                type = EntityPropType.U16,
+                description = "Switch flag that triggers the symbol chat (high half of the packed value).",
+            ),
         ),
     ),
     TouchPlateObject(
@@ -501,7 +646,7 @@ enum class ObjectType(
                 type = EntityPropType.F32,
                 description = "Activation radius = value + 10.",
             ),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
                 name = "Sticky",
                 offset = 56,
@@ -519,10 +664,30 @@ enum class ObjectType(
         ),
         typeId = 35,
         properties = listOf(
-            EntityProp(name = "Active ID", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Target Type", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "HP", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Enable switch flag",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Attackable only while this switch flag is on. Outside 0 to 255 = always attackable.",
+            ),
+            EntityProp(
+                name = "Show target reticle",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Below 0 = no reticle.",
+            ),
+            EntityProp(
+                name = "Destroyed switch flag",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Switch flag set when the required hits are taken.",
+            ),
+            EntityProp(
+                name = "Hits required minus 1",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Number of hits needed minus 1.",
+            ),
             EntityProp(name = "Script label", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -535,11 +700,11 @@ enum class ObjectType(
         ),
         typeId = 36,
         properties = listOf(
-            EntityProp(name = "Damage Radius", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Damage Multiplier", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Switch-Off ID", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Damage radius", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Damage", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Visual size", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Enable switch flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Disable switch flag", offset = 56, type = EntityPropType.I32),
             EntityProp(
                 name = "Repeat damage",
                 offset = 60,
@@ -557,9 +722,24 @@ enum class ObjectType(
         ),
         typeId = 37,
         properties = listOf(
-            EntityProp(name = "Switch ID 1", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Activation Switch", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Switch ID 2", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Trigger switch flag",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Packed value. Low 16 bits: the switch flag that starts the timer. High 16 bits: output switch flag 1, set when the timer expires.",
+            ),
+            EntityProp(
+                name = "Output switch flag 2",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "Switch flag set when the timer expires. Stored in the high 16 bits (flag << 16); the low 16 bits are unused. Only used when the trigger mode (angle X) is nonzero; 0x100 or more = none.",
+            ),
+            EntityProp(
+                name = "Output switch flag 3",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "Switch flag set when the timer expires. Stored in the high 16 bits (flag << 16); the low 16 bits are unused. Only used when the trigger mode (angle X) is nonzero; 0x100 or more = none.",
+            ),
         ),
     ),
     ChatSensor(
@@ -589,11 +769,21 @@ enum class ObjectType(
         ),
         typeId = 39,
         properties = listOf(
-            EntityProp(name = "Width Scale", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Depth Scale", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Invisible", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Num Locks", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "First Lock ID", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Scale", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Depth scale", offset = 44, type = EntityPropType.F32),
+            EntityProp(
+                name = "Use custom color",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "More than 0 = use Custom color (ARGB).",
+            ),
+            EntityProp(
+                name = "Switch flag range",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "Packed value. High 16 bits: number of switch flags (up to 12). Low 16 bits: first switch flag.",
+            ),
+            EntityProp(name = "Custom color (ARGB)", offset = 60, type = EntityPropType.I32),
         ),
     ),
     EnvSoundEx(
@@ -605,7 +795,7 @@ enum class ObjectType(
         ),
         typeId = 40,
         properties = listOf(
-            EntityProp(name = "Sound Effect", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Sound ID", offset = 52, type = EntityPropType.I32),
         ),
     ),
     EnvSoundGlobal(
@@ -617,7 +807,7 @@ enum class ObjectType(
         ),
         typeId = 41,
         properties = listOf(
-            EntityProp(name = "Sound", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Sound ID", offset = 52, type = EntityPropType.I32),
         ),
     ),
     MenuActivation(
@@ -629,7 +819,12 @@ enum class ObjectType(
         ),
         typeId = 64,
         properties = listOf(
-            EntityProp(name = "Menu ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Shop type",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Which counter this is: shop, bank, Hunter's Guild and so on (newserv shop_type).",
+            ),
         ),
     ),
     TelepipeLocation(
@@ -641,7 +836,12 @@ enum class ObjectType(
         ),
         typeId = 65,
         properties = listOf(
-            EntityProp(name = "Slot ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Player slot",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Owner slot 0 to 3 (newserv client_id), 4 for the extra owner.",
+            ),
         ),
     ),
     BGMCollision(
@@ -692,11 +892,16 @@ enum class ObjectType(
         ),
         typeId = 69,
         properties = listOf(
-            EntityProp(name = "Destination x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Destination y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Destination z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Dst. rotation y", offset = 52, type = EntityPropType.Angle),
-            EntityProp(name = "Model", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Destination X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Destination Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Destination Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Destination angle", offset = 52, type = EntityPropType.Angle),
+            EntityProp(
+                name = "Destination text",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "0 = Principal, 1 = Pioneer 2, 2 = Lab.",
+            ),
         ),
     ),
     ShopDoor(
@@ -809,7 +1014,7 @@ enum class ObjectType(
         typeId = 81,
         lobbyEvent = LobbyEvent.Sonic,
         properties = listOf(
-            EntityProp(name = "Model", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 52, type = EntityPropType.I32),
         ),
     ),
     WelcomeBoard(
@@ -832,7 +1037,7 @@ enum class ObjectType(
         lobbyEvent = LobbyEvent.NewYear,
         properties = listOf(
             EntityProp(
-                name = "Area half-width x",
+                name = "Spawn area half-width X",
                 offset = 40,
                 type = EntityPropType.F32,
                 description = "Fireworks launch within this distance of the object along x.",
@@ -844,13 +1049,13 @@ enum class ObjectType(
                 description = "Each firework rises this high plus a random 0 to 50.",
             ),
             EntityProp(
-                name = "Area half-width z",
+                name = "Spawn area half-width Z",
                 offset = 48,
                 type = EntityPropType.F32,
                 description = "Fireworks launch within this distance of the object along z.",
             ),
             EntityProp(
-                name = "Launch interval",
+                name = "Launch period scale",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Wait between launches in frames: (value + 60) * 3 * a random fraction.",
@@ -875,7 +1080,7 @@ enum class ObjectType(
         typeId = 85,
         properties = listOf(
             EntityProp(name = "Destination floor", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Switch flag number", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 56, type = EntityPropType.I32),
         ),
     ),
     LabTeleporterDoor(
@@ -893,7 +1098,7 @@ enum class ObjectType(
             ),
             EntityProp(name = "Model", offset = 56, type = EntityPropType.I32),
             EntityProp(
-                name = "Sync mode",
+                name = "Permanent unlock",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off.",
@@ -921,8 +1126,18 @@ enum class ObjectType(
         properties = listOf(
             // param4 packs the switch flag in the low byte and the raw door display number in the
             // second-lowest byte. The renderer displays the latter modulo 10.
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Door Display Number", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = EntityPropNames.FOREST_DOOR_SWITCH_FLAG,
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Low byte of the packed door value.",
+            ),
+            EntityProp(
+                name = EntityPropNames.FOREST_DOOR_NUMBER,
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Second byte of the packed door value, shown as the door number (modulo 10).",
+            ),
             EntityProp(name = "Unknown (param5)", offset = 56, type = EntityPropType.I32),
         ),
     ),
@@ -935,7 +1150,7 @@ enum class ObjectType(
         ),
         typeId = 129,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Color", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -948,7 +1163,7 @@ enum class ObjectType(
         typeId = 130,
         properties = listOf(
             EntityProp(name = "Color", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Model", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -962,7 +1177,7 @@ enum class ObjectType(
         typeId = 131,
         properties = listOf(
             EntityProp(name = "Color", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Model", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -975,7 +1190,7 @@ enum class ObjectType(
         ),
         typeId = 132,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Color", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -988,9 +1203,9 @@ enum class ObjectType(
         ),
         typeId = 133,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Vertical scroll speed", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Vertical scale", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Horizontal scale", offset = 48, type = EntityPropType.F32),
         ),
     ),
     BlueButterfly(
@@ -1008,7 +1223,12 @@ enum class ObjectType(
         ),
         typeId = 135,
         properties = listOf(
-            EntityProp(name = "Model", offset = 40, type = EntityPropType.F32),
+            EntityProp(
+                name = "Model (even = crashed)",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Even = crashed, odd = intact.",
+            ),
         ),
     ),
     RandomTypeBox1(
@@ -1053,20 +1273,20 @@ enum class ObjectType(
         typeId = 140,
         properties = listOf(
             EntityProp(
-                name = "Distance",
+                name = "Total distance",
                 offset = 40,
                 type = EntityPropType.F32,
                 description = "Total distance, divided evenly among the switch flags.",
             ),
             EntityProp(name = "Speed", offset = 44, type = EntityPropType.F32),
             EntityProp(
-                name = "Switch flag",
+                name = "First switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Base switch flag: the door uses this flag and the ones after it.",
             ),
             EntityProp(
-                name = "Switch count",
+                name = "Switch flag count",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Number of switch flags (1 to 4).",
@@ -1086,8 +1306,13 @@ enum class ObjectType(
         ),
         typeId = 141,
         properties = listOf(
-            EntityProp(name = "Active", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Message ID", offset = 56, type = EntityPropType.I32),
+            EntityProp(
+                name = "Enable condition",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Negative = enabled within 70 units, 0 to 255 = switch flag, 256 or more = never.",
+            ),
+            EntityProp(name = "Message number", offset = 56, type = EntityPropType.I32),
             EntityProp(name = "Script label", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -1099,7 +1324,7 @@ enum class ObjectType(
         ),
         typeId = 142,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     ForestRisingBridge(
@@ -1109,7 +1334,7 @@ enum class ObjectType(
         ),
         typeId = 143,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     SwitchNoneDoor(
@@ -1121,7 +1346,7 @@ enum class ObjectType(
         ),
         typeId = 144,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     EnemyBoxGrey(
@@ -1227,10 +1452,20 @@ enum class ObjectType(
         typeId = 150,
         properties = listOf(
             EntityProp(name = "Color", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Collision depth", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Collision width", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Model", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = EntityPropNames.COLLISION_HALF_DEPTH,
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Half of the collision depth, transverse to the lasers (newserv doubles it).",
+            ),
+            EntityProp(
+                name = EntityPropNames.COLLISION_HALF_LENGTH,
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Half of the collision length, parallel to the lasers (newserv doubles it).",
+            ),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 60, type = EntityPropType.I32),
         ),
     ),
     LaserSquareFenceEx(
@@ -1239,9 +1474,19 @@ enum class ObjectType(
         typeId = 151,
         properties = listOf(
             EntityProp(name = "Color", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Collision depth", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Collision width", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = EntityPropNames.COLLISION_HALF_DEPTH,
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Half of the collision depth, transverse to the lasers (newserv doubles it).",
+            ),
+            EntityProp(
+                name = EntityPropNames.COLLISION_HALF_LENGTH,
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Half of the collision length, parallel to the lasers (newserv doubles it).",
+            ),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Model", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -1254,12 +1499,12 @@ enum class ObjectType(
         ),
         typeId = 192,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
-                name = "Activation mode",
+                name = "Sticky",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Negative: temporary, the switch flag turns off when the player steps off. Zero or more: permanent. Offline single player is always permanent.",
@@ -1274,19 +1519,19 @@ enum class ObjectType(
         typeId = 193,
         properties = listOf(
             EntityProp(
-                name = "Door ID",
+                name = "First switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.",
             ),
             EntityProp(
-                name = "Unused switches",
+                name = "Unused switch flags",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "4 minus the number of switch flags the door needs: 0 = 4 switches, 1 = 3 switches, and so on.",
             ),
             EntityProp(
-                name = "Sync mode",
+                name = "Permanent unlock",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).",
@@ -1300,7 +1545,7 @@ enum class ObjectType(
         ),
         typeId = 194,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     CavesSmashingPillar(
@@ -1311,10 +1556,10 @@ enum class ObjectType(
         ),
         typeId = 195,
         properties = listOf(
-            EntityProp(name = "Duration", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Damage", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Global Sync", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Crush interval delta", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Base damage", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Global sync", offset = 56, type = EntityPropType.I32),
             EntityProp(name = "Behavior", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -1376,9 +1621,9 @@ enum class ObjectType(
         ),
         typeId = 203,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
         ),
     ),
     FloatingJellyfish(
@@ -1395,7 +1640,7 @@ enum class ObjectType(
                 type = EntityPropType.F32,
                 description = "The jellyfish retreats when any player comes within this distance.",
             ),
-            EntityProp(name = "Move radius", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Movement radius", offset = 44, type = EntityPropType.F32),
             EntityProp(name = "Rebirth radius", offset = 48, type = EntityPropType.F32),
         ),
     ),
@@ -1423,7 +1668,7 @@ enum class ObjectType(
         ),
         typeId = 206,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     RobotRechargeStation(
@@ -1434,7 +1679,7 @@ enum class ObjectType(
         ),
         typeId = 207,
         properties = listOf(
-            EntityProp(name = "Quest register number", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Quest register", offset = 52, type = EntityPropType.I32),
         ),
     ),
     CavesCakeShop(
@@ -1538,18 +1783,18 @@ enum class ObjectType(
         ),
         typeId = 222,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
-                name = "Model",
+                name = "Model number",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Low 16 bits, in VR Temple and VR Spaceship: 0 = Caves button, otherwise Mines button.",
             ),
             EntityProp(
-                name = "Sound",
+                name = "Sound mode and index",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Low 16 bits: the sound to play (0 = none). High 16 bits: 1 = only when the switch turns on, otherwise when it turns on and off.",
@@ -1563,7 +1808,7 @@ enum class ObjectType(
         ),
         typeId = 223,
         properties = listOf(
-            EntityProp(name = "Switch flag number", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     DestructableRockCaves2(
@@ -1588,13 +1833,13 @@ enum class ObjectType(
         typeId = 256,
         properties = listOf(
             EntityProp(
-                name = "Door ID",
+                name = "First switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.",
             ),
             EntityProp(
-                name = "Unused switches",
+                name = "Unused switch flags",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "4 minus the number of switch flags the door needs: 0 = 4 switches, 1 = 3 switches, and so on.",
@@ -1610,12 +1855,12 @@ enum class ObjectType(
         ),
         typeId = 257,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
-                name = "Activation mode",
+                name = "Sticky",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Negative: temporary, the switch flag turns off when the player steps off. Zero or more: permanent. Offline single player is always permanent.",
@@ -1631,7 +1876,7 @@ enum class ObjectType(
         typeId = 258,
         properties = listOf(
             EntityProp(
-                name = "Door ID",
+                name = "Switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Switch flag that unlocks the door. Negative: always unlocked. Above 0x100: always locked.",
@@ -1738,9 +1983,14 @@ enum class ObjectType(
         ),
         typeId = 267,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "State change rate", offset = 40, type = EntityPropType.F32),
+            EntityProp(
+                name = "Single column mode",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "0 or less = only the second column (column 1, counting from 0) flickers.",
+            ),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
         ),
     ),
     MinesLargeFlashingCrate(
@@ -1773,7 +2023,12 @@ enum class ObjectType(
         typeId = 320,
         properties = listOf(
             EntityProp(name = "Destination floor", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Color (<0=red, >=0=blue)", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Color",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "Negative = red, 0 or more = blue (reversed compared with the forest warps).",
+            ),
         ),
     ),
     RuinsWarpSiteToSite(
@@ -1783,10 +2038,10 @@ enum class ObjectType(
         ),
         typeId = 321,
         properties = listOf(
-            EntityProp(name = "Destination x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Destination y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Destination z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Dst. rotation y", offset = 52, type = EntityPropType.Angle),
+            EntityProp(name = "Destination X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Destination Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Destination Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Destination angle", offset = 52, type = EntityPropType.Angle),
         ),
     ),
     RuinsSwitch(
@@ -1796,7 +2051,7 @@ enum class ObjectType(
         ),
         typeId = 322,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     FloorPanel4(
@@ -1806,12 +2061,12 @@ enum class ObjectType(
         ),
         typeId = 323,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Plate ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
-                name = "Activation mode",
+                name = "Sticky",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Negative: temporary, the switch flag turns off when the player steps off. Zero or more: permanent. Offline single player is always permanent.",
@@ -1825,7 +2080,7 @@ enum class ObjectType(
         ),
         typeId = 324,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Ruins3Door(
@@ -1835,7 +2090,7 @@ enum class ObjectType(
         ),
         typeId = 325,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Ruins2Door(
@@ -1845,7 +2100,7 @@ enum class ObjectType(
         ),
         typeId = 326,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Ruins11ButtonDoor(
@@ -1855,7 +2110,7 @@ enum class ObjectType(
         ),
         typeId = 327,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Ruins21ButtonDoor(
@@ -1865,7 +2120,7 @@ enum class ObjectType(
         ),
         typeId = 328,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Ruins31ButtonDoor(
@@ -1875,7 +2130,7 @@ enum class ObjectType(
         ),
         typeId = 329,
         properties = listOf(
-            EntityProp(name = "Door ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Ruins4ButtonDoor(
@@ -1886,13 +2141,13 @@ enum class ObjectType(
         typeId = 330,
         properties = listOf(
             EntityProp(
-                name = "Door ID",
+                name = "First switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Base switch flag: the door needs this flag and the 3 after it.",
             ),
             EntityProp(
-                name = "Sync mode",
+                name = "Permanent unlock",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).",
@@ -1907,13 +2162,13 @@ enum class ObjectType(
         typeId = 331,
         properties = listOf(
             EntityProp(
-                name = "Door ID",
+                name = "First switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Base switch flag: the door needs this flag and the one after it.",
             ),
             EntityProp(
-                name = "Sync mode",
+                name = "Permanent unlock",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).",
@@ -1928,7 +2183,7 @@ enum class ObjectType(
         typeId = 332,
         properties = listOf(
             EntityProp(name = "Activation radius delta", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Switch flag number", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
                 name = "Activation condition",
                 offset = 56,
@@ -1945,7 +2200,7 @@ enum class ObjectType(
         ),
         typeId = 333,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Color", offset = 56, type = EntityPropType.I32),
         ),
     ),
@@ -1957,7 +2212,7 @@ enum class ObjectType(
         ),
         typeId = 334,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Color", offset = 56, type = EntityPropType.I32),
         ),
     ),
@@ -1969,7 +2224,7 @@ enum class ObjectType(
         ),
         typeId = 335,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Color", offset = 56, type = EntityPropType.I32),
         ),
     ),
@@ -1980,7 +2235,7 @@ enum class ObjectType(
         ),
         typeId = 336,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Color", offset = 56, type = EntityPropType.I32),
         ),
     ),
@@ -1991,7 +2246,7 @@ enum class ObjectType(
         ),
         typeId = 337,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(name = "Color", offset = 56, type = EntityPropType.I32),
         ),
     ),
@@ -2005,13 +2260,13 @@ enum class ObjectType(
         typeId = 338,
         properties = listOf(
             EntityProp(
-                name = "Idle duration",
+                name = "Max idle duration (frames)",
                 offset = 40,
                 type = EntityPropType.F32,
                 description = "Maximum idle time in frames = value + 299; ends early when a player comes within 80 units.",
             ),
             EntityProp(
-                name = "Spew duration",
+                name = "Spew duration (frames)",
                 offset = 44,
                 type = EntityPropType.F32,
                 description = "Poison-spewing time in frames = value + 209.",
@@ -2023,7 +2278,7 @@ enum class ObjectType(
                 description = "Squared poison radius = value + 399.",
             ),
             EntityProp(
-                name = "Particle interval",
+                name = "Particle interval (frames)",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Frames between particle bursts while spewing = value + 4.",
@@ -2048,7 +2303,12 @@ enum class ObjectType(
         ),
         typeId = 340,
         properties = listOf(
-            EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
+            EntityProp(
+                name = "Trigger radius delta",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+            ),
         ),
     ),
     RuinsCrystal(
@@ -2139,14 +2399,19 @@ enum class ObjectType(
                 type = EntityPropType.F32,
                 description = "1 or more: the fog is on while the switch flag is on. Otherwise it's on while the flag is off.",
             ),
-            EntityProp(name = "Fog index no.", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Fog entry index",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "0x1000 or more: subtract 0x1000 and override the later fog entry.",
+            ),
             EntityProp(
                 name = "Transition type",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "0 = fade in, 1 = switch instantly.",
             ),
-            EntityProp(name = "Switch ID", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 60, type = EntityPropType.I32),
         ),
     ),
     FixedBoxTypeRuins(
@@ -2244,7 +2509,7 @@ enum class ObjectType(
         ),
         typeId = 358,
         properties = listOf(
-            EntityProp(name = "Switch flag number", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     PopupTrapsTechs(
@@ -2255,10 +2520,15 @@ enum class ObjectType(
         ),
         typeId = 359,
         properties = listOf(
-            EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "HP", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Action", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Tech", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Trigger radius delta",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+            ),
+            EntityProp(name = "Hits required", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Switch flag", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Technique", offset = 60, type = EntityPropType.I32),
         ),
     ),
     FlyingWhiteBird(
@@ -2298,7 +2568,7 @@ enum class ObjectType(
                 description = "Horizontal spawn range = value + 50.",
             ),
             EntityProp(
-                name = "Number of rocks",
+                name = "Rock count",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Clamped to 1 to 8.",
@@ -2319,7 +2589,7 @@ enum class ObjectType(
         ),
         typeId = 372,
         properties = listOf(
-            EntityProp(name = "Model number?", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 60, type = EntityPropType.I32),
         ),
     ),
     LobbyGameMenuCollision(
@@ -2405,7 +2675,12 @@ enum class ObjectType(
         ),
         typeId = 391,
         properties = listOf(
-            EntityProp(name = "Event flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Christmas only",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "More than 0 = visible only during the Christmas event, 0 or less = only when no seasonal event is active.",
+            ),
         ),
     ),
     LobbyEventObjectRedAndWhiteCurtain(
@@ -2450,7 +2725,7 @@ enum class ObjectType(
                 description = "Same as the Particle object's particle type.",
             ),
             EntityProp(
-                name = "Param 3",
+                name = "Particle flags",
                 offset = 48,
                 type = EntityPropType.F32,
                 description = "Same as the Particle object's param 3.",
@@ -2462,13 +2737,13 @@ enum class ObjectType(
                 description = "The lobby event during which the particles show: 1 = Christmas, 2 = Halloween, 3 = New Year, 4 = Valentine's Day, 5 = White Day, 6 = summer, 7 = Easter, 8 = wedding, 9 = fall. Other values: no event.",
             ),
             EntityProp(
-                name = "Long range (1=1500)",
+                name = "Long range",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Same as the Particle object's long range.",
             ),
             EntityProp(
-                name = "Param 5",
+                name = "Particle layer",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Same as the Particle object's param 5.",
@@ -2499,7 +2774,7 @@ enum class ObjectType(
         ),
         typeId = 402,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     GreyWallHigh(
@@ -2518,7 +2793,7 @@ enum class ObjectType(
         ),
         typeId = 416,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     BreakableWallWallButUnbreakable(
@@ -2577,7 +2852,7 @@ enum class ObjectType(
         ),
         typeId = 423,
         properties = listOf(
-            EntityProp(name = "HP", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Hits required", offset = 52, type = EntityPropType.I32),
         ),
     ),
     TempleMapDetect(
@@ -2590,7 +2865,7 @@ enum class ObjectType(
         typeId = 424,
         properties = listOf(
             EntityProp(
-                name = "Lens flare",
+                name = "Enable lens flare",
                 offset = 40,
                 type = EntityPropType.F32,
                 description = "When a player comes within 20 units: greater than 0 turns lens flares on, 0 or less turns them off.",
@@ -2612,7 +2887,7 @@ enum class ObjectType(
                 type = EntityPropType.F32,
                 description = "Units per frame.",
             ),
-            EntityProp(name = "Switch flag number", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     LongRisingBridgeWithPinkHighEdges(
@@ -2623,8 +2898,8 @@ enum class ObjectType(
         ),
         typeId = 426,
         properties = listOf(
-            EntityProp(name = "Raise Speed", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Rise speed", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     FourSwitchTempleDoor(
@@ -2635,19 +2910,19 @@ enum class ObjectType(
         typeId = 427,
         properties = listOf(
             EntityProp(
-                name = "Switch ID",
+                name = "First switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.",
             ),
             EntityProp(
-                name = "Switch count",
+                name = "Switch flag count",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Number of switch flags the door needs (0 to 4).",
             ),
             EntityProp(
-                name = "Sync mode",
+                name = "Permanent unlock",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).",
@@ -2662,19 +2937,19 @@ enum class ObjectType(
         typeId = 448,
         properties = listOf(
             EntityProp(
-                name = "Switch ID",
+                name = "First switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.",
             ),
             EntityProp(
-                name = "Switch count",
+                name = "Switch flag count",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Number of switch flags the door needs (0 to 4).",
             ),
             EntityProp(
-                name = "Sync mode",
+                name = "Permanent unlock",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).",
@@ -2697,7 +2972,12 @@ enum class ObjectType(
         typeId = 513,
         properties = listOf(
             EntityProp(name = "Destination floor", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Color (0=blue, 1=red)", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Color",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "0 = blue, 1 = red.",
+            ),
         ),
     ),
     CcaDoor(
@@ -2707,17 +2987,17 @@ enum class ObjectType(
         ),
         typeId = 514,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
             EntityProp(
-                name = "Switch ID",
+                name = "First switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.",
             ),
             EntityProp(
-                name = "Switch count",
+                name = "Switch flag count",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Number of switch flags the door needs (0 to 4).",
@@ -2788,7 +3068,7 @@ enum class ObjectType(
         ),
         typeId = 518,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Little3StoneWall(
@@ -2798,7 +3078,7 @@ enum class ObjectType(
         ),
         typeId = 519,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Medium3StoneWall(
@@ -2848,7 +3128,7 @@ enum class ObjectType(
             ),
             EntityProp(name = "Lightning height", offset = 44, type = EntityPropType.F32),
             EntityProp(
-                name = "Min strike interval",
+                name = "Min strike delay (frames)",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Minimum frames between strikes.",
@@ -2902,11 +3182,21 @@ enum class ObjectType(
         ),
         typeId = 527,
         properties = listOf(
-            EntityProp(name = "Speed", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Model", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Arc", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "SC Flag", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Base damage", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Large model", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Disable switch flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Rotation range and speed",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "Packed value. High 16 bits: rotation range (16-bit angle). Low 16 bits: rotation speed.",
+            ),
+            EntityProp(
+                name = "Sweep mode and delay",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "Packed value. High 16 bits non-zero = full circle. Low 16 bits: delay in seconds between cycles.",
+            ),
         ),
     ),
     LaserDetect(
@@ -2916,9 +3206,14 @@ enum class ObjectType(
         ),
         typeId = 528,
         properties = listOf(
-            EntityProp(name = "Model", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Arc", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Large model", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Rotation range and speed",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "Packed value. High 16 bits: rotation range (16-bit angle). Low 16 bits: rotation speed.",
+            ),
         ),
     ),
     BiwaMushi(
@@ -2970,23 +3265,23 @@ enum class ObjectType(
         ),
         typeId = 545,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
             EntityProp(
-                name = "Switch ID",
+                name = "First switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
                 description = "Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.",
             ),
             EntityProp(
-                name = "Switch count",
+                name = "Switch flag count",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "Number of switch flags the door needs (0 to 4).",
             ),
             EntityProp(
-                name = "Sync mode",
+                name = "Permanent unlock",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).",
@@ -3007,7 +3302,7 @@ enum class ObjectType(
         ),
         typeId = 547,
         properties = listOf(
-            EntityProp(name = "Model", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 52, type = EntityPropType.I32),
         ),
     ),
     WideGlassWallBreakable(
@@ -3017,8 +3312,8 @@ enum class ObjectType(
         ),
         typeId = 548,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Model", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 56, type = EntityPropType.I32),
         ),
     ),
     BlueFloatingRobot(
@@ -3057,11 +3352,21 @@ enum class ObjectType(
         ),
         typeId = 552,
         properties = listOf(
-            EntityProp(name = "Speed", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Damage", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Duration", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Invisible", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Tech", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Animation speed", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Base damage", offset = 44, type = EntityPropType.F32),
+            EntityProp(
+                name = "Hold time (seconds)",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Clamped to 1 to 60 seconds.",
+            ),
+            EntityProp(
+                name = "Hide when inactive",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "More than 0 = invisible while inactive, otherwise visible.",
+            ),
+            EntityProp(name = "Damage type", offset = 60, type = EntityPropType.I32),
         ),
     ),
     VRLink(
@@ -3071,7 +3376,12 @@ enum class ObjectType(
         ),
         typeId = 553,
         properties = listOf(
-            EntityProp(name = "Switch ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Enable condition",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Negative = enabled within 70 units, 0 to 255 = switch flag, 256 or more = never.",
+            ),
             EntityProp(name = "Script label", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -3085,10 +3395,30 @@ enum class ObjectType(
         properties = listOf(
             EntityProp(name = "Particle type", offset = 40, type = EntityPropType.F32),
             EntityProp(name = "Param 2", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Param 3", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Long range", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Param 5", offset = 56, type = EntityPropType.I32),
-            EntityProp(name = "Param 6", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Particle flags",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Negative = 2, 2 = 8, 3 = 4, anything else = 0 (newserv TObjParticle).",
+            ),
+            EntityProp(
+                name = "Long range",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "1 = visible from up to 1500 units away instead of 400. Together with Extra long range = 1, up to 10000 units.",
+            ),
+            EntityProp(
+                name = "Particle layer",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "1 = created under the particle model layer instead of the default layer.",
+            ),
+            EntityProp(
+                name = "Extra long range",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "1 together with Long range = 1 extends the draw distance to 10000 units.",
+            ),
         ),
     ),
     WarpInBarbaRayRoom(
@@ -3099,7 +3429,12 @@ enum class ObjectType(
         typeId = 640,
         properties = listOf(
             EntityProp(name = "Destination floor", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Color (0=blue, 1=red)", offset = 60, type = EntityPropType.I32),
+            EntityProp(
+                name = "Color",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "0 = blue, 1 = red.",
+            ),
         ),
     ),
     LiveCamera(
@@ -3119,13 +3454,13 @@ enum class ObjectType(
         typeId = 688,
         properties = listOf(
             EntityProp(
-                name = "Idle duration",
+                name = "Max idle duration (frames)",
                 offset = 40,
                 type = EntityPropType.F32,
                 description = "Maximum idle time in frames = value + 299; ends early when a player comes within 80 units.",
             ),
             EntityProp(
-                name = "Spew duration",
+                name = "Spew duration (frames)",
                 offset = 44,
                 type = EntityPropType.F32,
                 description = "Poison-spewing time in frames = value + 209.",
@@ -3137,7 +3472,7 @@ enum class ObjectType(
                 description = "Squared poison radius = value + 399.",
             ),
             EntityProp(
-                name = "Particle interval",
+                name = "Particle interval (frames)",
                 offset = 60,
                 type = EntityPropType.I32,
                 description = "Frames between particle bursts while spewing = value + 4.",
@@ -3205,7 +3540,12 @@ enum class ObjectType(
         properties = listOf(
             EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
             EntityProp(name = "Script label", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Activator", offset = 56, type = EntityPropType.I32),
+            EntityProp(
+                name = "Script manager",
+                offset = 56,
+                type = EntityPropType.I32,
+                description = "0 or less = quest script manager, more than 0 = free play script.",
+            ),
         ),
     ),
     InstaWarp(
@@ -3217,10 +3557,10 @@ enum class ObjectType(
         ),
         typeId = 697,
         properties = listOf(
-            EntityProp(name = "Destination x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Destination y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Destination z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Dst. rotation y", offset = 52, type = EntityPropType.Angle),
+            EntityProp(name = "Destination X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Destination Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Destination Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Destination angle", offset = 52, type = EntityPropType.Angle),
             EntityProp(name = "Displayed floor number", offset = 56, type = EntityPropType.I32),
             EntityProp(
                 name = "Hide floor number",
@@ -3242,9 +3582,10 @@ enum class ObjectType(
             EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
             EntityProp(name = "Script label", offset = 52, type = EntityPropType.I32),
             EntityProp(
-                name = "Script manager (<=0=quest, >0=free play)",
+                name = "Script manager",
                 offset = 56,
                 type = EntityPropType.I32,
+                description = "0 or less = quest script manager, more than 0 = free play script.",
             ),
         ),
     ),
@@ -3270,10 +3611,10 @@ enum class ObjectType(
         ),
         typeId = 701,
         properties = listOf(
-            EntityProp(name = "Destination x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Destination y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Destination z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Dst. rotation y", offset = 52, type = EntityPropType.Angle),
+            EntityProp(name = "Destination X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Destination Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Destination Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Destination angle", offset = 52, type = EntityPropType.Angle),
             EntityProp(name = "Destination text", offset = 60, type = EntityPropType.I32),
         ),
     ),
@@ -3291,11 +3632,11 @@ enum class ObjectType(
         ),
         typeId = 769,
         properties = listOf(
-            EntityProp(name = "Scale x", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale z", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Model", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Damage Power", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Horizontal scale", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Vertical scale", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Model number", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Base damage", offset = 56, type = EntityPropType.I32),
         ),
     ),
     BigBrownRock(
@@ -3305,7 +3646,7 @@ enum class ObjectType(
         ),
         typeId = 770,
         properties = listOf(
-            EntityProp(name = "Model", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 52, type = EntityPropType.I32),
         ),
     ),
     BreakableBrownRock(
@@ -3315,7 +3656,7 @@ enum class ObjectType(
         ),
         typeId = 771,
         properties = listOf(
-            EntityProp(name = "Switch", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
     UnknownItem832(
@@ -3323,7 +3664,7 @@ enum class ObjectType(
         areaIds = mapOf(),
         typeId = 832,
         properties = listOf(
-            EntityProp(name = "Object identifier", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Platform group", offset = 52, type = EntityPropType.I32),
         ),
     ),
     UnknownItem833(
@@ -3331,8 +3672,8 @@ enum class ObjectType(
         areaIds = mapOf(),
         typeId = 833,
         properties = listOf(
-            EntityProp(name = "Object identifier", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Child index?", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Platform group", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Trigger ID", offset = 56, type = EntityPropType.I32),
         ),
     ),
     PoisonPlant(
@@ -3366,8 +3707,8 @@ enum class ObjectType(
         ),
         typeId = 899,
         properties = listOf(
-            EntityProp(name = "Animation speed?", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale factor", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Animation speed", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Scale", offset = 44, type = EntityPropType.F32),
             EntityProp(name = "Model number", offset = 52, type = EntityPropType.I32),
         ),
     ),
@@ -3378,7 +3719,7 @@ enum class ObjectType(
         ),
         typeId = 901,
         properties = listOf(
-            EntityProp(name = "Animation speed?", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Animation speed", offset = 40, type = EntityPropType.F32),
         ),
     ),
     BigBlackRocks(
@@ -3388,7 +3729,7 @@ enum class ObjectType(
         ),
         typeId = 902,
         properties = listOf(
-            EntityProp(name = "Model", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 52, type = EntityPropType.I32),
         ),
     ),
     UnknownItem903(
@@ -3437,7 +3778,7 @@ enum class ObjectType(
         areaIds = mapOf(),
         typeId = 906,
         properties = listOf(
-            EntityProp(name = "Interval", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Damage interval (frames)", offset = 56, type = EntityPropType.I32),
             EntityProp(
                 name = "Hitbox type",
                 offset = 60,
@@ -3460,8 +3801,8 @@ enum class ObjectType(
         ),
         typeId = 908,
         properties = listOf(
-            EntityProp(name = "Horizontal scale factor", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Vertical scale factor", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Horizontal scale", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Vertical scale", offset = 44, type = EntityPropType.F32),
         ),
     ),
     DesertFixedTypeBoxBreakableCrystals(
@@ -3515,7 +3856,7 @@ enum class ObjectType(
         ),
         typeId = 911,
         properties = listOf(
-            EntityProp(name = "Model", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Ep4TestParticle(
@@ -3525,8 +3866,8 @@ enum class ObjectType(
         ),
         typeId = 912,
         properties = listOf(
-            EntityProp(name = "Particle distance?", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Frames between effects", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Initial speed", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Launch interval (frames)", offset = 52, type = EntityPropType.I32),
         ),
     ),
     Heat(
@@ -3549,14 +3890,19 @@ enum class ObjectType(
                 type = EntityPropType.F32,
                 description = "1 or more: the fog is on while the switch flag is on. Otherwise it's on while the flag is off.",
             ),
-            EntityProp(name = "Fog index no.", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Fog entry index",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "0x1000 or more: subtract 0x1000 and override the later fog entry.",
+            ),
             EntityProp(
                 name = "Transition type",
                 offset = 56,
                 type = EntityPropType.I32,
                 description = "0 = fade in, 1 = switch instantly.",
             ),
-            EntityProp(name = "Switch ID", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Switch flag", offset = 60, type = EntityPropType.I32),
         ),
     ),
     TopOfSaintMillionEgg(

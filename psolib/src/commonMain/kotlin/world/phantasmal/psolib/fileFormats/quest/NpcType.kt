@@ -2,14 +2,6 @@ package world.phantasmal.psolib.fileFormats.quest
 
 import world.phantasmal.psolib.Episode
 
-private val FRIENDLY_NPC_PROPERTIES = listOf(
-    EntityProp(name = "Movement distance", offset = 44, type = EntityPropType.F32),
-    EntityProp(name = "Hide register", offset = 52, type = EntityPropType.F32),
-    EntityProp(name = "Character ID", offset = 56, type = EntityPropType.F32),
-    EntityProp(name = "Script label", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Movement flag", offset = 64, type = EntityPropType.I32)
-)
-
 private val ENEMY_PROPERTIES_6 = listOf(
     EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
     EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
@@ -23,6 +15,421 @@ private val ENEMY_PROPERTIES_SUBTYPE = listOf(
     EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
     EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+)
+
+private val FRIENDLY_NPC_PROPERTIES = listOf(
+    EntityProp(
+        name = "Max walk distance",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Only used while Idle behavior is 1.",
+    ),
+    EntityProp(name = "Hide register", offset = 52, type = EntityPropType.F32),
+    EntityProp(
+        name = "Object number",
+        offset = 56,
+        type = EntityPropType.F32,
+        description = "NPC object number (newserv object_number, \"character ID\" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.",
+    ),
+    EntityProp(name = "Script label", offset = 60, type = EntityPropType.F32),
+    EntityProp(
+        name = "Idle behavior",
+        offset = 64,
+        type = EntityPropType.I32,
+        description = "0 = stand still, 1 = walk around randomly within Max walk distance.",
+    )
+)
+
+private val RUPIKA_PROPERTIES = listOf(
+    EntityProp(
+        name = "Max walk distance",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Only used while Idle behavior is 1.",
+    ),
+    EntityProp(name = "Hide register", offset = 52, type = EntityPropType.F32),
+    EntityProp(
+        name = "Object number",
+        offset = 56,
+        type = EntityPropType.F32,
+        description = "NPC object number, same meaning as for the other NPCs: 100 to 999 runs the label in Script label in the quest script; above 999 is the free play script; below 100 has no label.",
+    ),
+    EntityProp(name = "Script label", offset = 60, type = EntityPropType.F32),
+    EntityProp(
+        name = "NPC flags and template",
+        offset = 64,
+        type = EntityPropType.I32,
+        description = "Packed value. Bit 0: walk around, bit 4: alternate animations, high byte: npcplayerchar.dat index.",
+    )
+)
+
+// Shared by Hildebear, Hildeblue, Hildebear2, Hildeblue2.
+private val HILDEBEAR_PROPERTIES = listOf(
+    EntityProp(
+        name = "Spawn type",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Less than 1 = spot spawn on the ground, 1 or more = jump in.",
+    ),
+    EntityProp(name = "Technique chance", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Jump chance", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(
+        name = "Force rare",
+        offset = 64,
+        type = EntityPropType.I32,
+        description = "Non-zero (lowest bit) makes the enemy spawn as its rare variant.",
+    ),
+)
+
+// Shared by RagRappy, AlRappy, RagRappy2, LoveRappy, SandRappy, DelRappy.
+private val RAG_RAPPY_PROPERTIES = listOf(
+    EntityProp(
+        name = "Idle behavior",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "0 = wander around, non-zero = stand still.",
+    ),
+    EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(
+        name = "Force rare",
+        offset = 64,
+        type = EntityPropType.I32,
+        description = "Non-zero (lowest bit) makes the enemy spawn as its rare variant.",
+    ),
+)
+
+// Shared by GrassAssassin, GrassAssassin2.
+private val GRASS_ASSASSIN_PROPERTIES = listOf(
+    EntityProp(
+        name = "Low HP threshold",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Fraction of maximum HP below which the enemy changes behavior.",
+    ),
+    EntityProp(name = "Initial walk distance", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Model Y offset", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Baby count delta", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+// Shared by Dubchic, Gilchic, Dubchic2, Gilchic2.
+private val DUBCHIC_PROPERTIES = listOf(
+    EntityProp(
+        name = "Rapid fire count",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Below 0 = no laser, 0 = default of 2. The lowest bit chooses the scan radius (170 or 220).",
+    ),
+    EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+)
+
+private val CANADINE_PROPERTIES = listOf(
+    EntityProp(
+        name = "Fighter type",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "0 = in fighter (attacks directly), anything else = out fighter (stays high).",
+    ),
+    EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+private val DARK_GUNNER_PROPERTIES = listOf(
+    EntityProp(name = "Group ID", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Leader order", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+// Shared by SinowBerill, SinowSpigell, SinowZoa, SinowZele.
+private val SINOW_BERILL_PROPERTIES = listOf(
+    EntityProp(
+        name = "Spawn type",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "0 = invisible on the ground, 1 = invisible on the ceiling, 2 = visible on the ground, 3 = visible on the ceiling.",
+    ),
+    EntityProp(name = "Stealth-on chance", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Technique chance", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Teleport chance", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Stealth-off chance", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+)
+
+// Shared by Merillia, Meriltas.
+private val MERILLIA_PROPERTIES = listOf(
+    EntityProp(name = "Run-away chance", offset = 44, type = EntityPropType.F32),
+    EntityProp(
+        name = "Idle wander radius",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "More than 0 = wander, 0 or less = burrow (Merillia family only).",
+    ),
+    EntityProp(name = "Poison attack chance", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Retreat duration (frames)", offset = 56, type = EntityPropType.F32),
+    EntityProp(
+        name = "Wake-up radius delta",
+        offset = 60,
+        type = EntityPropType.F32,
+        description = "Added to 100 (minimum 15).",
+    ),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+)
+
+// Shared by Mericarol, Merikle, Mericus.
+private val MERICAROL_PROPERTIES = listOf(
+    EntityProp(name = "Run attack chance", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Run attack speed", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Spit attack chance", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+)
+
+private val GIBBLES_PROPERTIES = listOf(
+    EntityProp(name = "Guard max HP delta", offset = 44, type = EntityPropType.F32),
+    EntityProp(
+        name = "Target preference",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "Class the enemy prefers to attack (the client calls this \"prejudice\"): 0 male, 1 female, 2 human, 3 newman, 4 android, 5 hunter, 6 ranger, 7 force, 8 no preference.",
+    ),
+    EntityProp(name = "Jump chance", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Jump chance after hit", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+private val GEE_PROPERTIES = listOf(
+    EntityProp(
+        name = "Fighter type",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "0 = in fighter (attacks directly), anything else = out fighter (stays high).",
+    ),
+    EntityProp(
+        name = "Appear height",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "0 = low, 1 = high.",
+    ),
+    EntityProp(name = "Appear speed", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Needle speed", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+private val GI_GUE_PROPERTIES = listOf(
+    EntityProp(
+        name = "Spawn type",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Less than 1 = fade in on the ground, 1 or more = descend from above.",
+    ),
+    EntityProp(name = "Idle wander radius factor", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Flight height delta", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Barrier chance", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Jellen/Zalure chance", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+private val ILL_GILL_PROPERTIES = listOf(
+    EntityProp(
+        name = "Initial charge attack",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Non-zero = starts with a charge attack.",
+    ),
+    EntityProp(
+        name = "Scythe special type",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "0 = physical, other values apply a status effect.",
+    ),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+private val EPSILON_PROPERTIES = listOf(
+    EntityProp(name = "Movement speed", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Turn speed", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "First attack period", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Second attack period", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+)
+
+private val DELDEPTH_PROPERTIES = listOf(
+    EntityProp(name = "Rabarta bomb speed", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+// Shared by Dolmolm, Dolmdarl.
+private val DOLMOLM_PROPERTIES = listOf(
+    EntityProp(
+        name = "Low HP threshold",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Fraction of maximum HP below which the enemy changes behavior.",
+    ),
+    EntityProp(
+        name = "Idle walk radius",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "0 = stand still.",
+    ),
+    EntityProp(name = "Retreat chance", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Jump attack chance", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+)
+
+private val MORFOS_PROPERTIES = listOf(
+    EntityProp(name = "Movement speed", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Movement leg distance", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Low-HP shield chance", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Low-HP laser volley chance", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(
+        name = "Disable translation",
+        offset = 64,
+        type = EntityPropType.I32,
+        description = "1 or more disables x/z translation (non-Ultimate difficulties).",
+    ),
+)
+
+private val RECOBOX_PROPERTIES = listOf(
+    EntityProp(name = "Recon float height", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Recon target radius", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Max active Recons", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(
+        name = "Recon exit direction",
+        offset = 64,
+        type = EntityPropType.I32,
+        description = "0 or less = floor (Recons exit upward), 1 = ceiling (Recons exit downward), 2 or more = wall (Recons exit horizontally).",
+    ),
+)
+
+private val ASTARK_PROPERTIES = listOf(
+    EntityProp(
+        name = "Spawn type",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "1 = jump in, anything else = spawn on the ground.",
+    ),
+    EntityProp(name = "Poison spray chance", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Jump slam chance", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+// Shared by SatelliteLizard, Yowie.
+private val SATELLITE_LIZARD_PROPERTIES = listOf(
+    EntityProp(name = "Group ID", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+)
+
+// Shared by MerissaA, MerissaAA, Zu, Pazuzu.
+private val MERISSA_A_PROPERTIES = listOf(
+    EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(
+        name = "Force rare",
+        offset = 64,
+        type = EntityPropType.I32,
+        description = "Non-zero (lowest bit) makes the enemy spawn as its rare variant.",
+    ),
+)
+
+// Shared by Boota, ZeBoota, BaBoota.
+private val BOOTA_PROPERTIES = listOf(
+    EntityProp(
+        name = "Low HP threshold",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Fraction of maximum HP below which the enemy changes behavior.",
+    ),
+    EntityProp(
+        name = "Idle walk radius",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "0 = stand still.",
+    ),
+    EntityProp(
+        name = "Foie chance delta",
+        offset = 52,
+        type = EntityPropType.F32,
+        description = "Ba Boota only: chance is (value + 10) * 0.01.",
+    ),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+)
+
+// Shared by Dorphon, DorphonEclair.
+private val DORPHON_PROPERTIES = listOf(
+    EntityProp(name = "Howl chance", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Howl confusion chance", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Howl confusion range", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Laser chance", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Charge chance", offset = 60, type = EntityPropType.F32),
+    EntityProp(
+        name = "Force rare",
+        offset = 64,
+        type = EntityPropType.I32,
+        description = "Non-zero (lowest bit) makes the enemy spawn as its rare variant.",
+    ),
+)
+
+// Shared by Goran, PyroGoran, GoranDetonator.
+private val GORAN_PROPERTIES = listOf(
+    EntityProp(
+        name = "Low HP threshold",
+        offset = 44,
+        type = EntityPropType.F32,
+        description = "Fraction of maximum HP below which the enemy changes behavior.",
+    ),
+    EntityProp(
+        name = "Idle walk radius",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "0 = stand still.",
+    ),
+    EntityProp(name = "Teleport chance", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
     EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
@@ -612,7 +1019,7 @@ enum class NpcType(
         typeId = 280,
         skin = 0,
         special = false,
-        properties = FRIENDLY_NPC_PROPERTIES,
+        properties = RUPIKA_PROPERTIES,
     ),
 
     //
@@ -631,7 +1038,7 @@ enum class NpcType(
         typeId = 64,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = HILDEBEAR_PROPERTIES,
     ),
     Hildeblue(
         uniqueName = "Hildeblue",
@@ -642,7 +1049,7 @@ enum class NpcType(
         typeId = 64,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = HILDEBEAR_PROPERTIES,
     ),
     RagRappy(
         uniqueName = "Rag Rappy",
@@ -654,7 +1061,7 @@ enum class NpcType(
         typeId = 65,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = RAG_RAPPY_PROPERTIES,
     ),
     AlRappy(
         uniqueName = "Al Rappy",
@@ -665,7 +1072,7 @@ enum class NpcType(
         typeId = 65,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = RAG_RAPPY_PROPERTIES,
     ),
     Monest(
         uniqueName = "Monest",
@@ -678,8 +1085,18 @@ enum class NpcType(
         special = false,
         properties = listOf(
             EntityProp(name = "State", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Start number", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Total number", offset = 52, type = EntityPropType.F32)
+            EntityProp(
+                name = "Initial Mothmants",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Mothmants released at the start, 0 to 6 (newserv param2; the client calls it \"START NUM\").",
+            ),
+            EntityProp(
+                name = "Total Mothmants",
+                offset = 52,
+                type = EntityPropType.F32,
+                description = "Total Mothmants, 0 to 30 (newserv param3; the client calls it \"TOTAL NUM\").",
+            )
         ),
     ),
     Mothmant(
@@ -701,7 +1118,12 @@ enum class NpcType(
         special = false,
         properties = listOf(
             EntityProp(name = "Group ID", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Leader flag", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Barbarous variant",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = Savage Wolf, 1 or more = Barbarous Wolf (howls and buffs its group when it dies).",
+            ),
         ),
     ),
     BarbarousWolf(
@@ -715,7 +1137,12 @@ enum class NpcType(
         special = true,
         properties = listOf(
             EntityProp(name = "Group ID", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Leader flag", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Barbarous variant",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = Savage Wolf, 1 or more = Barbarous Wolf (howls and buffs its group when it dies).",
+            ),
         ),
     ),
     Booma(
@@ -728,8 +1155,18 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
         ),
     ),
@@ -743,8 +1180,18 @@ enum class NpcType(
         skin = 1,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
         ),
     ),
@@ -758,8 +1205,18 @@ enum class NpcType(
         skin = 2,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
         ),
     ),
@@ -787,7 +1244,7 @@ enum class NpcType(
         typeId = 96,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = GRASS_ASSASSIN_PROPERTIES,
     ),
     PoisonLily(
         uniqueName = "Poison Lily",
@@ -831,12 +1288,17 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Spawn type",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "1 = fly in from behind, anything else = spawn on the ground.",
+            ),
+            EntityProp(name = "Idle wander radius", offset = 48, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Spawn Flag", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Spawn flag", offset = 64, type = EntityPropType.I32),
         ),
     ),
     EvilShark(
@@ -849,8 +1311,18 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
         ),
     ),
@@ -864,8 +1336,18 @@ enum class NpcType(
         skin = 1,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
         ),
     ),
@@ -879,8 +1361,18 @@ enum class NpcType(
         skin = 2,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
         ),
     ),
@@ -953,7 +1445,7 @@ enum class NpcType(
         typeId = 128,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = DUBCHIC_PROPERTIES,
     ),
     Gilchic(
         uniqueName = "Gilchic",
@@ -964,7 +1456,7 @@ enum class NpcType(
         typeId = 128,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = DUBCHIC_PROPERTIES,
     ),
     Garanz(
         uniqueName = "Garanz",
@@ -987,8 +1479,18 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Invisible", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Disable mirage",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "1 or more disables the mirage effect (the enemy stays visible).",
+            ),
+            EntityProp(
+                name = "Sinow Gold",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "1 or more = Sinow Gold, 0 = Sinow Beat.",
+            ),
             EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
@@ -1005,8 +1507,18 @@ enum class NpcType(
         skin = 0,
         special = true,
         properties = listOf(
-            EntityProp(name = "Invisible", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Disable mirage",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "1 or more disables the mirage effect (the enemy stays visible).",
+            ),
+            EntityProp(
+                name = "Sinow Gold",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "1 or more = Sinow Gold, 0 = Sinow Beat.",
+            ),
             EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
@@ -1022,7 +1534,7 @@ enum class NpcType(
         typeId = 131,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = CANADINE_PROPERTIES,
     ),
     Canane(
         uniqueName = "Canane",
@@ -1131,8 +1643,13 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Jump distance", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Block HP", offset = 48, type = EntityPropType.F32)
+            EntityProp(name = "Shield max HP delta", offset = 44, type = EntityPropType.F32),
+            EntityProp(
+                name = "Target preference",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Class the enemy prefers to attack (the client calls this \"prejudice\"): 0 male, 1 female, 2 human, 3 newman, 4 android, 5 hunter, 6 ranger, 7 force, 8 no preference.",
+            )
         ),
     ),
     ChaosSorcerer(
@@ -1154,7 +1671,7 @@ enum class NpcType(
         typeId = 162,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = DARK_GUNNER_PROPERTIES,
     ),
     DarkGunnerCenter(
         uniqueName = "Dark Gunner Center",
@@ -1205,8 +1722,18 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
@@ -1223,8 +1750,18 @@ enum class NpcType(
         skin = 1,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
@@ -1241,8 +1778,18 @@ enum class NpcType(
         skin = 2,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
@@ -1301,7 +1848,7 @@ enum class NpcType(
         typeId = 64,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = HILDEBEAR_PROPERTIES,
     ),
     Hildeblue2(
         uniqueName = "Hildeblue (Ep. II)",
@@ -1313,7 +1860,7 @@ enum class NpcType(
         typeId = 64,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = HILDEBEAR_PROPERTIES,
     ),
     RagRappy2(
         uniqueName = "Rag Rappy (Ep. II)",
@@ -1326,7 +1873,7 @@ enum class NpcType(
         typeId = 65,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = RAG_RAPPY_PROPERTIES,
     ),
     LoveRappy(
         uniqueName = "Love Rappy",
@@ -1336,7 +1883,7 @@ enum class NpcType(
         typeId = 65,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = RAG_RAPPY_PROPERTIES,
     ),
     StRappy(
         uniqueName = "St. Rappy",
@@ -1371,8 +1918,18 @@ enum class NpcType(
         special = false,
         properties = listOf(
             EntityProp(name = "State", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Start number", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Total number", offset = 52, type = EntityPropType.F32)
+            EntityProp(
+                name = "Initial Mothmants",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Mothmants released at the start, 0 to 6 (newserv param2; the client calls it \"START NUM\").",
+            ),
+            EntityProp(
+                name = "Total Mothmants",
+                offset = 52,
+                type = EntityPropType.F32,
+                description = "Total Mothmants, 0 to 30 (newserv param3; the client calls it \"TOTAL NUM\").",
+            )
         ),
     ),
     Mothmant2(
@@ -1416,7 +1973,7 @@ enum class NpcType(
         typeId = 96,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = GRASS_ASSASSIN_PROPERTIES,
     ),
     Dimenian2(
         uniqueName = "Dimenian (Ep. II)",
@@ -1429,8 +1986,18 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
@@ -1448,8 +2015,18 @@ enum class NpcType(
         skin = 1,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
@@ -1467,8 +2044,18 @@ enum class NpcType(
         skin = 2,
         special = false,
         properties = listOf(
-            EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Idle Distance", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Low HP threshold",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Fraction of maximum HP below which the enemy changes behavior.",
+            ),
+            EntityProp(
+                name = "Idle walk radius",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = stand still.",
+            ),
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
@@ -1513,7 +2100,12 @@ enum class NpcType(
         special = false,
         properties = listOf(
             EntityProp(name = "Group ID", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Leader flag", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Barbarous variant",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = Savage Wolf, 1 or more = Barbarous Wolf (howls and buffs its group when it dies).",
+            ),
         ),
     ),
     BarbarousWolf2(
@@ -1528,7 +2120,12 @@ enum class NpcType(
         special = true,
         properties = listOf(
             EntityProp(name = "Group ID", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Leader flag", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Barbarous variant",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "0 = Savage Wolf, 1 or more = Barbarous Wolf (howls and buffs its group when it dies).",
+            ),
         ),
     ),
     PanArms2(
@@ -1568,7 +2165,7 @@ enum class NpcType(
         typeId = 128,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = DUBCHIC_PROPERTIES,
     ),
     Gilchic2(
         uniqueName = "Gilchic (Ep. II)",
@@ -1580,7 +2177,7 @@ enum class NpcType(
         typeId = 128,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = DUBCHIC_PROPERTIES,
     ),
     Garanz2(
         uniqueName = "Garanz (Ep. II)",
@@ -1615,8 +2212,13 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Jump distance", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Block HP", offset = 48, type = EntityPropType.F32)
+            EntityProp(name = "Shield max HP delta", offset = 44, type = EntityPropType.F32),
+            EntityProp(
+                name = "Target preference",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Class the enemy prefers to attack (the client calls this \"prejudice\"): 0 male, 1 female, 2 human, 3 newman, 4 android, 5 hunter, 6 ranger, 7 force, 8 no preference.",
+            )
         ),
     ),
     ChaosSorcerer2(
@@ -1653,7 +2255,7 @@ enum class NpcType(
         typeId = 212,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = SINOW_BERILL_PROPERTIES,
     ),
     SinowSpigell(
         uniqueName = "Sinow Spigell",
@@ -1663,7 +2265,7 @@ enum class NpcType(
         typeId = 212,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = SINOW_BERILL_PROPERTIES,
     ),
     Merillia(
         uniqueName = "Merillia",
@@ -1673,7 +2275,7 @@ enum class NpcType(
         typeId = 213,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = MERILLIA_PROPERTIES,
     ),
     Meriltas(
         uniqueName = "Meriltas",
@@ -1683,7 +2285,7 @@ enum class NpcType(
         typeId = 213,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = MERILLIA_PROPERTIES,
     ),
     Mericarol(
         uniqueName = "Mericarol",
@@ -1693,7 +2295,7 @@ enum class NpcType(
         typeId = 214,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = MERICAROL_PROPERTIES,
     ),
     Merikle(
         uniqueName = "Merikle",
@@ -1703,7 +2305,7 @@ enum class NpcType(
         typeId = 214,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = MERICAROL_PROPERTIES,
     ),
     Mericus(
         uniqueName = "Mericus",
@@ -1713,7 +2315,7 @@ enum class NpcType(
         typeId = 214,
         skin = 2,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = MERICAROL_PROPERTIES,
     ),
     UlGibbon(
         uniqueName = "Ul Gibbon",
@@ -1724,11 +2326,36 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Spot appear", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Jump appear", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Back jump", offset = 52, type = EntityPropType.F32),
-            EntityProp(name = "Run tech", offset = 56, type = EntityPropType.F32),
-            EntityProp(name = "Back tech", offset = 60, type = EntityPropType.F32),
+            EntityProp(
+                name = "Group ID",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Gibbons in the same group wake each other and share the Zol Gibbon leader effects.",
+            ),
+            EntityProp(
+                name = "Spawn type",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Less than 1 = spot appear, 1 or more = jump appear.",
+            ),
+            EntityProp(
+                name = "Back jump chance",
+                offset = 52,
+                type = EntityPropType.F32,
+                description = "Chance to jump backward instead of forward (added to 0.4).",
+            ),
+            EntityProp(
+                name = "Run tech chance",
+                offset = 56,
+                type = EntityPropType.F32,
+                description = "Chance to cast a technique when not near a player, checked every 50 units (added to 0.3).",
+            ),
+            EntityProp(
+                name = "Back tech chance",
+                offset = 60,
+                type = EntityPropType.F32,
+                description = "Chance to cast a technique right after a backward jump (added to 0.3).",
+            ),
             EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
         ),
     ),
@@ -1741,11 +2368,11 @@ enum class NpcType(
         skin = 1,
         special = false,
         properties = listOf(
-            EntityProp(name = "Spot appear", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Jump appear", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Back jump", offset = 52, type = EntityPropType.F32),
-            EntityProp(name = "Run tech", offset = 56, type = EntityPropType.F32),
-            EntityProp(name = "Back tech", offset = 60, type = EntityPropType.F32),
+            EntityProp(name = "Group ID", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Spawn type", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Back jump chance", offset = 52, type = EntityPropType.F32),
+            EntityProp(name = "Run tech chance", offset = 56, type = EntityPropType.F32),
+            EntityProp(name = "Back tech chance", offset = 60, type = EntityPropType.F32),
             EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
         ),
     ),
@@ -1757,7 +2384,7 @@ enum class NpcType(
         typeId = 216,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = GIBBLES_PROPERTIES,
     ),
     Gee(
         uniqueName = "Gee",
@@ -1767,7 +2394,7 @@ enum class NpcType(
         typeId = 217,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = GEE_PROPERTIES,
     ),
     GiGue(
         uniqueName = "Gi Gue",
@@ -1777,7 +2404,7 @@ enum class NpcType(
         typeId = 218,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = GI_GUE_PROPERTIES,
     ),
     IllGill(
         uniqueName = "Ill Gill",
@@ -1787,7 +2414,7 @@ enum class NpcType(
         typeId = 225,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = ILL_GILL_PROPERTIES,
     ),
     DelLily(
         uniqueName = "Del Lily",
@@ -1817,7 +2444,7 @@ enum class NpcType(
         typeId = 224,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = EPSILON_PROPERTIES,
     ),
     // Omnispawn explicit (Ephinea) pseudo-type: forces Epsilon regardless of area.
     // Shared type 224 is area/skin-gated; haven.dll registers 227 to force this side.
@@ -1853,7 +2480,7 @@ enum class NpcType(
         typeId = 219,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = DELDEPTH_PROPERTIES,
     ),
     Delbiter(
         uniqueName = "Delbiter",
@@ -1864,12 +2491,17 @@ enum class NpcType(
         skin = 0,
         special = false,
         properties = listOf(
-            EntityProp(name = "Howl percent", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Confuse percent", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Confuse distance", offset = 52, type = EntityPropType.F32),
-            EntityProp(name = "Laser percent", offset = 56, type = EntityPropType.F32),
-            EntityProp(name = "Charge percent", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Type", offset = 64, type = EntityPropType.I32)
+            EntityProp(name = "Howl chance", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Howl confusion chance", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Howl confusion range", offset = 52, type = EntityPropType.F32),
+            EntityProp(name = "Laser chance", offset = 56, type = EntityPropType.F32),
+            EntityProp(name = "Charge chance", offset = 60, type = EntityPropType.F32),
+            EntityProp(
+                name = "Spawn type",
+                offset = 64,
+                type = EntityPropType.I32,
+                description = "0 or less = stands still, more than 0 = runs.",
+            )
         ),
     ),
     Dolmolm(
@@ -1880,7 +2512,7 @@ enum class NpcType(
         typeId = 221,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = DOLMOLM_PROPERTIES,
     ),
     Dolmdarl(
         uniqueName = "Dolmdarl",
@@ -1890,7 +2522,7 @@ enum class NpcType(
         typeId = 221,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = DOLMOLM_PROPERTIES,
     ),
     Morfos(
         uniqueName = "Morfos",
@@ -1900,7 +2532,7 @@ enum class NpcType(
         typeId = 222,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = MORFOS_PROPERTIES,
     ),
     Recobox(
         uniqueName = "Recobox",
@@ -1910,7 +2542,7 @@ enum class NpcType(
         typeId = 223,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = RECOBOX_PROPERTIES,
     ),
     Recon(
         uniqueName = "Recon",
@@ -1927,7 +2559,7 @@ enum class NpcType(
         typeId = 224,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = SINOW_BERILL_PROPERTIES,
     ),
     SinowZele(
         uniqueName = "Sinow Zele",
@@ -1937,7 +2569,7 @@ enum class NpcType(
         typeId = 224,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = SINOW_BERILL_PROPERTIES,
     ),
     // Omnispawn explicit (Ephinea) pseudo-type: forces Sinow Zoa regardless of area.
     // Shared type 224 is area/skin-gated; haven.dll registers 226 to force this side.
@@ -1974,7 +2606,7 @@ enum class NpcType(
         typeId = 65,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = RAG_RAPPY_PROPERTIES,
     ),
     DelRappy(
         uniqueName = "Del Rappy",
@@ -1984,7 +2616,7 @@ enum class NpcType(
         typeId = 65,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = RAG_RAPPY_PROPERTIES,
     ),
     Astark(
         uniqueName = "Astark",
@@ -1994,7 +2626,7 @@ enum class NpcType(
         typeId = 272,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = ASTARK_PROPERTIES,
     ),
     SatelliteLizard(
         uniqueName = "Satellite Lizard",
@@ -2004,7 +2636,7 @@ enum class NpcType(
         typeId = 273,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = SATELLITE_LIZARD_PROPERTIES,
     ),
     Yowie(
         uniqueName = "Yowie",
@@ -2014,7 +2646,7 @@ enum class NpcType(
         typeId = 273,
         skin = 0,
         special = true,
-        properties = ENEMY_PROPERTIES_6,
+        properties = SATELLITE_LIZARD_PROPERTIES,
     ),
     MerissaA(
         uniqueName = "Merissa A",
@@ -2025,7 +2657,7 @@ enum class NpcType(
         typeId = 274,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = MERISSA_A_PROPERTIES,
     ),
     MerissaAA(
         uniqueName = "Merissa AA",
@@ -2035,7 +2667,7 @@ enum class NpcType(
         typeId = 274,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = MERISSA_A_PROPERTIES,
     ),
     Girtablulu(
         uniqueName = "Girtablulu",
@@ -2056,7 +2688,7 @@ enum class NpcType(
         typeId = 276,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = MERISSA_A_PROPERTIES,
     ),
     Pazuzu(
         uniqueName = "Pazuzu",
@@ -2066,7 +2698,7 @@ enum class NpcType(
         typeId = 276,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = MERISSA_A_PROPERTIES,
     ),
     Boota(
         uniqueName = "Boota",
@@ -2076,7 +2708,7 @@ enum class NpcType(
         typeId = 277,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = BOOTA_PROPERTIES,
     ),
     ZeBoota(
         uniqueName = "Ze Boota",
@@ -2086,7 +2718,7 @@ enum class NpcType(
         typeId = 277,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = BOOTA_PROPERTIES,
     ),
     BaBoota(
         uniqueName = "Ba Boota",
@@ -2096,7 +2728,7 @@ enum class NpcType(
         typeId = 277,
         skin = 2,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = BOOTA_PROPERTIES,
     ),
     Dorphon(
         uniqueName = "Dorphon",
@@ -2107,7 +2739,7 @@ enum class NpcType(
         typeId = 278,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = DORPHON_PROPERTIES,
     ),
     DorphonEclair(
         uniqueName = "Dorphon Eclair",
@@ -2117,7 +2749,7 @@ enum class NpcType(
         typeId = 278,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = DORPHON_PROPERTIES,
     ),
     Goran(
         uniqueName = "Goran",
@@ -2127,7 +2759,7 @@ enum class NpcType(
         typeId = 279,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = GORAN_PROPERTIES,
     ),
     PyroGoran(
         uniqueName = "Pyro Goran",
@@ -2137,7 +2769,7 @@ enum class NpcType(
         typeId = 279,
         skin = 1,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = GORAN_PROPERTIES,
     ),
     GoranDetonator(
         uniqueName = "Goran Detonator",
@@ -2147,7 +2779,7 @@ enum class NpcType(
         typeId = 279,
         skin = 2,
         special = false,
-        properties = ENEMY_PROPERTIES_SUBTYPE,
+        properties = GORAN_PROPERTIES,
     ),
     SaintMilion(
         uniqueName = "Saint-Milion",

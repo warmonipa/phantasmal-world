@@ -10,6 +10,7 @@ import world.phantasmal.cell.cell
 import world.phantasmal.cell.mutableCell
 import world.phantasmal.cell.observeNow
 import world.phantasmal.core.disposable.Disposer
+import world.phantasmal.psolib.fileFormats.quest.EntityPropNames
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.symbolchat.SymbolChatColliTable
 import world.phantasmal.web.questEditor.commands.EditEntityPropCommand
@@ -35,7 +36,7 @@ import world.phantasmal.webui.widgets.Widget
  * - Player walks into the object's radius.
  * - Game evaluates spec3 → spec2 → spec1 in reverse; the first spec whose
  *   switch flag is NOT set determines which SC is shown. An out-of-range
- *   SC ID (e.g. `sc30`) means "show nothing at this stage".
+ *   symbol chat number (e.g. `sc30`) means "show nothing at this stage".
  *
  * All edits route through `EditEntityPropCommand` so they're undoable.
  */
@@ -47,7 +48,7 @@ class SymbolChatEditPopup(
 ) : Dialog(
     visible = visible,
     title = cell("Edit Symbol Chat"),
-    description = cell("Each stage advances when its switch flag is set. An out-of-range SC ID means \"show nothing\" at that stage."),
+    description = cell("Each stage advances when its switch flag is set. An out-of-range symbol chat number means \"show nothing\" at that stage."),
     content = {},
     footer = {},
     onDismiss = onDismiss,
@@ -150,8 +151,8 @@ class SymbolChatEditPopup(
     }
 
     private fun renderStage(container: HTMLElement, entity: QuestObjectModel, slot: Int) {
-        val idProp = entity.properties.value.find { it.name == "SC ID $slot" } ?: return
-        val flagProp = entity.properties.value.find { it.name == "SC Flag $slot" } ?: return
+        val idProp = entity.properties.value.find { it.name == EntityPropNames.symbolChatId(slot) } ?: return
+        val flagProp = entity.properties.value.find { it.name == EntityPropNames.symbolChatSwitchFlag(slot) } ?: return
 
         // Header describing which switch state shows this stage.
         val header = document.createElement("div") as HTMLElement

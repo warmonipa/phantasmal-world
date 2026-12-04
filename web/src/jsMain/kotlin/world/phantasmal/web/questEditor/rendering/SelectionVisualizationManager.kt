@@ -3,6 +3,7 @@ package world.phantasmal.web.questEditor.rendering
 import mu.KotlinLogging
 import world.phantasmal.cell.observeNow
 import world.phantasmal.core.disposable.Disposer
+import world.phantasmal.psolib.fileFormats.quest.EntityPropNames
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.web.core.rendering.disposeObject3DResources
 import world.phantasmal.web.externals.three.Object3D
@@ -147,8 +148,8 @@ class SelectionVisualizationManager(
     // ---- Collision rectangle (LaserFenceEx / LaserSquareFenceEx) ----
 
     private fun createCollisionRectForEntity(entity: QuestObjectModel) {
-        val depthProp = entity.properties.value.find { it.name == "Collision depth" }
-        val widthProp = entity.properties.value.find { it.name == "Collision width" }
+        val depthProp = entity.properties.value.find { it.name == EntityPropNames.COLLISION_HALF_DEPTH }
+        val widthProp = entity.properties.value.find { it.name == EntityPropNames.COLLISION_HALF_LENGTH }
         if (widthProp == null || depthProp == null) return
 
         val width = widthProp.value.value as? Float ?: return

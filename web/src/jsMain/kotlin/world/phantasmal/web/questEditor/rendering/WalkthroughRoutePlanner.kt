@@ -756,7 +756,7 @@ private suspend fun planFloor(
     }
     val routeEdges = mutableListOf<RouteEdge>()
     val reachableExits = reachableGoals.filter { it.kind == NodeKind.Exit }
-    // A Return flag 1 Player Set marks where the client appears when coming back to this floor,
+    // An Arrival type 1 Player Set marks where the client appears when coming back to this floor,
     // which quests place next to the exit that client takes forward.
     val returnMarker = clientPlayerSets
         .firstOrNull { it.playerSetReturnFlag() == 1 }

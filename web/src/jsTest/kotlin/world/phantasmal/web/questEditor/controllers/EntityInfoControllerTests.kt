@@ -46,10 +46,10 @@ class EntityInfoControllerTests : WebTestSuite {
         components.questEditorStore.setSelectedEntity(door)
 
         val doorId = assertIs<EntityInfoPropModel.I32>(
-            ctrl.props.value.single { it.label == "Door ID:" },
+            ctrl.props.value.single { it.label == "Switch flag:" },
         )
         val displayNumber = assertIs<EntityInfoPropModel.I32>(
-            ctrl.props.value.single { it.label == "Door Display Number:" },
+            ctrl.props.value.single { it.label == "Door number:" },
         )
 
         assertEquals(5, doorId.value.value)
@@ -491,11 +491,7 @@ class EntityInfoControllerTests : WebTestSuite {
             if (obj.type == ObjectType.TalkLinkToSupport ||
                 obj.type == ObjectType.QuestCollision2
             ) {
-                val activationLabel = if (obj.type == ObjectType.QuestCollision2) {
-                    "Script manager (<=0=quest, >0=free play):"
-                } else {
-                    "Activator:"
-                }
+                val activationLabel = "Script manager:"
                 assertIs<EntityInfoPropModel.I32>(
                     ctrl.props.value.single { it.label == activationLabel },
                 ).setValue(0)
@@ -529,7 +525,7 @@ class EntityInfoControllerTests : WebTestSuite {
             ctrl.props.value.single { it.isScriptLabel },
         )
         val activatorProp = assertIs<EntityInfoPropModel.I32>(
-            ctrl.props.value.single { it.label == "Activator:" },
+            ctrl.props.value.single { it.label == "Script manager:" },
         )
         scriptProp.setValue(123)
         activatorProp.setValue(1)

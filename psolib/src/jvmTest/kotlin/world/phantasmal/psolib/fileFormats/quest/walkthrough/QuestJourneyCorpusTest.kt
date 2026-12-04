@@ -49,7 +49,7 @@ class QuestJourneyCorpusTest {
         }
 
         // Floors with the client's Player Sets always yield an arrival, falling back to the other
-        // Return flag where quests (often those that disable telepipes) omit return sets.
+        // Arrival type where quests (often those that disable telepipes) omit return sets.
         assertEquals(emptyList(), missingArrivals)
         assertEquals(EXPECTED_UNKNOWN_ORDER, unknownOrderQuests.toSet())
     }

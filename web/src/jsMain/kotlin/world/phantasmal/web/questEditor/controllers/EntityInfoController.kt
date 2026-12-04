@@ -10,6 +10,7 @@ import world.phantasmal.psolib.asm.dataFlowAnalysis.ScriptNpcInteractionKind
 import world.phantasmal.psolib.asm.dataFlowAnalysis.scriptNpcTemplate
 import world.phantasmal.core.math.degToRad
 import world.phantasmal.core.math.radToDeg
+import world.phantasmal.psolib.fileFormats.quest.EntityPropNames
 import world.phantasmal.psolib.fileFormats.quest.EntityPropType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.fileFormats.quest.Version
@@ -108,10 +109,10 @@ sealed class EntityInfoPropModel(
         @Suppress("UNCHECKED_CAST")
         val value: Cell<Int> = if (isForestDoor(store)) {
             when (prop.name) {
-                "Door ID" -> (prop.value as Cell<Int>).map { packedValue ->
+                EntityPropNames.FOREST_DOOR_SWITCH_FLAG -> (prop.value as Cell<Int>).map { packedValue ->
                     if (packedValue == -1) packedValue else packedValue and 0xFF
                 }
-                "Door Display Number" -> (prop.value as Cell<Int>).map { packedValue ->
+                EntityPropNames.FOREST_DOOR_NUMBER -> (prop.value as Cell<Int>).map { packedValue ->
                     (packedValue ushr 8) and 0xFF
                 }
                 else -> prop.value as Cell<Int>
@@ -132,11 +133,11 @@ sealed class EntityInfoPropModel(
                 @Suppress("UNCHECKED_CAST")
                 val originalValue = (prop.value as Cell<Int>).value
                 when (prop.name) {
-                    "Door ID" -> {
+                    EntityPropNames.FOREST_DOOR_SWITCH_FLAG -> {
                         if (value == -1) value
                         else (originalValue and 0xFF.inv()) or (value and 0xFF)
                     }
-                    "Door Display Number" -> {
+                    EntityPropNames.FOREST_DOOR_NUMBER -> {
                         (originalValue and (0xFF shl 8).inv()) or ((value and 0xFF) shl 8)
                     }
                     else -> value

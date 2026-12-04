@@ -246,15 +246,15 @@ client) and have not been checked one by one on GC hardware.
 
 | Enemy | Field | Values |
 |---|---|---|
-| Hildebear / Hildeblue | `Param 1` | `< 1` spawns on the ground; `>= 1` jumps in (`Param 3` is the in-combat leap chance, not the entrance) |
+| Hildebear / Hildeblue | `Spawn type` | `< 1` spawns on the ground; `>= 1` jumps in (`Jump chance` is the in-combat leap chance, not the entrance) |
 | Rappy | wave | Any wave above 0 makes it fall from the sky, then idle in place |
-| Sinow Berill / Spigell, Sinow Zoa / Zele | `Param 1` | `0` invisible on ground, `1` invisible on ceiling, `2` visible on ground, `3` visible on ceiling |
-| Ul Gibbon / Zol Gibbon | `Jump appear` | `< 1` appears in place; `>= 1` jumps in |
-| Gi Gue | `Param 1` | `< 1` fades in on the ground; `>= 1` descends from above |
-| Gee | `Param 2`, `Param 3` | Appear height (`0` low, `1` high); appear speed (`Param 3 + 1`, minimum 1) |
-| Delbiter | `Type` | `<= 0` stands; `> 0` runs in |
-| Recobox | `Param 6` | `<= 0` floor, `1` ceiling, `>= 2` wall (sets the Recon exit direction) |
-| Merillia / Meriltas | `Param 2` | Idle: positive wanders around the spawn point; `<= 0` burrows |
+| Sinow Berill / Spigell, Sinow Zoa / Zele | `Spawn type` | `0` invisible on ground, `1` invisible on ceiling, `2` visible on ground, `3` visible on ceiling |
+| Ul Gibbon / Zol Gibbon | `Spawn type` | `< 1` appears in place; `>= 1` jumps in (`Group ID` is the group number, not an entrance parameter) |
+| Gi Gue | `Spawn type` | `< 1` fades in on the ground; `>= 1` descends from above |
+| Gee | `Appear height`, `Appear speed` | Appear height (`0` low, `1` high); appear speed (`Appear speed + 1`, minimum 1) |
+| Delbiter | `Spawn type` | `<= 0` stands; `> 0` runs in |
+| Recobox | `Recon exit direction` | `<= 0` floor (Recons exit upward), `1` ceiling (Recons exit downward), `>= 2` wall (Recons exit horizontally) |
+| Merillia / Meriltas | `Idle wander radius` | Idle: positive wanders around the spawn point; `<= 0` burrows |
 
 Ceiling Sinows in the stock GC maps (`map_jungle01/04/05`, `map_seabed01/02`)
 are placed at the ceiling height, roughly 50 to 480 units above the lowest

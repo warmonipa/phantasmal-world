@@ -104,7 +104,7 @@ class ObjectTypeTests : LibTestSuite {
         assertEquals("Jungle Design", ObjectType.JungleDesign.uniqueName)
         assertEquals("Quest Collision 2", ObjectType.QuestCollision2.uniqueName)
         assertEquals(
-            "Script manager (<=0=quest, >0=free play)",
+            "Script manager",
             ObjectType.QuestCollision2.properties.single { it.offset == 56 }.name,
         )
     }
@@ -176,10 +176,8 @@ class ObjectTypeTests : LibTestSuite {
     @Test
     fun property_names_are_short_labels() {
         // Long explanations go in the description, shown as a tooltip.
-        val allowed = setOf("Script manager (<=0=quest, >0=free play)")
         for (type in ObjectType.entries) {
             for (prop in type.properties) {
-                if (prop.name in allowed) continue
                 assertTrue(prop.name.length <= 26, "${type.name}: \"${prop.name}\"")
             }
         }

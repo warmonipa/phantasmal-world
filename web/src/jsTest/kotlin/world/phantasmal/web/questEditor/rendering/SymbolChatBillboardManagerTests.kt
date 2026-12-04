@@ -34,9 +34,9 @@ class SymbolChatBillboardManagerTests : WebTestSuite {
         )
         val entity = createQuestObjectModel(ObjectType.SymbolChatObject)
         val props = entity.properties.value
-        props.first { it.name == "SC ID 1" }.setValue(0)
-        props.first { it.name == "SC ID 2" }.setValue(0xFFFF) // Out of range: no stage.
-        props.first { it.name == "SC ID 3" }.setValue(0xFFFF)
+        props.first { it.name == "Symbol chat 1" }.setValue(0)
+        props.first { it.name == "Symbol chat 2" }.setValue(0xFFFF) // Out of range: no stage.
+        props.first { it.name == "Symbol chat 3" }.setValue(0xFFFF)
 
         components.questEditorStore.setSelectedEntity(entity)
         val mesh = context.helpers.children.first { it.name == "SymbolChatBillboard" }
@@ -45,7 +45,7 @@ class SymbolChatBillboardManagerTests : WebTestSuite {
 
         // A second stage widens the canvas. three.js r135+ can't resize an uploaded texture, so
         // the billboard needs a new one.
-        props.first { it.name == "SC ID 2" }.setValue(1)
+        props.first { it.name == "Symbol chat 2" }.setValue(1)
         val twoStageMap = mesh.asDynamic().material.map
 
         assertEquals(2 * SymbolChatRenderer.CANVAS_WIDTH, twoStageMap.image.width.unsafeCast<Int>())

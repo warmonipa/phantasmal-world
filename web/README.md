@@ -341,9 +341,9 @@ the Ragol warp destinations that game progress opens (the first floor of each re
 quest runs `clear_mainwarp` on it). A floor whose entrance the journey passed but could not return
 to is reported as an alternative branch (e.g. a menu choice between courses).
 
-A client arrives on a floor at its Player Set with Return flag 0 going forward and Return flag 1
+A client arrives on a floor at its Player Set with Arrival type 0 going forward and Arrival type 1
 coming back from a later floor (Quest Warps name their Player Set; quests that disable telepipes
-often omit Return flag 1 sets, in which case the other flag is used); Return flags use the low 16
+often omit Arrival type 1 sets, in which case the other flag is used); Arrival types use the low 16
 bits and floors that number slots 1–4 map client c to slot c + 1. On a floor without Player Sets
 the client appears at the floor's exit back to where it came from. Challenge quests visit their
 floors in ascending order.
@@ -351,7 +351,7 @@ floors in ascending order.
 **Floor route** (`WalkthroughRoutePlanner`, walkable collision of the visible floor). Each visit
 to a visible floor is planned from its arrival to the exit leading to the journey's next floor;
 the final Pioneer 2 visit draws nothing because the quest is reported at the Hunter's Guild
-counter, outside quest data. Among usable exits, the one next to the client's Return flag 1 Player
+counter, outside quest data. Among usable exits, the one next to the client's Arrival type 1 Player
 Set (within 100 units) is preferred, otherwise the farthest. Interactions whose script enables the
 Ragol warp to the next floor are visited before the Ragol teleporter. When a visit's exit cannot be
 reached or placed (an untraced script `go_floor`, a Ragol warp without a teleporter object, exits

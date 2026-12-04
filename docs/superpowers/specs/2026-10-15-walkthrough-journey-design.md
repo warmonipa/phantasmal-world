@@ -13,8 +13,8 @@ quests that split players 2/2 or 1/1/1/1 give each player their own.
 
 `planWalkthroughRoute` plans every visible floor independently:
 
-1. The start is always the client's Player Set with Return flag 0, so arrivals from a later floor
-   (Return flag 1 sets) are never used.
+1. The start is always the client's Player Set with Arrival type 0, so arrivals from a later floor
+   (Arrival type 1 sets) are never used.
 2. The endpoint is the farthest reachable exit of the highest priority, not the exit to the floor
    the player goes to next. In 2/2 split floors this can pick the other pair's teleporter.
 3. There is no floor order: no notion of which floor follows which, no revisits (e.g. Pioneer 2 at
@@ -25,16 +25,16 @@ quests that split players 2/2 or 1/1/1/1 give each player their own.
 
 Measured on the test corpus (`psolib/src/commonTest/resources/quests`).
 
-- Player Set fields: Slot ID (`float@40`; when a floor's sets for one Return flag use exactly
-  slots 1–4, client c is slot c + 1) and Return flag (low 16 bits of `int@52`; 56 sets store
-  65536, all slot 3 on Pioneer 2 in EP1 quests, so the full 32-bit value must not be compared). Return flag 0 sets are where
-  a player appears when entering a floor forwards; Return flag 1 sets where they appear when coming
-  back from a later floor. Pioneer 2 has Return flag 1 sets next to the Ragol teleporter, used when
+- Player Set fields: Player slot (`float@40`; when a floor's sets for one Arrival type use exactly
+  slots 1–4, client c is slot c + 1) and Arrival type (low 16 bits of `int@52`; 56 sets store
+  65536, all slot 3 on Pioneer 2 in EP1 quests, so the full 32-bit value must not be compared). Arrival type 0 sets are where
+  a player appears when entering a floor forwards; Arrival type 1 sets where they appear when coming
+  back from a later floor. Pioneer 2 has Arrival type 1 sets next to the Ragol teleporter, used when
   returning from Ragol. (`1-2 torrential woods`, `6-1 spaceship 1`, `fragments of a memory`.)
 - Splits are expressed as per-slot Player Sets in different rooms of the same floor: e.g.
   `6-1 spaceship 1` floor 3 puts slots 0/2 in room 1 and slots 1/3 in room 8; battle quests
   and Challenge `2c2` put each slot in its own room. All of them converge on shared exits.
-- Return flag 1 sets often sit next to the exit used to go forward on that floor (Forest 1 → the
+- Arrival type 1 sets often sit next to the exit used to go forward on that floor (Forest 1 → the
   teleporter to Forest 2; spaceship pairs → their own teleporter), but the rule is not general:
   in 179 parsed quests, 554 slot markers are near an exit and 931 are not. It can only break ties.
 - Floor-level forks (a floor with teleporters to two or more later floors) are rare: 3 floors in
@@ -65,7 +65,7 @@ Measured on the test corpus (`psolib/src/commonTest/resources/quests`).
   resolvable enters the floor (`4-1 the lost ruins` floors 8–9 are only linked to each other by
   `go_floor`; `7-5 isle of mutants` floors 8–9 only lead back to 5; `seat of the heart` floor 2;
   `sugoroku`, `respective tomorrow`, `the beak's cafe ver.2`, `wilderending`), and 13 arrivals
-  in 7 quests whose floor lacks the Player Set with the expected Return flag.
+  in 7 quests whose floor lacks the Player Set with the expected Arrival type.
 - Some floors number Player Set slots 1–4 instead of 0–3 (`2c1_e`, `4-2 buried relics`,
   `4-3 hero & daughter`, `endless nightmare #4`, `1c8_e`, `5-3 vr temple 3`).
 - Script analysis previously ran out of memory on `the beak's cafe ver.2` (34,582 register
@@ -134,8 +134,8 @@ object/NPC scripts, script spatial interactions, script NPC interactions). The a
 
 Edges into a floor with no Player Set for the client are dropped, except edges into floor 0.
 
-**Start floor.** Floor 0 if it has a Return flag 0 Player Set for the client and an outgoing edge;
-otherwise the lowest non-zero floor with a Return flag 0 Player Set for the client.
+**Start floor.** Floor 0 if it has an Arrival type 0 Player Set for the client and an outgoing edge;
+otherwise the lowest non-zero floor with an Arrival type 0 Player Set for the client.
 
 If the client has no Player Set at all (single-player quests only place slot 0), the journey is
 empty with the diagnostic "No Player Set for client N.".
@@ -153,22 +153,22 @@ not visit.
 lowest floor ID), recording every intermediate floor as a visit, until all required floors are
 visited or none is reachable from the current floor. Then, if floor 0 has a Player Set for the client and the journey did not end there, append the shortest
 path back to floor 0 (the quest is reported at the Hunter's Guild counter). Required floors that
-were never reached are appended in ascending order as visits with their Return flag 0 arrival and
+were never reached are appended in ascending order as visits with their Arrival type 0 arrival and
 no departure, each with the diagnostic "Floor F: order unknown for client N." so that no floor the
 player plays is silently missing from a walkthrough.
 
-**Arrival.** For a hop S → D: a Quest Warp uses the client's Player Set whose Return flag equals the
-warp's Player set ID; otherwise Return flag 1 when coming back (D = 0, or S > D with S ≠ 0) and
-Return flag 0 when going forward. If that set is missing, fall back to the other flag and add a
-diagnostic. The start visit arrives at the client's Return flag 0 set.
+**Arrival.** For a hop S → D: a Quest Warp uses the client's Player Set whose Arrival type equals the
+warp's Player set ID; otherwise Arrival type 1 when coming back (D = 0, or S > D with S ≠ 0) and
+Arrival type 0 when going forward. If that set is missing, fall back to the other flag and add a
+diagnostic. The start visit arrives at the client's Arrival type 0 set.
 
 ### 2. Floor route (web, geometry)
 
 Same-floor warps stay inside floor planning, exactly as today: every object with an intra-floor
 destination (Warp, Principal warp, Ruins site-to-site warp, InstaWarp, Lab map warp, and a Quest
 Warp whose destination floor is the current floor) is a directed, non-rendered edge between
-walkable regions. A same-floor Quest Warp lands on the client's Player Set whose Return flag equals
-its Player set ID (16-bit Return flag). `warp_off`/`warp_on` and door gating are unchanged. The
+walkable regions. A same-floor Quest Warp lands on the client's Player Set whose Arrival type equals
+its Player set ID (16-bit Arrival type). `warp_off`/`warp_on` and door gating are unchanged. The
 journey never treats a same-floor warp as a floor transition. Insta-Warps are covered by this rule.
 
 **Scripted relocation (automatic warps).** The script analysis records `relocations`: every
@@ -193,7 +193,7 @@ visits of other floors produce nothing. For floors the client never visits it em
     floor 0 has no Ragol teleporter object, the leg ends at the last required objective;
   - `Script`: interaction nodes whose script reaches the `go_floor` are the terminal candidates.
   If no terminal is reachable from the entrance on the walkable collision, the visit draws no route
-  and adds a diagnostic. Among reachable terminals, prefer the one nearest (by path) to the client's Return flag 1 Player
+  and adds a diagnostic. Among reachable terminals, prefer the one nearest (by path) to the client's Arrival type 1 Player
   Set on this floor when that set lies within 100 units of a terminal; otherwise keep the current
   rule (farthest by path from the entrance).
 - **Final visit** (no departure) and **order-unknown visit** (appended unreached floor): on
@@ -218,15 +218,15 @@ visits of other floors produce nothing. For floors the client never visits it em
 
 ## Testing
 
-- psolib unit tests with synthetic quests: forward chain P2 → F1 → F2 → P2 with Return flag
+- psolib unit tests with synthetic quests: forward chain P2 → F1 → F2 → P2 with Arrival type
   arrivals; Quest Warp arrival; client-scoped `go_floor` making a floor unreachable for other
-  clients; main warp from P2 including a revisit of P2; Return flag 65536 read as 0; Challenge
+  clients; main warp from P2 including a revisit of P2; Arrival type 65536 read as 0; Challenge
   quests visiting floors in ascending order; a quest without `set_mainwarp` starting on Ragol;
   `p_setpos` / `p_move_v3` relocations resolved for the matching client only.
 - psolib corpus check: relocation points of `seat of the heart` and `soul of steel` lie on their
   floors' walkable collision (loaded from `web/src/jsMain/resources/assets/areas`).
 - psolib corpus test (JVM): for every test quest and client, planning does not throw; across the
-  corpus at most 13 visits lack the expected Return flag arrival and only the 9 quests listed above
+  corpus at most 13 visits lack the expected Arrival type arrival and only the 9 quests listed above
   have "order unknown" floors; golden floor sequences for client 0: `1-2 torrential woods`
   0,1,2,0; `6-1 spaceship 1` 0,3,0; `5-2 vr temple 2` 0,1,2,0; `6-2 spaceship 2` 0,3,4,0;
   `lost son hopkins` 0,6,7,8,9,0; `2-1 infernal cavern` 0,3,4,0; `1c2_e` 3,4,5,6,7.
@@ -249,7 +249,7 @@ Rewrite "Quest Walkthrough Routes" in `web/README.md` around the journey model a
   other floors is a guess. Remaining "order unknown" quests: `4-1 the lost ruins` (Ruins entered
   through the Ragol warp unlocked by defeating Vol Opt, not in quest data), `respective tomorrow`,
   `sugoroku`, `the beak's cafe ver.2`, `wilderending`.
-- Missing Return flag 1 sets are expected in quests that disable telepipes (`p_disablewarp`).
+- Missing Arrival type 1 sets are expected in quests that disable telepipes (`p_disablewarp`).
 - Relocation coordinates are world coordinates (all relocations of 25 quests lie on collision);
   relocations from floor handlers with a runtime floor are attributed to every floor, and the
   off-floor copies are dead ends because their points are not walkable there.

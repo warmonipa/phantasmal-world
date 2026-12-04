@@ -26,3 +26,27 @@ enum class EntityPropType {
      */
     Angle,
 }
+
+/**
+ * Property names that other code looks up by name. Definitions and consumers share these constants
+ * so a rename cannot silently break the lookup.
+ */
+object EntityPropNames {
+    /** ForestDoor: low byte of the packed door value (param4). */
+    const val FOREST_DOOR_SWITCH_FLAG = "Switch flag"
+
+    /** ForestDoor: second byte of the packed door value (param4). */
+    const val FOREST_DOOR_NUMBER = "Door number"
+
+    /** LaserFenceEx / LaserSquareFenceEx: newserv collision_depth / 2. */
+    const val COLLISION_HALF_DEPTH = "Collision half-depth"
+
+    /** LaserFenceEx / LaserSquareFenceEx: newserv collision_length / 2. */
+    const val COLLISION_HALF_LENGTH = "Collision half-length"
+
+    /** SymbolChatObject: entry index of symbol chat [slot] (1 to 3). */
+    fun symbolChatId(slot: Int): String = "Symbol chat $slot"
+
+    /** SymbolChatObject: switch flag of symbol chat [slot] (1 to 3). */
+    fun symbolChatSwitchFlag(slot: Int): String = "Symbol chat $slot switch flag"
+}

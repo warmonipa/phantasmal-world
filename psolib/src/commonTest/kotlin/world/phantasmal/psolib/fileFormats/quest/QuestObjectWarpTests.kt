@@ -15,7 +15,7 @@ class QuestObjectWarpTests {
     fun teleporter_property_names_describe_the_runtime_semantics() {
         val standardProperties = listOf(
             "Destination floor",
-            "Color (0=blue, 1=red)",
+            "Color",
         )
 
         assertEquals(standardProperties, ObjectType.Teleporter.properties.map { it.name })
@@ -29,7 +29,7 @@ class QuestObjectWarpTests {
             ObjectType.WarpInBarbaRayRoom.properties.map { it.name },
         )
         assertEquals(
-            listOf("Destination floor", "Color (<0=red, >=0=blue)"),
+            listOf("Destination floor", "Color"),
             ObjectType.RuinsTeleporter.properties.map { it.name },
         )
     }
@@ -38,10 +38,10 @@ class QuestObjectWarpTests {
     fun specialized_intra_map_warp_properties_describe_the_runtime_semantics() {
         assertEquals(
             listOf(
-                "Destination x",
-                "Destination y",
-                "Destination z",
-                "Dst. rotation y",
+                "Destination X",
+                "Destination Y",
+                "Destination Z",
+                "Destination angle",
                 "Displayed floor number",
                 "Hide floor number",
             ),
@@ -49,10 +49,10 @@ class QuestObjectWarpTests {
         )
         assertEquals(
             listOf(
-                "Destination x",
-                "Destination y",
-                "Destination z",
-                "Dst. rotation y",
+                "Destination X",
+                "Destination Y",
+                "Destination Z",
+                "Destination angle",
                 "Destination text",
             ),
             ObjectType.LabMapWarp.properties.map { it.name },

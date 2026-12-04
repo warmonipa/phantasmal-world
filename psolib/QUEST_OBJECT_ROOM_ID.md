@@ -13,9 +13,9 @@ original Sega member names.
 
 | Parameter | Offset | Disk type | Editor label | Meaning |
 | --- | --- | --- | --- | --- |
-| `param1` | `0x28` / 40 | F32 | `Radius / 10` | Formerly `SCL_TAMA`; active radius = value × 10 |
-| `param2` | `0x2C` / 44 | F32 | `Positive-side room ID` | Room selected when the position dot product is positive |
-| `param3` | `0x30` / 48 | F32 | `Nonpositive-side room ID` | Room selected when the dot product is zero or negative |
+| `param1` | `0x28` / 40 | F32 | `Radius factor (x10)` | Formerly `SCL_TAMA`; active radius = value × 10 |
+| `param2` | `0x2C` / 44 | F32 | `Forward room` | Room selected when the position dot product is positive |
+| `param3` | `0x30` / 48 | F32 | `Reverse room` | Room selected when the dot product is zero or negative |
 | `param4` | `0x34` / 52 | I32 | Not exposed | No documented meaning; unused by the inspected room-update paths |
 | `param5` | `0x38` / 56 | I32 | `Direction angle` | Y-axis direction, stored as a PSO angle: `0x10000` = 360° |
 | `param6` | `0x3C` / 60 | I32 | `Room update mode` | Normal versus special player-room write path |

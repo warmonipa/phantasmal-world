@@ -53,7 +53,7 @@ fun QuestObject.playerSetReturnFlag(): Int = data.getInt(52) and 0xFFFF
 
 /**
  * The Player Sets of [clientId]. Most quests number slots 0–3, but some floors number them 1–4;
- * when a floor's Player Sets with one Return flag use exactly slots 1–4, client c uses slot c + 1.
+ * when a floor's Player Sets with one Arrival type use exactly slots 1–4, client c uses slot c + 1.
  */
 fun playerSetsForClient(objects: List<QuestObject>, clientId: Int): List<QuestObject> =
     objects
@@ -171,8 +171,8 @@ fun planQuestJourney(
         if (floorId !in requiredFloors) return null
         if (floorId in clientPlayerSetFloors) {
             // Quests that disable telepipes (p_disablewarp) often omit return Player Sets.
-            diagnostics += "Floor $floorId: no Player Set with Return flag $returnFlag for client " +
-                "$clientId; using the other Return flag."
+            diagnostics += "Floor $floorId: no Player Set with Arrival type $returnFlag for client " +
+                "$clientId; using the other Arrival type."
             return playerSet(floorId, if (returnFlag == 0) 1 else 0)
                 ?: playerSets.first { it.floorId == floorId }
         }
