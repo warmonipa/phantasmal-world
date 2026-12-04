@@ -1,6 +1,7 @@
 package world.phantasmal.web.questEditor.widgets
 
 import org.w3c.dom.HTMLInputElement
+import org.w3c.dom.asList
 import org.w3c.dom.events.MouseEvent
 import org.w3c.dom.events.MouseEventInit
 import world.phantasmal.web.questEditor.controllers.EventsController
@@ -10,6 +11,7 @@ import world.phantasmal.web.test.WebTestSuite
 import world.phantasmal.web.test.createQuestModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -20,7 +22,7 @@ class EventWidgetTests : WebTestSuite {
         val event = QuestEventModel(
             id = 100,
             floorId = 0,
-            sectionId = 7,
+            roomId = 7,
             waveId = 4,
             delay = 0,
             unknown = 0,
@@ -48,7 +50,7 @@ class EventWidgetTests : WebTestSuite {
         val event = QuestEventModel(
             id = 100,
             floorId = 0,
-            sectionId = 7,
+            roomId = 7,
             waveId = 4,
             delay = 0,
             unknown = 0,
@@ -79,7 +81,7 @@ class EventWidgetTests : WebTestSuite {
         val event = QuestEventModel(
             id = 100,
             floorId = 0,
-            sectionId = 7,
+            roomId = 7,
             waveId = 4,
             delay = 0,
             unknown = 0,
@@ -170,5 +172,30 @@ class EventWidgetTests : WebTestSuite {
         widget1.element.dispatchEvent(MouseEvent("click", MouseEventInit(bubbles = true, detail = 1)))
         assertEquals(PlaybackState.Paused, controller.playbackState.value)
         assertSame(event1, store.selectedEvent.value)
+    }
+
+    @Test
+    fun event_card_labels_room_and_wave_number() = testAsync {
+        val event = QuestEventModel(
+            id = 100,
+            floorId = 0,
+            roomId = 7,
+            waveId = 4,
+            delay = 0,
+            unknown = 0,
+            actions = mutableListOf(),
+        )
+        val store = components.questEditorStore
+        store.setCurrentQuest(createQuestModel(events = listOf(event)))
+        val controller = disposer.add(
+            EventsController(store, components.playbackVisualizationStore),
+        )
+        val widget = disposer.add(EventWidget(controller, event))
+
+        val labels = widget.element.querySelectorAll("th").asList().map { it.textContent }
+
+        assertTrue("Room:" in labels, "labels: $labels")
+        assertTrue(labels.none { it?.startsWith("Section") == true }, "labels: $labels")
+        assertTrue("Wave number:" in labels, "labels: $labels")
     }
 }

@@ -4,7 +4,7 @@ import world.phantasmal.web.externals.three.Raycaster
 import world.phantasmal.web.externals.three.Vector3
 import world.phantasmal.web.questEditor.models.GroundHeightProvider
 import world.phantasmal.web.questEditor.models.NpcPlacementPolicy
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.webui.DisposableContainer
 
 /** Owns the renderer-backed ground-height capability for one Quest Editor instance. */
@@ -26,7 +26,7 @@ internal class NpcGroundingManager(
     override fun heightAt(
         x: Double,
         z: Double,
-        section: SectionModel,
+        room: RoomModel,
     ): Double {
         rayOrigin.set(x, 1000.0, z)
         raycaster.set(rayOrigin, rayDirection)
@@ -38,7 +38,7 @@ internal class NpcGroundingManager(
             }
             ?.point
             ?.y
-            ?: section.position.y
+            ?: room.position.y
     }
 
 }

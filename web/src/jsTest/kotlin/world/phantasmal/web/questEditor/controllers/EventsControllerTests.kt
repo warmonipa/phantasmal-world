@@ -9,6 +9,7 @@ import world.phantasmal.psolib.fileFormats.quest.DatCmMonsterMapping
 import world.phantasmal.psolib.fileFormats.quest.DatCmMonsterMappingEntry
 import world.phantasmal.psolib.fileFormats.quest.DatCmRandomSpawn
 import world.phantasmal.psolib.fileFormats.quest.DatCmRandomSpawnEntry
+import world.phantasmal.psolib.fileFormats.quest.DatEventAction
 import world.phantasmal.web.questEditor.models.QuestEventActionModel
 import world.phantasmal.web.questEditor.models.QuestEventModel
 import world.phantasmal.web.questEditor.models.effectiveQuestEvents
@@ -26,11 +27,11 @@ class EventsControllerTests : WebTestSuite {
         val source = QuestEventModel(
             id = 100,
             floorId = 0,
-            sectionId = 1,
+            roomId = 1,
             waveId = 4,
             delay = 10,
             unknown = 20,
-            actions = mutableListOf(QuestEventActionModel.Door.Unlock(8)),
+            actions = mutableListOf(QuestEventActionModel.SetSwitchFlag(8)),
             cmWaveSettings = 0x0001_0101,
         )
         val quest = createQuestModel(events = listOf(source))
@@ -80,11 +81,11 @@ class EventsControllerTests : WebTestSuite {
         val source = QuestEventModel(
             id = 100,
             floorId = 1,
-            sectionId = 11,
+            roomId = 11,
             waveId = 4,
             delay = 10,
             unknown = 20,
-            actions = mutableListOf(QuestEventActionModel.Door.Unlock(8)),
+            actions = mutableListOf(QuestEventActionModel.SetSwitchFlag(8)),
             cmWaveSettings = 0x0002_0302,
         )
         val simulation = ChallengeModeSeedSimulation(
@@ -117,7 +118,7 @@ class EventsControllerTests : WebTestSuite {
         )
         assertEquals(
             8,
-            (displayed[2].actions.value.single() as QuestEventActionModel.Door.Unlock).doorId.value,
+            (displayed[2].actions.value.single() as QuestEventActionModel.SetSwitchFlag).switchFlag.value,
         )
     }
 
@@ -170,7 +171,7 @@ class EventsControllerTests : WebTestSuite {
         // Add an event and an action.
         ctrl.addEvent()
         val event = ctrl.events.value.first()
-        ctrl.addAction(event, QuestEventActionModel.Door.Unlock.SHORT_NAME)
+        ctrl.addAction(event, QuestEventActionModel.SetSwitchFlag.SHORT_NAME)
 
         // Undo.
         assertTrue(store.canUndo.value)
@@ -190,6 +191,47 @@ class EventsControllerTests : WebTestSuite {
     }
 
     @Test
+    fun addAction_inserts_before_a_trailing_terminal_action() = testAsync {
+        val stop = QuestEventActionModel.Preserved(DatEventAction.ConstructEnemiesStop(1, 2))
+        val first = QuestEventActionModel.SetSwitchFlag(1)
+        val event = QuestEventModel(
+            id = 1, floorId = 0, roomId = 1, waveId = 1, delay = 0, unknown = 0,
+            actions = mutableListOf(first, stop),
+        )
+        val quest = createQuestModel(events = listOf(event))
+        val store = components.questEditorStore
+        store.setCurrentQuest(quest)
+        store.setCurrentArea(quest.areaVariants.value.first().area)
+        store.makeMainUndoCurrent()
+        val ctrl = disposer.add(EventsController(store, components.playbackVisualizationStore))
+
+        ctrl.addAction(event, QuestEventActionModel.ClearSwitchFlag.SHORT_NAME)
+
+        var actions = event.actions.value
+        assertEquals(3, actions.size)
+        assertSame(first, actions[0])
+        assertTrue(actions[1] is QuestEventActionModel.ClearSwitchFlag)
+        assertSame(stop, actions[2])
+
+        store.undo()
+        assertEquals(listOf(first, stop), event.actions.value)
+
+        store.redo()
+        actions = event.actions.value
+        assertTrue(actions[1] is QuestEventActionModel.ClearSwitchFlag)
+        assertSame(stop, actions[2])
+
+        // An Unrecognized action is terminal too.
+        val unknown = QuestEventActionModel.Preserved(
+            DatEventAction.Unrecognized(byteArrayOf(0x7F, 1)),
+        )
+        event.removeAction(stop)
+        event.addAction(unknown)
+        event.addAction(QuestEventActionModel.TriggerEvent(2))
+        assertSame(unknown, event.actions.value.last())
+    }
+
+    @Test
     fun canGoToEvent() = testAsync {
         // Setup.
         val store = components.questEditorStore
@@ -200,7 +242,7 @@ class EventsControllerTests : WebTestSuite {
                 QuestEventModel(
                     id = 100,
                     floorId = 1,
-                    sectionId = 11,
+                    roomId = 11,
                     waveId = 1,
                     delay = 50,
                     unknown = 0,
@@ -209,11 +251,11 @@ class EventsControllerTests : WebTestSuite {
                 QuestEventModel(
                     id = 101,
                     floorId = 1,
-                    sectionId = 11,
+                    roomId = 11,
                     waveId = 2,
                     delay = 50,
                     unknown = 0,
-                    actions = mutableListOf(QuestEventActionModel.Door.Unlock(7)),
+                    actions = mutableListOf(QuestEventActionModel.SetSwitchFlag(7)),
                 ),
             ),
         )

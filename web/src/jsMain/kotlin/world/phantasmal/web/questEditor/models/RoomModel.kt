@@ -5,7 +5,7 @@ import world.phantasmal.web.core.toQuaternion
 import world.phantasmal.web.externals.three.Euler
 import world.phantasmal.web.externals.three.Vector3
 
-class SectionModel(
+class RoomModel(
     val id: Int,
     val position: Vector3,
     val rotation: Euler,

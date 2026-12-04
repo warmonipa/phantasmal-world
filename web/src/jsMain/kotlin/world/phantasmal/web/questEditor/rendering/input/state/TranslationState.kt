@@ -3,7 +3,7 @@ package world.phantasmal.web.questEditor.rendering.input.state
 import world.phantasmal.web.externals.three.Vector2
 import world.phantasmal.web.externals.three.Vector3
 import world.phantasmal.web.questEditor.models.QuestEntityModel
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.web.questEditor.rendering.input.Evt
 import world.phantasmal.web.questEditor.rendering.input.PointerMoveEvt
 import world.phantasmal.web.questEditor.rendering.input.PointerUpEvt
@@ -14,12 +14,12 @@ class TranslationState(
     private val dragAdjust: Vector3,
     private val grabOffset: Vector3,
 ) : State() {
-    private val initialSection: SectionModel? = entity.section.value
+    private val initialRoom: RoomModel? = entity.room.value
     private val initialPosition: Vector3 = entity.position.value
     private val pointerDevicePosition = Vector2()
     private var shouldTranslate = false
     private var shouldTranslateVertically = false
-    private var shouldAdjustSection = false
+    private var shouldAdjustRoom = false
 
     init {
         ctx.cameraInputManager.enabled = false
@@ -32,7 +32,7 @@ class TranslationState(
                     pointerDevicePosition.copy(event.pointerDevicePosition)
                     shouldTranslate = true
                     shouldTranslateVertically = event.shiftKey
-                    shouldAdjustSection = !event.ctrlKey
+                    shouldAdjustRoom = !event.ctrlKey
                 }
 
                 this
@@ -44,8 +44,8 @@ class TranslationState(
                 if (event.movedSinceLastPointerDown) {
                     ctx.finalizeEntityTranslation(
                         entity,
-                        entity.section.value,
-                        initialSection,
+                        entity.room.value,
+                        initialRoom,
                         entity.position.value,
                         initialPosition,
                     )
@@ -72,7 +72,7 @@ class TranslationState(
                     dragAdjust,
                     grabOffset,
                     pointerDevicePosition,
-                    shouldAdjustSection,
+                    shouldAdjustRoom,
                 )
             }
 
@@ -83,8 +83,8 @@ class TranslationState(
     override fun cancel() {
         ctx.cameraInputManager.enabled = true
 
-        initialSection?.let {
-            entity.setSection(initialSection)
+        initialRoom?.let {
+            entity.setRoom(initialRoom)
         }
 
         entity.setPosition(initialPosition)

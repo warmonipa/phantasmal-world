@@ -23,7 +23,7 @@ class CreationState(
     private val pointerDevicePosition = Vector2()
     private var shouldTranslate = false
     private var shouldTranslateVertically = false
-    private var shouldAdjustSection = false
+    private var shouldAdjustRoom = false
 
     init {
         event.allowDrop()
@@ -34,7 +34,7 @@ class CreationState(
             ZERO_VECTOR,
             ZERO_VECTOR,
             event.pointerDevicePosition,
-            adjustSection = true,
+            adjustRoom = true,
         )
 
         ctx.setSelectedEntity(entity)
@@ -47,7 +47,7 @@ class CreationState(
                 pointerDevicePosition.copy(event.pointerDevicePosition)
                 shouldTranslate = true
                 shouldTranslateVertically = event.shiftKey
-                shouldAdjustSection = !event.ctrlKey
+                shouldAdjustRoom = !event.ctrlKey
                 this
             }
 
@@ -80,7 +80,7 @@ class CreationState(
                     dragAdjust,
                     ZERO_VECTOR,
                     pointerDevicePosition,
-                    shouldAdjustSection,
+                    shouldAdjustRoom,
                 )
             }
 
@@ -116,10 +116,10 @@ internal fun createQuestEntity(
                 waveId.toShort(),
             )
             wave?.let {
-                npc.sectionId = wave.sectionId.toShort()
+                npc.roomId = wave.roomId.toShort()
             }
             QuestNpcModel(npc, waveId, quest.npcPlacementPolicy).also {
-                it.setSectionInitialized()
+                it.setRoomInitialized()
                 quest.addNpc(it)
             }
         }
@@ -127,7 +127,7 @@ internal fun createQuestEntity(
             QuestObjectModel(
                 QuestObject(entityType, floorId)
             ).also {
-                it.setSectionInitialized()
+                it.setRoomInitialized()
                 quest.addObject(it)
             }
         }

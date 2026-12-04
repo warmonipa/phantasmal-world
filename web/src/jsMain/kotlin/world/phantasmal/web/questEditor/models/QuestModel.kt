@@ -24,6 +24,7 @@ import world.phantasmal.psolib.fileFormats.quest.getQuestScriptNpcSpawns
 import world.phantasmal.psolib.fileFormats.quest.getQuestScriptSpatialInteractions
 import world.phantasmal.psolib.fileFormats.quest.supportsScriptNpcPreview
 import world.phantasmal.psolib.fileFormats.quest.Version
+import world.phantasmal.psolib.fileFormats.quest.DatLayout
 
 class QuestModel(
     id: Int,
@@ -66,6 +67,8 @@ class QuestModel(
     val version: Version = Version.BB_V4,
     /** False when a loader's selected layout, rather than BIN instructions, owns the mapping. */
     val floorMappingsFromScript: Boolean = true,
+    /** Original DAT section order and trailing bytes, written back on save. */
+    val datLayout: DatLayout? = null,
 ) {
     private val _id = mutableCell(0)
     private val _language = mutableCell(0)
@@ -257,11 +260,11 @@ class QuestModel(
 
     private val walkthroughSpatialRevision: Cell<Unit> = map(
         _objects.dependingOnElements { obj ->
-            arrayOf(obj.sectionId, obj.worldPosition, obj.destinationPosition) +
+            arrayOf(obj.roomId, obj.worldPosition, obj.destinationPosition) +
                 obj.properties.value.map { it.value }
         },
         _npcs.dependingOnElements { npc ->
-            arrayOf(npc.sectionId, npc.wave, npc.worldPosition) +
+            arrayOf(npc.roomId, npc.wave, npc.worldPosition) +
                 npc.properties.value.map { it.value }
         },
     ) { _, _ -> }

@@ -44,10 +44,10 @@ class StateContextTests : WebTestSuite {
     fun viewport_enemy_activates_events_and_scrolls_to_its_matching_card() = testAsync {
         val store = components.questEditorStore
         val enemy = createQuestNpcModel(NpcType.Booma, Episode.I).apply {
-            setSectionId(7)
+            setRoomId(7)
             setWaveId(4)
         }
-        val event = event(sectionId = 7, waveId = 4)
+        val event = event(roomId = 7, waveId = 4)
         store.setCurrentQuest(createQuestModel(npcs = listOf(enemy), events = listOf(event)))
         val eventsController = disposer.add(
             EventsController(store, components.playbackVisualizationStore),
@@ -69,10 +69,10 @@ class StateContextTests : WebTestSuite {
     fun viewport_enemy_activates_events_before_selecting_its_matching_event() = testAsync {
         val store = components.questEditorStore
         val enemy = createQuestNpcModel(NpcType.Booma, Episode.I).apply {
-            setSectionId(7)
+            setRoomId(7)
             setWaveId(4)
         }
-        val event = event(sectionId = 7, waveId = 4)
+        val event = event(roomId = 7, waveId = 4)
         store.setCurrentQuest(createQuestModel(npcs = listOf(enemy), events = listOf(event)))
         var activationCount = 0
         val context = createStateContext(onActivateEventsWidget = {
@@ -90,14 +90,14 @@ class StateContextTests : WebTestSuite {
     fun viewport_entities_without_a_matching_event_do_not_activate_events() = testAsync {
         val store = components.questEditorStore
         val enemy = createQuestNpcModel(NpcType.Booma, Episode.I).apply {
-            setSectionId(8)
+            setRoomId(8)
             setWaveId(4)
         }
         val objectModel = createQuestObjectModel(ObjectType.PlayerSet)
         store.setCurrentQuest(createQuestModel(
             npcs = listOf(enemy),
             objects = listOf(objectModel),
-            events = listOf(event(sectionId = 7, waveId = 4)),
+            events = listOf(event(roomId = 7, waveId = 4)),
         ))
         var activationCount = 0
         val context = createStateContext(onActivateEventsWidget = { activationCount++ })
@@ -214,10 +214,10 @@ class StateContextTests : WebTestSuite {
         )
     }
 
-    private fun event(sectionId: Int, waveId: Int): QuestEventModel = QuestEventModel(
+    private fun event(roomId: Int, waveId: Int): QuestEventModel = QuestEventModel(
         id = 100,
         floorId = 0,
-        sectionId = sectionId,
+        roomId = roomId,
         waveId = waveId,
         delay = 0,
         unknown = 0,

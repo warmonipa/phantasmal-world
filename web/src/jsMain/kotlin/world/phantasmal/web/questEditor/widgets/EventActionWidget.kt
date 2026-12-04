@@ -25,14 +25,14 @@ class EventActionWidget(
             th { textContent = "${action.shortName}:" }
 
             when (action) {
-                is QuestEventActionModel.SpawnNpcs -> {
+                is QuestEventActionModel.ConstructObjects -> {
                     td {
                         addChild(
                             IntInput(
                                 enabled = ctrl.enabled,
-                                tooltip = cell("Section"),
-                                value = action.sectionId,
-                                onChange = { ctrl.setActionSectionId(event, action, it) },
+                                tooltip = cell("Room"),
+                                value = action.room,
+                                onChange = { ctrl.setActionRoom(event, action, it) },
                                 min = 0,
                                 step = 1,
                             )
@@ -40,28 +40,31 @@ class EventActionWidget(
                         addChild(
                             IntInput(
                                 enabled = ctrl.enabled,
-                                tooltip = cell("Appear flag"),
-                                value = action.appearFlag,
-                                onChange = { ctrl.setActionAppearFlag(event, action, it) },
+                                tooltip = cell("Group"),
+                                value = action.group,
+                                onChange = { ctrl.setActionGroup(event, action, it) },
                                 min = 0,
                                 step = 1,
                             )
                         )
                     }
                 }
-                is QuestEventActionModel.Door -> {
+                is QuestEventActionModel.SwitchFlagAction -> {
                     td {
                         addChild(
                             IntInput(
                                 enabled = ctrl.enabled,
-                                tooltip = cell("Door"),
-                                value = action.doorId,
-                                onChange = { ctrl.setActionDoorId(event, action, it) },
+                                tooltip = cell("Switch flag"),
+                                value = action.switchFlag,
+                                onChange = { ctrl.setActionSwitchFlag(event, action, it) },
                                 min = 0,
                                 step = 1,
                             )
                         )
                     }
+                }
+                is QuestEventActionModel.Preserved -> {
+                    td { textContent = action.description }
                 }
                 is QuestEventActionModel.TriggerEvent -> {
                     td {

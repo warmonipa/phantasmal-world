@@ -30,7 +30,7 @@ import world.phantasmal.web.questEditor.models.QuestEntityModel
 import world.phantasmal.web.questEditor.models.QuestEventModel
 import world.phantasmal.web.questEditor.models.QuestModel
 import world.phantasmal.web.questEditor.models.QuestObjectModel
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.web.questEditor.stores.QuestEditorRenderState
 import world.phantasmal.web.test.WebTestSuite
 import world.phantasmal.web.test.createQuestModel
@@ -237,7 +237,7 @@ class ChallengeSpawnRenderingTests : WebTestSuite {
         )
         val area = AreaModel(floorId, "Test Area", bossArea = false, order = 0, emptyList(), Episode.I)
         val variant = AreaVariantModel(0, area, Episode.I).apply {
-            setSections(listOf(SectionModel(roomId, Vector3(), euler(0.0, 0.0, 0.0), this)))
+            setRooms(listOf(RoomModel(roomId, Vector3(), euler(0.0, 0.0, 0.0), this)))
         }
         val state = challengeRenderState(quest, area, variant, simulation)
         val context = disposer.add(
@@ -283,9 +283,9 @@ class ChallengeSpawnRenderingTests : WebTestSuite {
         override val currentAreaVariant: Cell<AreaVariantModel?> = cell(variant)
         override val currentFloorIds: Cell<Set<Int>?> = cell(setOf(area.id))
         override val currentAreaObjects: ListCell<QuestObjectModel> = emptyListCell()
-        override val selectedSection: Cell<SectionModel?> = cell(null)
+        override val selectedRoom: Cell<RoomModel?> = cell(null)
         override val selectedEvents: Cell<Set<QuestEventModel>> = cell(emptySet())
-        override val selectedEventsSectionWaves: Cell<Set<Pair<Int, Int>>> = cell(emptySet())
+        override val selectedEventsRoomWaves: Cell<Set<Pair<Int, Int>>> = cell(emptySet())
         override val highlightedEntity: Cell<QuestEntityModel<*, *>?> = cell(null)
         override val selectedEntity: Cell<QuestEntityModel<*, *>?> = cell(null)
         override val challengeSeedSimulation: Cell<ChallengeModeSeedSimulation?> = cell(simulation)

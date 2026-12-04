@@ -420,11 +420,11 @@ class WalkthroughRoutePlannerTests : WebTestSuite {
         val unlock = QuestEventModel(
             id = 1,
             floorId = 1,
-            sectionId = 1,
+            roomId = 1,
             waveId = 1,
             delay = 0,
             unknown = 0,
-            actions = mutableListOf(QuestEventActionModel.Door.Unlock(7)),
+            actions = mutableListOf(QuestEventActionModel.SetSwitchFlag(7)),
         )
         val quest = createQuestModel(
             objects = listOf(
@@ -502,11 +502,11 @@ class WalkthroughRoutePlannerTests : WebTestSuite {
         val unlock = QuestEventModel(
             id = 1,
             floorId = 1,
-            sectionId = 1,
+            roomId = 1,
             waveId = 1,
             delay = 0,
             unknown = 0,
-            actions = mutableListOf(QuestEventActionModel.Door.Unlock(7)),
+            actions = mutableListOf(QuestEventActionModel.SetSwitchFlag(7)),
         )
         val quest = createQuestModel(
             objects = listOf(playerSet(1, 0, 0.0), door, trigger(1, 30.0, 1), exit),
@@ -759,8 +759,8 @@ class WalkthroughRoutePlannerTests : WebTestSuite {
     fun one_of_several_event_collisions_for_the_same_event_is_enough() = testAsync {
         // Ember in the Dust - Echoes, Spaceship Alpha: seven Event Collisions trigger one event.
         val unlock = QuestEventModel(
-            id = 402, floorId = 1, sectionId = 1, waveId = 1, delay = 0, unknown = 0,
-            actions = mutableListOf(QuestEventActionModel.Door.Unlock(10)),
+            id = 402, floorId = 1, roomId = 1, waveId = 1, delay = 0, unknown = 0,
+            actions = mutableListOf(QuestEventActionModel.SetSwitchFlag(10)),
         )
         val quest = createQuestModel(
             objects = listOf(
@@ -787,8 +787,8 @@ class WalkthroughRoutePlannerTests : WebTestSuite {
         // Ember in the Dust - Echoes, Seaside: the Event Collision's radius reaches through the
         // door it unlocks, so players trigger it from the near side.
         val unlock = QuestEventModel(
-            id = 7, floorId = 1, sectionId = 1, waveId = 1, delay = 0, unknown = 0,
-            actions = mutableListOf(QuestEventActionModel.Door.Unlock(7)),
+            id = 7, floorId = 1, roomId = 1, waveId = 1, delay = 0, unknown = 0,
+            actions = mutableListOf(QuestEventActionModel.SetSwitchFlag(7)),
         )
         val trigger = eventCollision(1, x = 65.0, eventId = 7).apply {
             entity.data.setFloat(40, 30f)
@@ -1067,11 +1067,11 @@ class WalkthroughRoutePlannerTests : WebTestSuite {
 
     @Test
     fun tower_progression_is_one_path_without_door_or_side_branch_fan_out() = testAsync {
-        val sectionOrder = listOf(7, 1, 2, 3, 4, 5, 6, 8)
-        val corridor = sectionOrder.mapIndexed { index, sectionId ->
-            eventCollision(7, (index + 1) * 10.0).apply { setSectionId(sectionId) }
+        val roomOrder = listOf(7, 1, 2, 3, 4, 5, 6, 8)
+        val corridor = roomOrder.mapIndexed { index, roomId ->
+            eventCollision(7, (index + 1) * 10.0).apply { setRoomId(roomId) }
         }
-        val sideTrigger = eventCollision(7, 25.0).apply { setSectionId(20) }
+        val sideTrigger = eventCollision(7, 25.0).apply { setRoomId(20) }
         val doors = listOf(500.0, 600.0, 700.0).map { x ->
             createQuestObjectModel(ObjectType.CcaDoor, 7).apply {
                 entity.data.setInt(52, 73)

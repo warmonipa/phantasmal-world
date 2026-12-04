@@ -95,10 +95,11 @@ class ChallengeWaveSettingsTests : LibTestSuite {
         events.forEach { event ->
             event.actions.forEach { action ->
                 when (action) {
-                    is DatEventAction.Unlock -> unlockCount++
-                    is DatEventAction.Lock -> lockCount++
-                    is DatEventAction.SpawnNpcs -> spawnCount++
+                    is DatEventAction.SetSwitchFlag -> unlockCount++
+                    is DatEventAction.ClearSwitchFlag -> lockCount++
+                    is DatEventAction.ConstructObjects -> spawnCount++
                     is DatEventAction.TriggerEvent -> triggerCount++
+                    else -> {}
                 }
             }
         }

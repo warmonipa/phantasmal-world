@@ -7,6 +7,7 @@ import world.phantasmal.psolib.fileFormats.quest.NpcType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.fileFormats.quest.QuestNpc
 import world.phantasmal.psolib.fileFormats.quest.QuestObject
+import world.phantasmal.psolib.fileFormats.quest.DatLayout
 import world.phantasmal.psolib.fileFormats.quest.Version
 import world.phantasmal.web.questEditor.models.QuestEventModel
 import world.phantasmal.web.questEditor.models.QuestModel
@@ -29,6 +30,7 @@ fun WebTestContext.createQuestModel(
     npcPlacementPolicy: NpcPlacementPolicy = components.npcPlacementPolicy,
     // Hand-written mappings need false, or analysing the empty script replaces them.
     floorMappingsFromScript: Boolean = true,
+    datLayout: DatLayout? = null,
 ): QuestModel =
     QuestModel(
         id,
@@ -51,6 +53,7 @@ fun WebTestContext.createQuestModel(
         components.areaStore::getVariant,
         version = version,
         floorMappingsFromScript = floorMappingsFromScript,
+        datLayout = datLayout,
     )
 
 fun WebTestContext.createQuestNpcModel(

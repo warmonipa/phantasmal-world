@@ -15,7 +15,7 @@ import world.phantasmal.web.externals.three.Group
 import world.phantasmal.web.externals.three.Object3D
 import world.phantasmal.web.questEditor.models.AreaVariantModel
 import world.phantasmal.web.questEditor.models.QuestObjectModel
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.web.questEditor.stores.AreaStore
 import world.phantasmal.web.questEditor.stores.PlaybackVisualizationStore
 import world.phantasmal.web.questEditor.stores.QuestEditorRenderState
@@ -25,7 +25,7 @@ import world.phantasmal.webui.DisposableContainer
 private val logger = KotlinLogging.logger {}
 
 /**
- * Manages section ID labels, door ID labels, and playback spawn labels.
+ * Manages room ID labels, door ID labels, and playback spawn labels.
  */
 class LabelManager(
     private val questEditorStore: QuestEditorRenderState,
@@ -35,56 +35,56 @@ class LabelManager(
     private val areaStore: AreaStore,
 ) : DisposableContainer() {
     private val scope = addDisposable(DisposableSupervisedScope(this::class, Dispatchers.Main))
-    val sectionIdRenderer = SectionIdRenderer()
+    val roomIdRenderer = RoomIdRenderer()
 
-    private val sectionIdLabels = mutableMapOf<Int, Group>()
-    private var sectionIdObserverDisposer = addDisposable(Disposer())
+    private val roomIdLabels = mutableMapOf<Int, Group>()
+    private var roomIdObserverDisposer = addDisposable(Disposer())
     private val doorIdLabels = mutableListOf<Group>()
     private val doorFlashTimers = mutableListOf<Int>()
     private val playbackLabels = mutableListOf<Group>()
-    private var sectionsDisposer: Disposable? = null
+    private var roomsDisposer: Disposable? = null
 
     init {
         observeNow(questEditorStore.currentAreaVariant) { areaVariant ->
-            sectionsDisposer?.dispose()
-            sectionsDisposer = null
+            roomsDisposer?.dispose()
+            roomsDisposer = null
 
-            updateSectionIdLabels()
+            updateRoomIdLabels()
             updateDoorIdLabels()
 
             if (areaVariant != null) {
-                sectionsDisposer = areaVariant.sections.observeNow { _ ->
-                    updateSectionIdLabels()
+                roomsDisposer = areaVariant.rooms.observeNow { _ ->
+                    updateRoomIdLabels()
                     updateDoorIdLabels()
                 }
             }
         }
-        observeNow(questEditorUiStore.showSectionIds) { _ ->
-            updateSectionIdLabels()
+        observeNow(questEditorUiStore.showRoomIds) { _ ->
+            updateRoomIdLabels()
         }
         observeNow(questEditorUiStore.showDoorIds) { _ ->
             updateDoorIdLabels()
         }
-        observeNow(questEditorStore.selectedSection) { _ ->
-            updateSectionIdLabels()
+        observeNow(questEditorStore.selectedRoom) { _ ->
+            updateRoomIdLabels()
         }
 
         observeNow(
             map(
                 playbackVisualizationStore.playbackDoorIds,
                 playbackVisualizationStore.playbackLockDoorIds,
-                playbackVisualizationStore.playbackSpawnSectionIds,
+                playbackVisualizationStore.playbackSpawnRoomIds,
             ) { unlock, lock, spawn -> Triple(unlock, lock, spawn) }
-        ) { (_, _, spawnSectionIds) ->
+        ) { (_, _, spawnRoomIds) ->
             updateDoorIdLabels()
-            updateSpawnLabels(spawnSectionIds)
+            updateSpawnLabels(spawnRoomIds)
         }
     }
 
     override fun dispose() {
-        sectionsDisposer?.dispose()
-        sectionsDisposer = null
-        clearSectionIdLabels()
+        roomsDisposer?.dispose()
+        roomsDisposer = null
+        clearRoomIdLabels()
         clearDoorIdLabels()
         clearPlaybackLabels()
         super.dispose()
@@ -94,32 +94,32 @@ class LabelManager(
      * Called before each render to update text scales for constant screen size.
      */
     fun beforeRender() {
-        if (sectionIdLabels.isNotEmpty()) {
-            sectionIdRenderer.updateTextScales(renderContext.camera, sectionIdLabels.values)
+        if (roomIdLabels.isNotEmpty()) {
+            roomIdRenderer.updateTextScales(renderContext.camera, roomIdLabels.values)
         }
         if (doorIdLabels.isNotEmpty()) {
-            sectionIdRenderer.updateTextScales(renderContext.camera, doorIdLabels)
+            roomIdRenderer.updateTextScales(renderContext.camera, doorIdLabels)
         }
         if (playbackLabels.isNotEmpty()) {
-            sectionIdRenderer.updateTextScales(renderContext.camera, playbackLabels)
+            roomIdRenderer.updateTextScales(renderContext.camera, playbackLabels)
         }
     }
 
-    // ---- Section ID labels ----
+    // ---- Room ID labels ----
 
-    private fun updateSectionIdLabels() {
-        clearSectionIdLabels()
+    private fun updateRoomIdLabels() {
+        clearRoomIdLabels()
 
-        if (!questEditorUiStore.showSectionIds.value) {
+        if (!questEditorUiStore.showRoomIds.value) {
             return
         }
 
         val currentAreaVariant = questEditorStore.currentAreaVariant.value ?: return
         val episode = currentAreaVariant.episode
 
-        val sections = currentAreaVariant.sections.value
-        if (sections.isNotEmpty()) {
-            createSectionLabelsForSections(sections, currentAreaVariant)
+        val rooms = currentAreaVariant.rooms.value
+        if (rooms.isNotEmpty()) {
+            createRoomLabelsForRooms(rooms, currentAreaVariant)
         } else {
             scope.launch {
                 try {
@@ -127,72 +127,72 @@ class LabelManager(
                         return@launch
                     }
 
-                    val loadedSections = areaStore.getSections(episode, currentAreaVariant)
+                    val loadedRooms = areaStore.getRooms(episode, currentAreaVariant)
 
                     if (questEditorStore.currentAreaVariant.value != currentAreaVariant) {
                         return@launch
                     }
 
-                    currentAreaVariant.setSections(loadedSections)
+                    currentAreaVariant.setRooms(loadedRooms)
 
-                    if (loadedSections.isNotEmpty()) {
-                        createSectionLabelsForSections(loadedSections, currentAreaVariant)
+                    if (loadedRooms.isNotEmpty()) {
+                        createRoomLabelsForRooms(loadedRooms, currentAreaVariant)
                     }
                 } catch (e: Exception) {
-                    logger.error(e) { "Failed to load sections for area variant ${currentAreaVariant.area.name}" }
+                    logger.error(e) { "Failed to load rooms for area variant ${currentAreaVariant.area.name}" }
                 }
             }
         }
     }
 
-    private fun createSectionLabelsForSections(
-        sections: List<SectionModel>,
+    private fun createRoomLabelsForRooms(
+        rooms: List<RoomModel>,
         areaVariant: AreaVariantModel,
     ) {
-        for (section in sections) {
-            val sectionCenter = section.position
-            val uniqueKey = "${areaVariant.area.id}_${areaVariant.id}_${section.id}".hashCode()
+        for (room in rooms) {
+            val roomCenter = room.position
+            val uniqueKey = "${areaVariant.area.id}_${areaVariant.id}_${room.id}".hashCode()
 
-            createSectionIdLabelForSection(
+            createRoomIdLabelForRoom(
                 uniqueKey,
-                section.id,
-                sectionCenter.x.toFloat(),
-                sectionCenter.y.toFloat(),
-                sectionCenter.z.toFloat()
+                room.id,
+                roomCenter.x.toFloat(),
+                roomCenter.y.toFloat(),
+                roomCenter.z.toFloat()
             )
         }
     }
 
-    private fun createSectionIdLabelForSection(
+    private fun createRoomIdLabelForRoom(
         uniqueKey: Int,
-        sectionId: Int,
+        roomId: Int,
         centerX: Float,
         centerY: Float,
         centerZ: Float,
     ) {
-        val selectedSection = questEditorStore.selectedSection.value
-        val isSelected = selectedSection?.id == sectionId
+        val selectedRoom = questEditorStore.selectedRoom.value
+        val isSelected = selectedRoom?.id == roomId
 
         val label = if (isSelected) {
-            sectionIdRenderer.createSelectedSectionIdLabel(centerX, centerY, centerZ, sectionId)
+            roomIdRenderer.createSelectedRoomIdLabel(centerX, centerY, centerZ, roomId)
         } else {
-            sectionIdRenderer.createSectionIdLabel(centerX, centerY, centerZ, sectionId)
+            roomIdRenderer.createRoomIdLabel(centerX, centerY, centerZ, roomId)
         }
         renderContext.helpers.add(label)
-        sectionIdLabels[uniqueKey] = label
+        roomIdLabels[uniqueKey] = label
     }
 
-    private fun clearSectionIdLabels() {
-        for (label in sectionIdLabels.values) {
+    private fun clearRoomIdLabels() {
+        for (label in roomIdLabels.values) {
             renderContext.helpers.remove(label)
             renderContext.scene.remove(label)
             disposeObject3DResources(label)
         }
-        sectionIdLabels.clear()
+        roomIdLabels.clear()
 
         val toRemove = mutableListOf<Object3D>()
         renderContext.helpers.children.forEach { child ->
-            if (child.name.startsWith("SectionIdLabel_") || child.name.startsWith("SelectedSectionIdLabel_")) {
+            if (child.name.startsWith("RoomIdLabel_") || child.name.startsWith("SelectedRoomIdLabel_")) {
                 toRemove.add(child)
             }
         }
@@ -201,7 +201,7 @@ class LabelManager(
             disposeObject3DResources(obj)
         }
 
-        sectionIdObserverDisposer.disposeAll()
+        roomIdObserverDisposer.disposeAll()
     }
 
     // ---- Door ID labels ----
@@ -250,17 +250,17 @@ class LabelManager(
             val (text, color) = when {
                 matchedUnlockIds.isNotEmpty() -> {
                     val ids = matchedUnlockIds.sorted().joinToString(",")
-                    "Unlock $ids" to SectionIdRenderer.UNLOCK_COLOR
+                    "Unlock $ids" to RoomIdRenderer.UNLOCK_COLOR
                 }
                 matchedLockIds.isNotEmpty() -> {
                     val ids = matchedLockIds.sorted().joinToString(",")
-                    "Lock $ids" to SectionIdRenderer.LOCK_COLOR
+                    "Lock $ids" to RoomIdRenderer.LOCK_COLOR
                 }
-                else -> defaultLabel to SectionIdRenderer.DOOR_ID_COLOR
+                else -> defaultLabel to RoomIdRenderer.DOOR_ID_COLOR
             }
 
             val pos = obj.worldPosition.value
-            val label = sectionIdRenderer.createDoorLabel(
+            val label = roomIdRenderer.createDoorLabel(
                 pos.x.toFloat(), pos.y.toFloat(), pos.z.toFloat(),
                 text, color,
             )
@@ -295,22 +295,22 @@ class LabelManager(
 
     // ---- Spawn labels ----
 
-    private fun updateSpawnLabels(spawnSectionIds: Set<Int>) {
+    private fun updateSpawnLabels(spawnRoomIds: Set<Int>) {
         clearPlaybackLabels()
 
-        if (spawnSectionIds.isEmpty()) return
+        if (spawnRoomIds.isEmpty()) return
 
         val areaVariant = questEditorStore.currentAreaVariant.value
-        val sections = areaVariant
-            ?.let { areaStore.getLoadedSections(it.episode, it) }
+        val rooms = areaVariant
+            ?.let { areaStore.getLoadedRooms(it.episode, it) }
             ?: emptyList()
 
-        for (section in sections) {
-            if (section.id in spawnSectionIds) {
-                val pos = section.position
-                val label = sectionIdRenderer.createPlaybackActionLabel(
+        for (room in rooms) {
+            if (room.id in spawnRoomIds) {
+                val pos = room.position
+                val label = roomIdRenderer.createPlaybackActionLabel(
                     pos.x.toFloat(), pos.y.toFloat(), pos.z.toFloat(),
-                    "Spawn", SectionIdRenderer.SPAWN_COLOR,
+                    "Spawn", RoomIdRenderer.SPAWN_COLOR,
                 )
                 renderContext.helpers.add(label)
                 playbackLabels.add(label)

@@ -6,31 +6,41 @@ import world.phantasmal.cell.list.mutableListCell
 import world.phantasmal.cell.list.dependingOnElements
 import world.phantasmal.cell.map
 import world.phantasmal.cell.mutableCell
+import world.phantasmal.psolib.fileFormats.quest.DatEventStreamLayout
 
 class QuestEventModel(
     id: Int,
     /** Logical quest floor containing the event. */
     val floorId: Int,
-    sectionId: Int,
+    /** The DAT event room (+0x08; qedit calls it "section"), not the player's Section ID colour. */
+    roomId: Int,
     waveId: Int,
     delay: Int,
+    /** DAT event +0x0E: high 16 bits of the evt1 delay, or the evt2 `max_delay`. */
     val unknown: Int,
     actions: MutableList<QuestEventActionModel>,
     cmWaveSettings: Int? = null,
     /** Source Event2 ID when this model is a seed-materialized, read-only Event1 preview. */
     val challengeSourceEventId: Int? = null,
+    /** DAT event +0x04 (newserv `flags`), kept so saving writes the original value back. */
+    val flags: Int = 0,
+    /** DAT event +0x06 (newserv `event_type`). */
+    val eventType: Int = 1,
+    /** Original action stream position and area, see [DatEventStreamLayout]. */
+    val streamOffset: Int = 0,
+    val streamLayout: DatEventStreamLayout? = null,
 ) {
     private val _id = mutableCell(id)
-    private val _sectionId = mutableCell(sectionId)
+    private val _roomId = mutableCell(roomId)
     private val _waveId = mutableCell(waveId)
     private val _delay = mutableCell(delay)
     private val _actions = mutableListCell(actions)
     private val _cmWaveSettings = mutableCell(cmWaveSettings)
 
     val id: Cell<Int> = _id
-    val sectionId: Cell<Int> = _sectionId
-    val wave: Cell<WaveModel> = map(_waveId, _sectionId) { id, sectionId ->
-        WaveModel(id, floorId, sectionId)
+    val roomId: Cell<Int> = _roomId
+    val wave: Cell<WaveModel> = map(_waveId, _roomId) { id, roomId ->
+        WaveModel(id, floorId, roomId)
     }
     val delay: Cell<Int> = _delay
     val actions: ListCell<QuestEventActionModel> = _actions
@@ -39,13 +49,14 @@ class QuestEventModel(
     /** Invalidates derived walkthroughs after any nested event/action edit. */
     val walkthroughRevision: Cell<Unit> = map(
         _id,
-        _sectionId,
+        _roomId,
         _waveId,
         _actions.dependingOnElements { action ->
             when (action) {
-                is QuestEventActionModel.SpawnNpcs ->
-                    arrayOf(action.sectionId, action.appearFlag)
-                is QuestEventActionModel.Door -> arrayOf(action.doorId)
+                is QuestEventActionModel.ConstructObjects ->
+                    arrayOf(action.room, action.group)
+                is QuestEventActionModel.SwitchFlagAction -> arrayOf(action.switchFlag)
+                is QuestEventActionModel.Preserved -> emptyArray()
                 is QuestEventActionModel.TriggerEvent -> arrayOf(action.eventId)
             }
         },
@@ -61,8 +72,8 @@ class QuestEventModel(
         _id.value = id
     }
 
-    fun setSectionId(sectionId: Int) {
-        _sectionId.value = sectionId
+    fun setRoomId(roomId: Int) {
+        _roomId.value = roomId
     }
 
     fun setWaveId(waveId: Int) {
@@ -93,8 +104,18 @@ class QuestEventModel(
         _cmWaveSettings.value = (current and 0x00FFFFFF) or ((value and 0xFF) shl 24)
     }
 
+    /**
+     * Appends [action], but in front of a trailing terminal action (see
+     * [QuestEventActionModel.Preserved.isTerminal]): the client stops at that action, so anything
+     * after it would never run.
+     */
     fun addAction(action: QuestEventActionModel) {
-        _actions.add(action)
+        val last = _actions.value.lastOrNull()
+        if (last is QuestEventActionModel.Preserved && last.isTerminal) {
+            _actions.add(_actions.value.size - 1, action)
+        } else {
+            _actions.add(action)
+        }
     }
 
     fun addAction(index: Int, action: QuestEventActionModel) {

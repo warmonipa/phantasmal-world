@@ -161,11 +161,11 @@ class QuestEditorMeshManager(
             questEditorStore.currentQuest,
             questEditorStore.currentArea,
             questEditorStore.currentFloorIds,
-            questEditorStore.selectedEventsSectionWaves,
+            questEditorStore.selectedEventsRoomWaves,
             // Re-add NPC meshes when the Ultimate skin toggles; EntityMeshManager reads the
             // current ultimate value when it (re)loads each mesh.
             questEditorUiStore.ultimate,
-        ) { quest, area, floorIds, selectedSectionWaves, _ ->
+        ) { quest, area, floorIds, selectedRoomWaves, _ ->
             loadNpcMeshes(
                 if (quest != null && area != null) {
                     val datNpcs = quest.npcs.filteredCell {
@@ -175,13 +175,13 @@ class QuestEditorMeshManager(
                             it.floorId == area.id
                         }
 
-                        val matchesSelectedEvent = if (selectedSectionWaves.isEmpty()) {
+                        val matchesSelectedEvent = if (selectedRoomWaves.isEmpty()) {
                             true
                         } else {
-                            selectedSectionWaves.contains(Pair(it.sectionId.value, it.wave.value.id))
+                            selectedRoomWaves.contains(Pair(it.roomId.value, it.wave.value.id))
                         }
 
-                        it.sectionInitialized and areaMatch and matchesSelectedEvent
+                        it.roomInitialized and areaMatch and matchesSelectedEvent
                     }
                     val visibleFloorIds = floorIds ?: setOf(area.id)
                     mapToList(datNpcs, quest.scriptNpcSpawns) { editableNpcs, scriptSpawns ->
@@ -214,7 +214,7 @@ class QuestEditorMeshManager(
                             it.floorId == area.id
                         }
                         val seasonOk = lobbyObjectSeasonCell(it, selectedLobbyEvent)
-                        it.sectionInitialized and seasonOk and areaMatch
+                        it.roomInitialized and seasonOk and areaMatch
                     }
                 } else {
                     emptyListCell()
@@ -371,8 +371,8 @@ internal fun scriptNpcPreviewModels(
                 quest.npcPlacementPolicy,
                 scriptSpawn = spawn,
             ).apply {
-                // Script coordinates are already map/world coordinates rather than section-local.
-                setSectionInitialized()
+                // Script coordinates are already map/world coordinates rather than room-local.
+                setRoomInitialized()
             }
         }
         .toList()

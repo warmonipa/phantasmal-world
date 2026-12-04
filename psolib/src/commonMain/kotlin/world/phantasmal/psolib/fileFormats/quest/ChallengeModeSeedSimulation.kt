@@ -2,7 +2,7 @@ package world.phantasmal.psolib.fileFormats.quest
 
 import kotlin.math.floor
 
-/** The result of materializing EP1 Challenge Mode random sections with a JoinGame seed. */
+/** The result of materializing EP1 Challenge Mode random rooms with a JoinGame seed. */
 data class ChallengeModeSeedSimulation(
     val seed: UInt,
     val waves: List<ChallengeModeSimulatedWave>,
@@ -141,7 +141,7 @@ fun simulateChallengeModeSeed(quest: Quest, seed: UInt): ChallengeModeSeedSimula
 
         val missingRoomIds = events
             .filter { it.cmMaxEnemies > 0 }
-            .map { it.sectionId.toInt() and 0xFFFF }
+            .map { it.roomId.toInt() and 0xFFFF }
             .filter { locationsByRoom[it]?.entries.isNullOrEmpty() }
             .distinct()
         missingRoomIds.forEach {
@@ -169,7 +169,7 @@ fun simulateChallengeModeSeed(quest: Quest, seed: UInt): ChallengeModeSeedSimula
         for (event in events) {
             var remainingWaves = random.biasedInt(1, event.cmMaxWaves)
             var waveNumber = event.wave.toInt() and 0xFFFF
-            val roomId = event.sectionId.toInt() and 0xFFFF
+            val roomId = event.roomId.toInt() and 0xFFFF
             var materializedEventId = event.id
 
             while (remainingWaves > 0) {

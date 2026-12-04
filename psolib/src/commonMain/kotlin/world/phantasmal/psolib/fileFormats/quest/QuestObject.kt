@@ -32,7 +32,13 @@ class QuestObject(override var floorId: Int, override val data: Buffer) : QuestE
             data.setShort(8, value)
         }
 
-    var groupId: Short
+    /**
+     * newserv `group` (+0x0A). 0 = constructed when the floor loads. Non-zero = constructed by the
+     * event action construct_objects (or opcode unhide_obj) for this room + group.
+     *
+     * Offset 0x02 is newserv `set_flags`: runtime state, unused in DAT files and not exposed here.
+     */
+    var group: Short
         get() = data.getShort(10)
         set(value) {
             data.setShort(10, value)
@@ -62,7 +68,8 @@ class QuestObject(override var floorId: Int, override val data: Buffer) : QuestE
     val forestDoorDigit: Int
         get() = ((data.getInt(52) ushr 8) and 0xFF) % 10
 
-    override var sectionId: Short
+    /** DAT room (+0x0C; qedit calls it "section"). */
+    override var roomId: Short
         get() = data.getShort(12)
         set(value) {
             data.setShort(12, value)

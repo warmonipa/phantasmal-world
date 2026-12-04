@@ -69,7 +69,7 @@ normal/Ultimate cases share causes.
 
 | Priority | Entry / parameters | Requested file | Reproduction and classification |
 | --- | --- | --- | --- |
-| P1 | LittleCryotube / 547 / model 2 | `objects/547-2.xj` | 22 placements across `quest1321_e.qst` and `The Military Strikes Back.qst`; floor 17, including sections 10, 20 and 30. File absent; original variant-to-model mapping remains unverified. Do not substitute variant 0/1. |
+| P1 | LittleCryotube / 547 / model 2 | `objects/547-2.xj` | 22 placements across `quest1321_e.qst` and `The Military Strikes Back.qst`; floor 17, including rooms 10, 20 and 30. File absent; original variant-to-model mapping remains unverified. Do not substitute variant 0/1. |
 | P1 | LobbyPigeon / 387 | `objects/387.xvm` | 338 bundled placements; e.g. `map_cardlobby01o.dat`, object 46. Geometry references texture slots 20 and 21. |
 | P1 | ButterflyLobby / 388 | `objects/388.xvm` | 34 placements; e.g. `map_lobby_02o.dat`, object 5. Slots 1, 5, 9, 13, 14. |
 | P1 | LobbyEventObjectRedAndWhiteCurtain / 392 | `objects/392.xvm` | 44 placements; e.g. `map_cardlobby01o.dat`, object 35. Slots 1, 12. |

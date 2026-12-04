@@ -678,7 +678,7 @@ class CompatibilityCheckerTests : LibTestSuite {
         val teleporter = QuestObject(ObjectType.BossTeleporter, floorId = 5)
         val challengeEvent = DatEvent(
             id = 1,
-            sectionId = 0,
+            roomId = 0,
             wave = 0,
             delay = 0,
             actions = mutableListOf(),

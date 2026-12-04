@@ -98,26 +98,26 @@ class QuestEditorRendererWidget(
                 style.zIndex = "1001"
                 style.display = "none"
 
-                // Section IDs toggle
+                // Room IDs toggle
                 div {
                     className = "pw-toolbar-menu-item pw-toolbar-menu-item-check"
-                    title = "Whether to show section ID numbers in each section"
+                    title = "Whether to show room ID numbers in each room"
 
                     val checkIcon = span {
                         className = "pw-toolbar-menu-item-check-icon"
                     }
                     span {
                         className = "pw-toolbar-menu-item-label"
-                        textContent = "Section IDs"
+                        textContent = "Room IDs"
                     }
 
-                    observeNow(questEditorUiStore.showSectionIds) { checked ->
+                    observeNow(questEditorUiStore.showRoomIds) { checked ->
                         checkIcon.textContent = if (checked) "\u2713" else ""
                     }
 
                     onclick = { e ->
                         e.stopPropagation()
-                        questEditorUiStore.setShowSectionIds(!questEditorUiStore.showSectionIds.value)
+                        questEditorUiStore.setShowRoomIds(!questEditorUiStore.showRoomIds.value)
                     }
                 }
 
@@ -172,7 +172,7 @@ class QuestEditorRendererWidget(
                 // Spawn Ground toggle
                 div {
                     className = "pw-toolbar-menu-item pw-toolbar-menu-item-check"
-                    title = "Whether monsters should spawn directly at ground level (section height)"
+                    title = "Whether monsters should spawn directly at ground level (room height)"
 
                     val checkIcon = span {
                         className = "pw-toolbar-menu-item-check-icon"
@@ -395,11 +395,11 @@ class QuestEditorRendererWidget(
                             }
 
                             val secSpan = span {}
-                            disposer.add(npc.sectionId.observeNow { secSpan.textContent = "Sec $it" })
+                            disposer.add(npc.roomId.observeNow { secSpan.textContent = roomLabel(it) })
                             secSpan.className = "pw-quest-editor-overlay-entity-detail"
 
                             val waveSpan = span {}
-                            disposer.add(npc.wave.observeNow { waveSpan.textContent = "Wave ${it.id}" })
+                            disposer.add(npc.wave.observeNow { waveSpan.textContent = waveNumberLabel(it.id) })
                             waveSpan.className = "pw-quest-editor-overlay-entity-detail"
 
                             val row = div {
@@ -465,7 +465,7 @@ class QuestEditorRendererWidget(
                             }
 
                             val secSpan = span {}
-                            disposer.add(obj.sectionId.observeNow { secSpan.textContent = "Sec $it" })
+                            disposer.add(obj.roomId.observeNow { secSpan.textContent = roomLabel(it) })
                             secSpan.className = "pw-quest-editor-overlay-entity-detail"
 
                             val row = div {
@@ -554,7 +554,7 @@ class QuestEditorRendererWidget(
                     ) { waveId ->
                         if (waveId != null) {
                             style.display = ""
-                            textContent = "Wave $waveId"
+                            textContent = waveNumberLabel(waveId)
                             if (waveId == 0) {
                                 classList.add("pw-wave-default")
                             } else {

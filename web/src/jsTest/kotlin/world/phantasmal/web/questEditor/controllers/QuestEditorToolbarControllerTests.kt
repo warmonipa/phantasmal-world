@@ -751,7 +751,7 @@ class QuestEditorToolbarControllerTests : WebTestSuite {
         val floor16Event = QuestEventModel(
             id = 1,
             floorId = 16,
-            sectionId = 0,
+            roomId = 0,
             waveId = 0,
             delay = 0,
             unknown = 0,

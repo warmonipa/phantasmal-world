@@ -53,9 +53,9 @@ class QuestEditorStore(
     private val _highlightedEntity = mutableCell<QuestEntityModel<*, *>?>(null)
     private val _selectedEntity = mutableCell<QuestEntityModel<*, *>?>(null)
     private val mainUndo = UndoStack(undoManager)
-    private val _sectionsUpdated = mutableCell(0) // Trigger to update sections
-    private var sectionLoadToken = 0
-    private val _selectedSection = mutableCell<SectionModel?>(null)
+    private val _roomsUpdated = mutableCell(0) // Trigger to update rooms
+    private var roomLoadToken = 0
+    private val _selectedRoom = mutableCell<RoomModel?>(null)
     private val _challengeSeedSimulationEnabled = mutableCell(false)
     private val _challengeSeed = mutableCell(0)
     private val _selectedChallengeLogicalFloor = mutableCell<Int?>(null)
@@ -128,20 +128,20 @@ class QuestEditorStore(
     }
 
     /**
-     * Get section and wave info from selected events for NPC filtering.
-     * Only NPCs that match both the section and wave of selected events will be shown.
+     * Get room and wave info from selected events for NPC filtering.
+     * Only NPCs that match both the room and wave of selected events will be shown.
      */
-    override val selectedEventsSectionWaves: Cell<Set<Pair<Int, Int>>> = selectedEvents.map { events ->
-        events.map { event -> Pair(event.sectionId.value, event.wave.value.id) }.toSet()
+    override val selectedEventsRoomWaves: Cell<Set<Pair<Int, Int>>> = selectedEvents.map { events ->
+        events.map { event -> Pair(event.roomId.value, event.wave.value.id) }.toSet()
     }
 
     /**
-     * Get all sections for the current area variant for goto section functionality
+     * Get all rooms for the current area variant for goto room functionality
      */
-    val currentAreaSections: Cell<List<SectionModel>> =
-        map(currentQuest, currentAreaVariant, _sectionsUpdated) { quest, areaVariant, _ ->
+    val currentAreaRooms: Cell<List<RoomModel>> =
+        map(currentQuest, currentAreaVariant, _roomsUpdated) { quest, areaVariant, _ ->
             if (quest != null && areaVariant != null) {
-                (areaStore.getLoadedSections(areaVariant.episode, areaVariant) ?: emptyList())
+                (areaStore.getLoadedRooms(areaVariant.episode, areaVariant) ?: emptyList())
                     .sortedBy { it.id }
             } else {
                 emptyList()
@@ -170,7 +170,7 @@ class QuestEditorStore(
      */
     val canSaveChanges: Cell<Boolean> = !undoManager.allAtSavePoint
 
-    override val selectedSection: Cell<SectionModel?> = _selectedSection
+    override val selectedRoom: Cell<RoomModel?> = _selectedRoom
     val challengeSeedSimulationEnabled: Cell<Boolean> = _challengeSeedSimulationEnabled
     val challengeSeed: Cell<Int> = _challengeSeed
     val challengeLogicalFloors: Cell<List<Int>> =
@@ -217,9 +217,9 @@ class QuestEditorStore(
         }
 
         // Clear entity selection when wave filters change and selected entities are no longer visible.
-        observeNow(selectedEventsSectionWaves) { sectionWaves ->
+        observeNow(selectedEventsRoomWaves) { roomWaves ->
             mutateDeferred {
-                clearIncompatibleEntitySelections(sectionWaves)
+                clearIncompatibleEntitySelections(roomWaves)
             }
         }
     }
@@ -314,7 +314,7 @@ class QuestEditorStore(
                 _highlightedEntity.value = null
                 _selectedEntity.value = null
                 updateEventSelection(emptySet(), null)
-                _selectedSection.value = null
+                _selectedRoom.value = null
                 _currentArea.value = null
                 _currentAreaVariant.value = null
                 _currentFloorIds.value = null
@@ -331,7 +331,7 @@ class QuestEditorStore(
                 _highlightedEntity.value = null
                 _selectedEntity.value = null
                 updateEventSelection(emptySet(), null)
-                _selectedSection.value = null
+                _selectedRoom.value = null
                 _effectiveScriptEpisode.value = quest.effectiveEpisode
                 _currentQuest.value = quest
                 _currentArea.value = initialArea
@@ -339,22 +339,22 @@ class QuestEditorStore(
                 _currentFloorIds.value = initialFloorIds
             }
 
-            // Load section data (suspend, must be outside mutate).
-            updateQuestEntitySections(quest, initialRevision)
+            // Load room data (suspend, must be outside mutate).
+            updateQuestEntityRooms(quest, initialRevision)
 
             if (disposed || currentQuest.value !== quest || quest.floorMappingRevision.value != initialRevision) {
                 return
             }
 
-            // Ensure all entities have their section initialized.
-            quest.npcs.value.forEach(QuestNpcModel::setSectionInitialized)
-            quest.objects.value.forEach(QuestObjectModel::setSectionInitialized)
+            // Ensure all entities have their room initialized.
+            quest.npcs.value.forEach(QuestNpcModel::setRoomInitialized)
+            quest.objects.value.forEach(QuestObjectModel::setRoomInitialized)
 
-            // Trigger section loading for dropdown immediately after quest is loaded
-            _sectionsUpdated.value += 1
+            // Trigger room loading for dropdown immediately after quest is loaded
+            _roomsUpdated.value += 1
 
-            // Auto-select the section closest to the origin only if user hasn't navigated away.
-            autoSelectClosestSection(quest, initialFloorIds, initialVariant)
+            // Auto-select the room closest to the origin only if user hasn't navigated away.
+            autoSelectClosestRoom(quest, initialFloorIds, initialVariant)
         }
     }
 
@@ -407,10 +407,10 @@ class QuestEditorStore(
     }
 
     /**
-     * Auto-selects the section closest to the origin for the given area variant if the user
-     * is still viewing that exact quest, floor, and variant with no section selected.
+     * Auto-selects the room closest to the origin for the given area variant if the user
+     * is still viewing that exact quest, floor, and variant with no room selected.
      */
-    private fun autoSelectClosestSection(
+    private fun autoSelectClosestRoom(
         quest: QuestModel,
         expectedFloorIds: Set<Int>?,
         variant: AreaVariantModel?,
@@ -420,14 +420,14 @@ class QuestEditorStore(
             currentQuest.value !== quest ||
             _currentFloorIds.value != expectedFloorIds ||
             _currentAreaVariant.value !== variant ||
-            _selectedSection.value != null
+            _selectedRoom.value != null
         ) {
             return
         }
-        val sections = areaStore.getLoadedSections(variant.episode, variant)
-        if (sections != null && sections.isNotEmpty()) {
-            _selectedSection.value =
-                sections.minByOrNull { it.position.distanceTo(Vector3(0.0, 0.0, 0.0)) }
+        val rooms = areaStore.getLoadedRooms(variant.episode, variant)
+        if (rooms != null && rooms.isNotEmpty()) {
+            _selectedRoom.value =
+                rooms.minByOrNull { it.position.distanceTo(Vector3(0.0, 0.0, 0.0)) }
         }
     }
 
@@ -484,10 +484,10 @@ class QuestEditorStore(
     fun setCurrentAreaVariant(variant: AreaVariantModel?) {
         _currentAreaVariant.value = variant
 
-        // Load sections for the new area variant if quest is loaded
+        // Load rooms for the new area variant if quest is loaded
         if (variant != null) {
             currentQuest.value?.let {
-                requestSectionLoading(variant.episode, variant)
+                requestRoomLoading(variant.episode, variant)
             }
         }
     }
@@ -515,7 +515,7 @@ class QuestEditorStore(
     }
 
     private fun clearSelectionForCrossFloorSwitch(targetFloorId: Int) {
-        _selectedSection.value = null
+        _selectedRoom.value = null
         _highlightedEntity.value = null
         _selectedEntity.value = null
         val selected = _selectedEvents.value
@@ -675,7 +675,7 @@ class QuestEditorStore(
         }
     }
 
-    /** Events whose floor, section, and wave match a viewport enemy. */
+    /** Events whose floor, room, and wave match a viewport enemy. */
     internal fun matchingEventsForViewportEntity(
         entity: QuestEntityModel<*, *>,
     ): List<QuestEventModel> {
@@ -699,7 +699,7 @@ class QuestEditorStore(
             val focusedEvent = matchingEvents.firstOrNull() ?: return@mutate
             setSelectedEvent(focusedEvent)
             updateEventSelection(matchingEvents.toSet(), focusedEvent)
-            selectSectionForEvent(focusedEvent)
+            selectRoomForEvent(focusedEvent)
         }
     }
 
@@ -721,20 +721,20 @@ class QuestEditorStore(
         }
     }
 
-    fun setEntityPosition(entity: QuestEntityModel<*, *>, sectionId: Int?, position: Vector3) {
+    fun setEntityPosition(entity: QuestEntityModel<*, *>, roomId: Int?, position: Vector3) {
         require(entity.isEditable) { "Script-created NPC previews cannot be edited." }
         mutate {
             setSelectedEntity(entity)
-            sectionId?.let { setEntitySection(entity, it) }
+            roomId?.let { setEntityRoom(entity, it) }
             entity.setPosition(position)
         }
     }
 
-    fun setEntityWorldPosition(entity: QuestEntityModel<*, *>, sectionId: Int?, position: Vector3) {
+    fun setEntityWorldPosition(entity: QuestEntityModel<*, *>, roomId: Int?, position: Vector3) {
         require(entity.isEditable) { "Script-created NPC previews cannot be edited." }
         mutate {
             setSelectedEntity(entity)
-            sectionId?.let { setEntitySection(entity, it) }
+            roomId?.let { setEntityRoom(entity, it) }
             entity.setWorldPosition(position)
         }
     }
@@ -779,10 +779,10 @@ class QuestEditorStore(
      * Synchronously commits updated script-derived floor mappings and effective episode,
      * resolves the final active floor (falling back to Floor 0 when the previous floor does not
      * exist in the new episode, honoring any explicit mapping on Floor 0), cleans up stale
-     * cross-floor selections and detached entity sections, and triggers section loading for the
+     * cross-floor selections and detached entity rooms, and triggers room loading for the
      * active variant.
      *
-     * Returns the new `floorMappingRevision` when an async entity-section reload is needed, or
+     * Returns the new `floorMappingRevision` when an async entity-room reload is needed, or
      * `null` when mappings and effective episode were unchanged.
      */
     fun commitFloorMappings(
@@ -814,7 +814,7 @@ class QuestEditorStore(
                 }
                 val newVariant = _currentAreaVariant.value
                 if (newVariant != null && newVariant !== previousVariant) {
-                    requestSectionLoading(newVariant.episode, newVariant)
+                    requestRoomLoading(newVariant.episode, newVariant)
                 }
             }
             return null
@@ -835,25 +835,25 @@ class QuestEditorStore(
             _effectiveScriptEpisode.value = nextEpisode
             quest.setFloorMappings(floorMappings, nextEpisode)
             revision = quest.floorMappingRevision.value
-            _selectedSection.value = null
+            _selectedRoom.value = null
             if (floorActuallyChanged) {
                 clearSelectionForCrossFloorSwitch(resolvedFloorId)
             }
             if (resolvedFloorId != null) {
                 switchToFloor(quest, resolvedFloorId)
             }
-            detachStaleEntitySections(quest, previousVariantsByFloor)
+            detachStaleEntityRooms(quest, previousVariantsByFloor)
         }
 
         val newVariant = _currentAreaVariant.value
         if (newVariant != null) {
-            requestSectionLoading(newVariant.episode, newVariant)
+            requestRoomLoading(newVariant.episode, newVariant)
         }
         return revision
     }
 
-    suspend fun reloadEntitySections(quest: QuestModel, expectedRevision: Int) {
-        updateQuestEntitySections(quest, expectedRevision)
+    suspend fun reloadEntityRooms(quest: QuestModel, expectedRevision: Int) {
+        updateQuestEntityRooms(quest, expectedRevision)
     }
 
     suspend fun setFloorMappings(
@@ -863,10 +863,10 @@ class QuestEditorStore(
         effectiveEpisode: Episode? = null,
     ) {
         val revision = commitFloorMappings(quest, floorMappings, targetFloorId, effectiveEpisode) ?: return
-        reloadEntitySections(quest, revision)
+        reloadEntityRooms(quest, revision)
     }
 
-    private fun detachStaleEntitySections(
+    private fun detachStaleEntityRooms(
         quest: QuestModel,
         previousVariantsByFloor: Map<Int, AreaVariantModel>,
     ) {
@@ -883,34 +883,34 @@ class QuestEditorStore(
             val prev = previousVariantsByFloor[entity.floorId]
             val next = currentVariantsByFloor[entity.floorId]
             if (next == null || prev !== next) {
-                entity.detachSectionKeepingRelativeTransform()
+                entity.detachRoomKeepingRelativeTransform()
             }
         }
         quest.npcs.value.forEach(::detachIfChanged)
         quest.objects.value.forEach(::detachIfChanged)
     }
 
-    fun setEntitySectionId(entity: QuestEntityModel<*, *>, sectionId: Int) {
+    fun setEntityRoomId(entity: QuestEntityModel<*, *>, roomId: Int) {
         require(entity.isEditable) { "Script-created NPC previews cannot be edited." }
         mutate {
             setSelectedEntity(entity)
-            entity.setSectionId(sectionId)
+            entity.setRoomId(roomId)
         }
     }
 
-    fun setEntitySection(entity: QuestEntityModel<*, *>, section: SectionModel) {
+    fun setEntityRoom(entity: QuestEntityModel<*, *>, room: RoomModel) {
         require(entity.isEditable) { "Script-created NPC previews cannot be edited." }
         mutate {
             setSelectedEntity(entity)
-            entity.setSection(section)
+            entity.setRoom(room)
         }
     }
 
     /**
-     * Sets [QuestEntityModel.sectionId] and [QuestEntityModel.section] if there's a section with
-     * [sectionId] as ID.
+     * Sets [QuestEntityModel.roomId] and [QuestEntityModel.room] if there's a room with
+     * [roomId] as ID.
      */
-    private fun setEntitySection(entity: QuestEntityModel<*, *>, sectionId: Int) {
+    private fun setEntityRoom(entity: QuestEntityModel<*, *>, roomId: Int) {
         currentQuest.value?.let { quest ->
             val variant = quest.floorToVariantMap[entity.floorId]
             val variants = if (variant != null) {
@@ -920,17 +920,17 @@ class QuestEditorStore(
             }
 
             for (areaVariant in variants) {
-                val section = areaStore.getLoadedSections(areaVariant.episode, areaVariant)
-                    ?.find { it.id == sectionId }
+                val room = areaStore.getLoadedRooms(areaVariant.episode, areaVariant)
+                    ?.find { it.id == roomId }
 
-                if (section != null) {
-                    entity.setSection(section)
+                if (room != null) {
+                    entity.setRoom(room)
                     return@let
                 }
             }
 
-            // If section not found in any variant, just set the ID
-            entity.setSectionId(sectionId)
+            // If room not found in any variant, just set the ID
+            entity.setRoomId(roomId)
         }
     }
 
@@ -952,63 +952,63 @@ class QuestEditorStore(
     }
 
     /**
-     * Selects the section associated with the given event, or clears the section selection
-     * if the event is null or no matching section is found.
+     * Selects the room associated with the given event, or clears the room selection
+     * if the event is null or no matching room is found.
      */
-    fun selectSectionForEvent(event: QuestEventModel?) {
+    fun selectRoomForEvent(event: QuestEventModel?) {
         if (event != null) {
             val quest = currentQuest.value
             val variant = currentAreaVariant.value
             if (quest != null && variant != null) {
-                // Use getLoadedSections to get sections that have been loaded
-                // This ensures we get the correct section even if it was loaded asynchronously
-                val sections = currentAreaSections.value
-                val eventSection = sections.find { it.id == event.sectionId.value }
-                _selectedSection.value = eventSection
+                // Use getLoadedRooms to get rooms that have been loaded
+                // This ensures we get the correct room even if it was loaded asynchronously
+                val rooms = currentAreaRooms.value
+                val eventRoom = rooms.find { it.id == event.roomId.value }
+                _selectedRoom.value = eventRoom
             } else {
-                _selectedSection.value = null
+                _selectedRoom.value = null
             }
         } else {
-            _selectedSection.value = null
+            _selectedRoom.value = null
         }
     }
 
-    fun setSelectedSection(section: SectionModel?) {
-        _selectedSection.value = section
+    fun setSelectedRoom(room: RoomModel?) {
+        _selectedRoom.value = room
     }
 
     fun captureSavePoint(): () -> Unit = undoManager.captureSavePoint()
 
     /**
-     * Request async loading of sections for a specific area variant
+     * Request async loading of rooms for a specific area variant
      */
-    fun requestSectionLoading(episode: Episode, areaVariant: AreaVariantModel) {
+    fun requestRoomLoading(episode: Episode, areaVariant: AreaVariantModel) {
         val quest = currentQuest.value ?: return
         val expectedFloorIds = _currentFloorIds.value
-        val token = ++sectionLoadToken
+        val token = ++roomLoadToken
         scope.launch {
             try {
-                val sections = areaStore.getSections(episode, areaVariant)
+                val rooms = areaStore.getRooms(episode, areaVariant)
                 if (disposed ||
                     currentQuest.value !== quest ||
                     _currentAreaVariant.value !== areaVariant ||
                     _currentFloorIds.value != expectedFloorIds ||
-                    sectionLoadToken != token
+                    roomLoadToken != token
                 ) {
                     return@launch
                 }
                 // Batch both cell updates atomically so observers see a consistent state.
                 mutate {
-                    _sectionsUpdated.value += 1
-                    if (_selectedSection.value == null && sections.isNotEmpty()) {
-                        val closest = sections.minByOrNull {
+                    _roomsUpdated.value += 1
+                    if (_selectedRoom.value == null && rooms.isNotEmpty()) {
+                        val closest = rooms.minByOrNull {
                             it.position.distanceTo(Vector3(0.0, 0.0, 0.0))
                         }
-                        _selectedSection.value = closest
+                        _selectedRoom.value = closest
                     }
                 }
             } catch (e: Exception) {
-                logger.warn(e) { "Error loading sections for area variant ${areaVariant.id}" }
+                logger.warn(e) { "Error loading rooms for area variant ${areaVariant.id}" }
             }
         }
     }
@@ -1028,23 +1028,23 @@ class QuestEditorStore(
     }
 
     /**
-     * Navigate camera to a specific section by section ID.
+     * Navigate camera to a specific room by room ID.
      */
-    fun goToSection(sectionId: Int) {
+    fun goToRoom(roomId: Int) {
         currentAreaVariant.value?.let { areaVariant ->
-            val sections = areaStore.getLoadedSections(areaVariant.episode, areaVariant)
-            sections?.find { it.id == sectionId }?.let { section ->
+            val rooms = areaStore.getLoadedRooms(areaVariant.episode, areaVariant)
+            rooms?.find { it.id == roomId }?.let { room ->
                 // Set target camera position without using observers to avoid circular dependencies
-                viewportStore.setTargetCameraPosition(section.position.clone())
+                viewportStore.setTargetCameraPosition(room.position.clone())
             }
         }
     }
 
     /**
-     * Navigate camera to the section of a specific event.
+     * Navigate camera to the room of a specific event.
      */
-    fun goToEventSection(event: QuestEventModel) {
-        goToSection(event.sectionId.value)
+    fun goToEventRoom(event: QuestEventModel) {
+        goToRoom(event.roomId.value)
     }
 
     /**
@@ -1061,50 +1061,50 @@ class QuestEditorStore(
      * Clear entity selections that are incompatible with the current wave filters.
      * Called asynchronously to avoid circular dependencies.
      */
-    private fun clearIncompatibleEntitySelections(sectionWaves: Set<Pair<Int, Int>>) {
-        if (sectionWaves.isEmpty()) return
+    private fun clearIncompatibleEntitySelections(roomWaves: Set<Pair<Int, Int>>) {
+        if (roomWaves.isEmpty()) return
 
-        if (!isEntityCompatibleWithWaveFilters(_selectedEntity.value, sectionWaves)) {
+        if (!isEntityCompatibleWithWaveFilters(_selectedEntity.value, roomWaves)) {
             _selectedEntity.value = null
         }
-        if (!isEntityCompatibleWithWaveFilters(_highlightedEntity.value, sectionWaves)) {
+        if (!isEntityCompatibleWithWaveFilters(_highlightedEntity.value, roomWaves)) {
             _highlightedEntity.value = null
         }
     }
 
     private fun isEntityCompatibleWithWaveFilters(
         entity: QuestEntityModel<*, *>?,
-        sectionWaves: Set<Pair<Int, Int>>,
+        roomWaves: Set<Pair<Int, Int>>,
     ): Boolean {
         if (entity == null) return true
         val waveId = (entity as? QuestNpcModel)?.wave?.value?.id ?: return true
-        return Pair(entity.sectionId.value, waveId) in sectionWaves
+        return Pair(entity.roomId.value, waveId) in roomWaves
     }
 
-    private suspend fun updateQuestEntitySections(
+    private suspend fun updateQuestEntityRooms(
         quest: QuestModel,
         expectedRevision: Int = quest.floorMappingRevision.value,
     ) {
         val variantsSnapshot = quest.areaVariants.value.toList()
         for (variant in variantsSnapshot) {
-            val sections = areaStore.getSections(variant.episode, variant)
+            val rooms = areaStore.getRooms(variant.episode, variant)
             if (disposed ||
                 currentQuest.value !== quest ||
                 quest.floorMappingRevision.value != expectedRevision
             ) {
                 return
             }
-            variant.setSections(sections)
-            setSectionOnQuestEntities(quest, quest.npcs.value, variant, sections)
-            setSectionOnQuestEntities(quest, quest.objects.value, variant, sections)
+            variant.setRooms(rooms)
+            setRoomOnQuestEntities(quest, quest.npcs.value, variant, rooms)
+            setRoomOnQuestEntities(quest, quest.objects.value, variant, rooms)
         }
     }
 
-    private fun setSectionOnQuestEntities(
+    private fun setRoomOnQuestEntities(
         quest: QuestModel,
         entities: List<QuestEntityModel<*, *>>,
         variant: AreaVariantModel,
-        sections: List<SectionModel>,
+        rooms: List<RoomModel>,
     ) {
 
         entities.forEach { entity ->
@@ -1115,13 +1115,13 @@ class QuestEditorStore(
                     mapVariation = variant.id,
                 )
             ) {
-                val section = sections.find { it.id == entity.sectionId.value }
+                val room = rooms.find { it.id == entity.roomId.value }
 
-                if (section == null) {
-                    logger.warn { "Section ${entity.sectionId.value} not found." }
-                    entity.detachSectionKeepingRelativeTransform()
+                if (room == null) {
+                    logger.warn { "Room ${entity.roomId.value} not found." }
+                    entity.detachRoomKeepingRelativeTransform()
                 } else {
-                    entity.setSection(section, keepRelativeTransform = true)
+                    entity.setRoom(room, keepRelativeTransform = true)
                 }
             }
         }

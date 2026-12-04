@@ -25,9 +25,9 @@ class OrbitalCameraInputManager(
 
     val controls: OrbitControls get() = _controls
 
-    // Store the user's preferred offset from section centers
+    // Store the user's preferred offset from room centers
     private var userTargetOffset = Vector3(0.0, 0.0, 0.0)
-    private var lastSectionCenter: Vector3? = null
+    private var lastRoomCenter: Vector3? = null
     private var currentFloorId: Int? = null
 
     @Suppress("JoinDeclarationAndAssignment")
@@ -143,14 +143,14 @@ class OrbitalCameraInputManager(
     fun lookAt(position: Vector3, target: Vector3, floorId: Int? = null) {
         camera.position.copy(position)
         controls.target.copy(target)
-        // Record this as the initial section center for future offset calculations
-        lastSectionCenter = target.clone()
+        // Record this as the initial room center for future offset calculations
+        lastRoomCenter = target.clone()
         userTargetOffset.set(0.0, 0.0, 0.0)
         currentFloorId = floorId
         controls.update()
     }
 
-    fun lookAtPreservingViewpoint(sectionCenter: Vector3, floorId: Int? = null) {
+    fun lookAtPreservingViewpoint(roomCenter: Vector3, floorId: Int? = null) {
         // Detect floor changes — treat null→non-null and non-null→null as floor changes too,
         // since these represent transitions between floor-mapped and non-floor-mapped areas.
         val isFloorChange = currentFloorId != floorId
@@ -159,21 +159,21 @@ class OrbitalCameraInputManager(
             // Reset offset for floor changes - use the original lookAt behavior
 
             lookAt(
-                sectionCenter.clone().add(Vector3(0.0, 600.0, 900.0)),
-                sectionCenter,
+                roomCenter.clone().add(Vector3(0.0, 600.0, 900.0)),
+                roomCenter,
                 floorId
             )
             return
         }
 
         // Same floor logic - preserve user's viewpoint
-        lastSectionCenter?.let { lastCenter ->
-            // Update user offset based on current target relative to last section center
+        lastRoomCenter?.let { lastCenter ->
+            // Update user offset based on current target relative to last room center
             userTargetOffset = controls.target.clone().sub(lastCenter)
         }
 
-        // Apply the same user offset to the new section center
-        val newTarget = sectionCenter.clone().add(userTargetOffset)
+        // Apply the same user offset to the new room center
+        val newTarget = roomCenter.clone().add(userTargetOffset)
 
         // Calculate camera offset relative to current target
         val cameraOffset = camera.position.clone().sub(controls.target)
@@ -186,7 +186,7 @@ class OrbitalCameraInputManager(
         controls.target.copy(newTarget)
 
         // Update tracking variables
-        lastSectionCenter = sectionCenter.clone()
+        lastRoomCenter = roomCenter.clone()
         currentFloorId = floorId
 
         controls.update()
@@ -195,8 +195,8 @@ class OrbitalCameraInputManager(
     fun updateUserOffset() {
         // Update the user's preferred offset when they manually adjust the view.
         // Avoid allocating — copy target then subtract in place.
-        lastSectionCenter?.let { sectionCenter ->
-            userTargetOffset.copy(controls.target).sub(sectionCenter)
+        lastRoomCenter?.let { roomCenter ->
+            userTargetOffset.copy(controls.target).sub(roomCenter)
         }
     }
 

@@ -9,12 +9,12 @@ class PlaybackVisualizationStore : Store() {
     private val _playbackActionText: MutableCell<String> = mutableCell("")
     private val _playbackDoorIds: MutableCell<Set<Int>> = mutableCell(emptySet())
     private val _playbackLockDoorIds: MutableCell<Set<Int>> = mutableCell(emptySet())
-    private val _playbackSpawnSectionIds: MutableCell<Set<Int>> = mutableCell(emptySet())
+    private val _playbackSpawnRoomIds: MutableCell<Set<Int>> = mutableCell(emptySet())
 
     val playbackActionText: Cell<String> = _playbackActionText
     val playbackDoorIds: Cell<Set<Int>> = _playbackDoorIds
     val playbackLockDoorIds: Cell<Set<Int>> = _playbackLockDoorIds
-    val playbackSpawnSectionIds: Cell<Set<Int>> = _playbackSpawnSectionIds
+    val playbackSpawnRoomIds: Cell<Set<Int>> = _playbackSpawnRoomIds
 
     fun setPlaybackActionText(text: String) {
         _playbackActionText.value = text
@@ -28,7 +28,7 @@ class PlaybackVisualizationStore : Store() {
         _playbackLockDoorIds.value = lockDoorIds
     }
 
-    fun setPlaybackSpawnSectionIds(sectionIds: Set<Int>) {
-        _playbackSpawnSectionIds.value = sectionIds
+    fun setPlaybackSpawnRoomIds(roomIds: Set<Int>) {
+        _playbackSpawnRoomIds.value = roomIds
     }
 }

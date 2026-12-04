@@ -67,7 +67,7 @@ abstract class QuestMeshManager protected constructor(
         SelectionVisualizationManager(
             questEditorStore,
             renderContext,
-            labelManager.sectionIdRenderer,
+            labelManager.roomIdRenderer,
         )
     )
     private val npcMeshManager = addDisposable(

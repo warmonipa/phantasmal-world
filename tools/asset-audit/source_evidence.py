@@ -62,7 +62,7 @@ def main():
         raw_sets[path.name] = (read(path), str(path))
     with (out / "free-object-occurrences.tsv").open("w") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
-        writer.writerow(["source", "index", "type_id", "section", "param1", "param2", "param3", "param4", "param5", "param6"])
+        writer.writerow(["source", "index", "type_id", "room", "param1", "param2", "param3", "param4", "param5", "param6"])
         for name, (data, source) in sorted(raw_sets.items()):
             if len(data) % 68:
                 raise ValueError(f"Invalid raw object-set record size: {source}")

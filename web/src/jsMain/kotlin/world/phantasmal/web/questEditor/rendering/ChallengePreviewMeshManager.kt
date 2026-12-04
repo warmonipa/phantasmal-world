@@ -26,7 +26,7 @@ import world.phantasmal.web.questEditor.models.AreaVariantModel
 import world.phantasmal.web.questEditor.models.ChallengeMonsterSpawnModel
 import world.phantasmal.web.questEditor.models.QuestModel
 import world.phantasmal.web.questEditor.models.QuestNpcModel
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.web.questEditor.stores.QuestEditorRenderState
 import world.phantasmal.web.questEditor.stores.QuestEditorUiStore
 import world.phantasmal.webui.DisposableContainer
@@ -150,7 +150,7 @@ internal class ChallengePreviewMeshManager(
                         ChallengeEventSelection(
                             floorId = it.floorId,
                             sourceEventId = it.challengeSourceEventId ?: it.id.value,
-                            roomId = it.sectionId.value,
+                            roomId = it.roomId.value,
                             waveNumber = it.challengeSourceEventId?.let { _ -> it.wave.value.id },
                         )
                     }
@@ -218,9 +218,9 @@ internal class ChallengePreviewMeshManager(
         }
         if (areaVariant.area.id != area.id) return
 
-        val sections = areaVariant.sections.value
+        val rooms = areaVariant.rooms.value
         if (selection.simulation != null) {
-            renderMonsterMeshes(quest, area, areaVariant, sections, selection)
+            renderMonsterMeshes(quest, area, areaVariant, rooms, selection)
             return
         }
 
@@ -241,13 +241,13 @@ internal class ChallengePreviewMeshManager(
                 )
             ) continue
 
-            val section = sections.find { it.id == spawn.roomId }
-            if (section == null) {
+            val room = rooms.find { it.id == spawn.roomId }
+            if (room == null) {
                 skipped++
                 continue
             }
             spawnContainer.addInstance(
-                ChallengeMonsterSpawnModel(spawn.floorId, spawn.roomId, spawn.entry, section)
+                ChallengeMonsterSpawnModel(spawn.floorId, spawn.roomId, spawn.entry, room)
             )
             created++
         }
@@ -270,7 +270,7 @@ internal class ChallengePreviewMeshManager(
         quest: QuestModel,
         area: AreaModel,
         areaVariant: AreaVariantModel,
-        sections: List<SectionModel>,
+        rooms: List<RoomModel>,
         selection: PreviewSelection,
     ) {
         val simulation = selection.simulation ?: return
@@ -290,10 +290,10 @@ internal class ChallengePreviewMeshManager(
                 )
             ) continue
 
-            val section = sections.find { it.id == monster.roomId } ?: continue
+            val room = rooms.find { it.id == monster.roomId } ?: continue
             val npcType = getNpcTypeForChallengeMonsterIndex(monster.monsterTypeIndex)
             if (npcType == null) {
-                addArrow(monster, section)
+                addArrow(monster, room)
                 continue
             }
 
@@ -303,7 +303,7 @@ internal class ChallengePreviewMeshManager(
                 monster.floorId,
                 monster.waveNumber.toShort(),
             ).apply {
-                sectionId = monster.roomId.toShort()
+                roomId = monster.roomId.toShort()
                 setPosition(monster.location.x, monster.location.y, monster.location.z)
                 data.setInt(32, monster.location.angleX)
                 data.setInt(36, monster.location.angleY)
@@ -314,18 +314,18 @@ internal class ChallengePreviewMeshManager(
                 monster.waveNumber,
                 quest.npcPlacementPolicy,
             )
-            model.setSection(section, keepRelativeTransform = true)
+            model.setRoom(room, keepRelativeTransform = true)
             val transform = ChallengeMonsterSpawnModel(
                 monster.floorId,
                 monster.roomId,
                 monster.location,
-                section,
+                room,
             )
             model.setWorldPosition(transform.position.value)
             val rotation = transform.rotation.value
             model.setWorldRotation(euler(rotation.x, rotation.y, rotation.z))
             directionIndicators.addInstance(model)
-            previews += MonsterPreview(monster, section, npcType, model)
+            previews += MonsterPreview(monster, room, npcType, model)
         }
 
         loadingJob = scope.launch {
@@ -341,20 +341,20 @@ internal class ChallengePreviewMeshManager(
                             throw e
                         } catch (e: Throwable) {
                             logger.error(e) { "Couldn't render Challenge Mode preview for $type." }
-                            previewBatch.forEach { addArrow(it.monster, it.section) }
+                            previewBatch.forEach { addArrow(it.monster, it.room) }
                         }
                     }
             }
         }
     }
 
-    private fun addArrow(monster: ChallengeModeSimulatedMonster, section: SectionModel) {
+    private fun addArrow(monster: ChallengeModeSimulatedMonster, room: RoomModel) {
         spawnContainer.addInstance(
             ChallengeMonsterSpawnModel(
                 monster.floorId,
                 monster.roomId,
                 monster.location,
-                section,
+                room,
             )
         )
     }
@@ -385,7 +385,7 @@ internal class ChallengePreviewMeshManager(
 
     private data class MonsterPreview(
         val monster: ChallengeModeSimulatedMonster,
-        val section: SectionModel,
+        val room: RoomModel,
         val type: NpcType,
         val model: QuestNpcModel,
     )

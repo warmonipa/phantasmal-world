@@ -6,7 +6,7 @@ import world.phantasmal.cell.mutableCell
 import world.phantasmal.core.disposable.Disposable
 
 internal fun interface GroundHeightProvider {
-    fun heightAt(x: Double, z: Double, section: SectionModel): Double
+    fun heightAt(x: Double, z: Double, room: RoomModel): Double
 }
 
 /**
@@ -54,6 +54,6 @@ class NpcPlacementPolicy {
         }
     }
 
-    internal fun groundHeight(x: Double, z: Double, section: SectionModel): Double =
-        groundHeightProvider?.heightAt(x, z, section) ?: section.position.y
+    internal fun groundHeight(x: Double, z: Double, room: RoomModel): Double =
+        groundHeightProvider?.heightAt(x, z, room) ?: room.position.y
 }

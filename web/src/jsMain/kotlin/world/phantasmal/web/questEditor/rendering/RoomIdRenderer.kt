@@ -8,15 +8,15 @@ import world.phantasmal.web.externals.three.*
 import world.phantasmal.webui.obj
 
 /**
- * Renders section ID labels as transparent circles with text for quest sections.
+ * Renders room ID labels as transparent circles with text for quest rooms.
  */
-class SectionIdRenderer {
+class RoomIdRenderer {
     companion object {
         private const val CIRCLE_SEGMENTS = 32  // Segments for circle outline
         private const val CIRCLE_RADIUS = 60.0f  // Circle radius in world units (increased for better visibility)
         private const val CIRCLE_COLOR = 0x4CAF50  // Green color for visibility
         private const val CIRCLE_OPACITY = 0.4  // Slightly more opaque
-        private const val SELECTED_CIRCLE_COLOR = 0x00FFFF  // Bright cyan color for selected section
+        private const val SELECTED_CIRCLE_COLOR = 0x00FFFF  // Bright cyan color for selected room
         private const val SELECTED_CIRCLE_OPACITY = 0.8  // High opacity for selected
         private const val SELECTED_CIRCLE_RADIUS = 80.0f  // Slightly larger radius for selected
         private const val TEXT_COLOR = 0xFFFFFF  // White text
@@ -33,13 +33,13 @@ class SectionIdRenderer {
     }
 
     /**
-     * Creates a section ID display with transparent circle and text label showing custom text.
+     * Creates a room ID display with transparent circle and text label showing custom text.
      */
-    fun createSectionIdLabelWithText(
+    fun createRoomIdLabelWithText(
         centerX: Float,
         centerY: Float,
         centerZ: Float,
-        sectionIdText: String
+        roomIdText: String
     ): Group {
         val group = Group()
 
@@ -48,14 +48,14 @@ class SectionIdRenderer {
         group.add(circle)
 
         // Create text label using a plane with canvas texture
-        val textPlane = createTextPlane(sectionIdText, TEXT_COLOR, TEXT_SIZE)
+        val textPlane = createTextPlane(roomIdText, TEXT_COLOR, TEXT_SIZE)
         // Position text slightly above the circle for better visibility
         textPlane.position.y = 5.0
         group.add(textPlane)
 
-        // Position the entire group at the section center, moderately elevated
+        // Position the entire group at the room center, moderately elevated
         group.position.set(centerX.toDouble(), (centerY + 40.0f).toDouble(), centerZ.toDouble())  // Reasonable height
-        group.name = "SectionIdLabel_${sectionIdText.hashCode()}"
+        group.name = "RoomIdLabel_${roomIdText.hashCode()}"
 
         // Make sure it renders after other geometry and is always visible
         group.renderOrder = 9999  // Higher render order
@@ -69,41 +69,41 @@ class SectionIdRenderer {
     }
 
     /**
-     * Creates a section ID display with transparent circle and text label showing the section number.
+     * Creates a room ID display with transparent circle and text label showing the room number.
      */
-    fun createSectionIdLabel(
+    fun createRoomIdLabel(
         centerX: Float,
         centerY: Float,
         centerZ: Float,
-        sectionId: Int
+        roomId: Int
     ): Group {
-        return createSectionIdLabelWithText(centerX, centerY, centerZ, sectionId.toString())
+        return createRoomIdLabelWithText(centerX, centerY, centerZ, roomId.toString())
     }
 
     /**
-     * Creates a selected section ID display with distinctive visual effects.
+     * Creates a selected room ID display with distinctive visual effects.
      */
-    fun createSelectedSectionIdLabel(
+    fun createSelectedRoomIdLabel(
         centerX: Float,
         centerY: Float,
         centerZ: Float,
-        sectionId: Int
+        roomId: Int
     ): Group {
         val group = Group()
 
-        // Create larger, more prominent circle for selected section
+        // Create larger, more prominent circle for selected room
         val circle = createTransparentCircle(SELECTED_CIRCLE_RADIUS, SELECTED_CIRCLE_COLOR, SELECTED_CIRCLE_OPACITY)
         group.add(circle)
 
         // Create highlighted text label
-        val textPlane = createTextPlane(sectionId.toString(), SELECTED_TEXT_COLOR, SELECTED_TEXT_SIZE)
+        val textPlane = createTextPlane(roomId.toString(), SELECTED_TEXT_COLOR, SELECTED_TEXT_SIZE)
         // Position text slightly above the circle for better visibility
         textPlane.position.y = 5.0
         group.add(textPlane)
 
-        // Position the entire group at the section center, moderately elevated
+        // Position the entire group at the room center, moderately elevated
         group.position.set(centerX.toDouble(), (centerY + 40.0f).toDouble(), centerZ.toDouble())  // Reasonable height
-        group.name = "SelectedSectionIdLabel_${sectionId.hashCode()}"
+        group.name = "SelectedRoomIdLabel_${roomId.hashCode()}"
 
         // Make sure it renders after other geometry and is always visible
         group.renderOrder = 9999  // Higher render order
@@ -135,14 +135,14 @@ class SectionIdRenderer {
         material.asDynamic().depthWrite = false
 
         return Mesh(geometry, material).apply {
-            name = "SectionCircle"
+            name = "RoomCircle"
             renderOrder = 10000
             frustumCulled = false
         }
     }
 
     /**
-     * Creates a text plane using canvas texture for displaying section ID numbers.
+     * Creates a text plane using canvas texture for displaying room ID numbers.
      * The text will maintain constant screen size regardless of camera distance.
      */
     private fun createTextPlane(text: String, color: Int, size: Double): Mesh {
@@ -152,14 +152,14 @@ class SectionIdRenderer {
         canvas.height = 128  // Increased height
         val context = canvas.getContext("2d") as CanvasRenderingContext2D
 
-        // Configure text rendering with larger font and extra bold for selected sections
+        // Configure text rendering with larger font and extra bold for selected rooms
         context.fillStyle = "#${color.toString(16).padStart(6, '0')}"
         val fontWeight = if (color == SELECTED_TEXT_COLOR) "900" else "bold"  // Extra bold for selected
         context.font = "$fontWeight ${size * 2.5}px Arial"  // Reduced multiplier to fit better in canvas
         context.asDynamic().textAlign = "center"
         context.asDynamic().textBaseline = "middle"
 
-        // Add thicker stroke for selected sections
+        // Add thicker stroke for selected rooms
         context.strokeStyle = "#000000"
         context.lineWidth = if (color == SELECTED_TEXT_COLOR) 4.0 else 3.0
 
@@ -190,7 +190,7 @@ class SectionIdRenderer {
         material.asDynamic().depthWrite = false
 
         return Mesh(geometry, material).apply {
-            name = "SectionText"
+            name = "RoomText"
 
             // Set high render order for this mesh specifically
             renderOrder = 10000
@@ -207,7 +207,7 @@ class SectionIdRenderer {
 
     /**
      * Creates a playback action label (for door unlock/lock/spawn events) at the given position.
-     * Uses a wider canvas than section-ID labels because the text is longer (e.g. "Unlock #5").
+     * Uses a wider canvas than room-ID labels because the text is longer (e.g. "Unlock #5").
      */
     fun createPlaybackActionLabel(
         centerX: Float,
@@ -326,7 +326,7 @@ class SectionIdRenderer {
         material.asDynamic().depthWrite = false
 
         return Mesh(geometry, material).apply {
-            name = "SectionText"
+            name = "RoomText"
             renderOrder = 10001
             frustumCulled = false
             userData = js("{}")
@@ -362,7 +362,7 @@ class SectionIdRenderer {
         valueText.position.set(calculatedRadius.toDouble(), 2.0, 0.0) // Slightly above ground
         group.add(valueText)
 
-        // Position the entire group at entity position with fixed height offset like sectionId labels
+        // Position the entire group at entity position with fixed height offset like roomId labels
         val elevatedY = centerY + 15.0f // Same offset as range circles for consistency
         group.position.set(centerX.toDouble(), elevatedY.toDouble(), centerZ.toDouble())
         group.name = "RoomIdRangeVisualization_${radiusDividedByTen.hashCode()}"
@@ -390,7 +390,7 @@ class SectionIdRenderer {
      */
     private fun createGroundLevelCircle(radius: Float, color: Int, opacity: Double): Object3D {
         // Create a thick ring using cylinder geometry
-        val ringThickness = 2.0f  // Slightly thinner than section circles for ground level
+        val ringThickness = 2.0f  // Slightly thinner than room circles for ground level
         val outerRadius = radius + ringThickness
         val height = 1.0f  // Very thin height for ring appearance
 
@@ -446,13 +446,13 @@ class SectionIdRenderer {
     }
 
     /**
-     * Updates the scale of section ID labels to maintain constant screen size.
+     * Updates the scale of room ID labels to maintain constant screen size.
      * Should be called when camera position or zoom changes.
      */
-    fun updateTextScales(camera: Camera, sectionIdLabels: Collection<Group>) {
-        sectionIdLabels.forEach { group ->
+    fun updateTextScales(camera: Camera, roomIdLabels: Collection<Group>) {
+        roomIdLabels.forEach { group ->
             group.children.forEach { child ->
-                if (child is Mesh && child.name == "SectionText") {
+                if (child is Mesh && child.name == "RoomText") {
                     updateTextMeshScale(camera, child)
                 }
             }

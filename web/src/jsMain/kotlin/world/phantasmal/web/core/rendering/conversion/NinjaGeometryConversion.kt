@@ -10,7 +10,7 @@ import world.phantasmal.core.jsArrayOf
 import world.phantasmal.core.unsafe.UnsafeMap
 import world.phantasmal.psolib.fileFormats.AreaGeometry
 import world.phantasmal.psolib.fileFormats.AreaObject
-import world.phantasmal.psolib.fileFormats.AreaSection
+import world.phantasmal.psolib.fileFormats.AreaRoom
 import world.phantasmal.psolib.fileFormats.CollisionGeometry
 import world.phantasmal.psolib.fileFormats.CollisionTriangle
 import world.phantasmal.psolib.fileFormats.ninja.NinjaModel
@@ -80,7 +80,7 @@ private val COLLISION_MATERIALS: Array<Material> = arrayOf(
         color = Color(0x306040)
         side = DoubleSide
     }),
-    // Section transition zone
+    // Room transition zone
     MeshLambertMaterial(obj {
         color = Color(0x402050)
         side = DoubleSide
@@ -105,7 +105,7 @@ private val COLLISION_WIREFRAME_MATERIALS: Array<Material> = arrayOf(
         color = Color(0x405050)
         wireframe = true
     }),
-    // Section transition zone
+    // Room transition zone
     MeshBasicMaterial(obj {
         color = Color(0x503060)
         wireframe = true
@@ -117,7 +117,7 @@ private val tmpNormal = Vector3()
 private val tmpVec = Vector3()
 private val tmpNormalMatrix = Matrix3()
 
-class AreaObjectUserData(val sectionId: Int, val areaObject: AreaObject)
+class AreaObjectUserData(val roomId: Int, val areaObject: AreaObject)
 
 fun ninjaObjectToMesh(
     ninjaObject: NinjaObject<*, *>,
@@ -178,21 +178,21 @@ fun renderGeometryToGroup(
     renderGeometry: AreaGeometry,
     textures: List<XvrTexture?>,
     anisotropy: Int = 1,
-    processMesh: (AreaSection, AreaObject, Mesh) -> Unit = { _, _, _ -> },
+    processMesh: (AreaRoom, AreaObject, Mesh) -> Unit = { _, _, _ -> },
 ): Group {
     val group = Group()
     val textureCache = UnsafeMap<Int, Texture?>()
     val meshCache = UnsafeMap<XjObject, Mesh>()
 
-    for ((sectionIndex, section) in renderGeometry.sections.withIndex()) {
-        for (areaObj in section.objects) {
+    for ((roomIndex, room) in renderGeometry.rooms.withIndex()) {
+        for (areaObj in room.objects) {
             group.add(
                 areaObjectToMesh(
                     textures,
                     textureCache,
                     meshCache,
-                    section,
-                    sectionIndex,
+                    room,
+                    roomIndex,
                     areaObj,
                     anisotropy,
                     processMesh,
@@ -200,14 +200,14 @@ fun renderGeometryToGroup(
             )
         }
 
-        for (areaObj in section.animatedObjects) {
+        for (areaObj in room.animatedObjects) {
             group.add(
                 areaObjectToMesh(
                     textures,
                     textureCache,
                     meshCache,
-                    section,
-                    sectionIndex,
+                    room,
+                    roomIndex,
                     areaObj,
                     anisotropy,
                     processMesh,
@@ -220,7 +220,7 @@ fun renderGeometryToGroup(
 }
 
 /**
- * Calculates a fingerprint that can be used to match duplicated [AreaObject]s across sections, area
+ * Calculates a fingerprint that can be used to match duplicated [AreaObject]s across rooms, area
  * variants and even areas.
  */
 fun AreaObject.fingerPrint(): String =
@@ -262,11 +262,11 @@ private fun areaObjectToMesh(
     textures: List<XvrTexture?>,
     textureCache: UnsafeMap<Int, Texture?>,
     meshCache: UnsafeMap<XjObject, Mesh>,
-    section: AreaSection,
-    sectionIndex: Int,
+    room: AreaRoom,
+    roomIndex: Int,
     areaObj: AreaObject,
     anisotropy: Int,
-    processMesh: (AreaSection, AreaObject, Mesh) -> Unit,
+    processMesh: (AreaRoom, AreaObject, Mesh) -> Unit,
 ): Mesh {
     val cachedMesh = meshCache.get(areaObj.xjObject)
     val mesh: Mesh
@@ -276,7 +276,7 @@ private fun areaObjectToMesh(
         ninjaObjectToMeshBuilder(areaObj.xjObject, builder)
 
         builder.defaultMaterial(MeshLambertMaterial(obj {
-            color = Color().setHSL((sectionIndex % 7) / 7.0, 1.0, .5)
+            color = Color().setHSL((roomIndex % 7) / 7.0, 1.0, .5)
             transparent = true
             forceSinglePass = true
             opacity = .5
@@ -291,12 +291,12 @@ private fun areaObjectToMesh(
         mesh = Mesh(cachedMesh.geometry, cachedMesh.material.unsafeCast<Array<Material>>())
     }
 
-    mesh.userData = AreaObjectUserData(section.id, areaObj)
-    mesh.position.setFromVec3(section.position)
-    mesh.rotation.setFromVec3(section.rotation)
+    mesh.userData = AreaObjectUserData(room.id, areaObj)
+    mesh.position.setFromVec3(room.position)
+    mesh.rotation.setFromVec3(room.rotation)
     mesh.updateMatrixWorld()
 
-    processMesh(section, areaObj, mesh)
+    processMesh(room, areaObj, mesh)
 
     return mesh
 }
@@ -317,9 +317,9 @@ fun collisionGeometryToGroup(
             // This a vague approximation of the real meaning of these flags.
             val isGround = triangle.flags.isBitSet(0)
             val isVegetation = triangle.flags.isBitSet(4)
-            val isSectionTransition = triangle.flags.isBitSet(6)
+            val isRoomTransition = triangle.flags.isBitSet(6)
             val materialIndex = when {
-                isSectionTransition -> 3
+                isRoomTransition -> 3
                 isVegetation -> 2
                 isGround -> 1
                 else -> 0

@@ -80,11 +80,11 @@ class QuestEditorStoreTests : WebTestSuite {
         assertFailsWith<IllegalArgumentException> {
             store.setEntityProp(npc, npc.properties.value.first(), 1f)
         }
-        assertFailsWith<IllegalArgumentException> { store.setEntitySectionId(npc, 1) }
+        assertFailsWith<IllegalArgumentException> { store.setEntityRoomId(npc, 1) }
 
         assertEquals(Vector3(0.0, 0.0, 0.0), npc.position.value)
         assertEquals(0, npc.wave.value.id)
-        assertEquals(0, npc.sectionId.value)
+        assertEquals(0, npc.roomId.value)
     }
 
     @Test
@@ -107,7 +107,7 @@ class QuestEditorStoreTests : WebTestSuite {
         val event = QuestEventModel(
             id = 1,
             floorId = 0,
-            sectionId = 1,
+            roomId = 1,
             waveId = 1,
             delay = 0,
             unknown = 0,
@@ -129,7 +129,7 @@ class QuestEditorStoreTests : WebTestSuite {
         store.setChallengeSeedSimulationEnabled(true)
         assertTrue(assertNotNull(store.challengeSeedSimulation.value).problems.isEmpty())
 
-        store.setEventProperty(event, QuestEventModel::setSectionId, 2)
+        store.setEventProperty(event, QuestEventModel::setRoomId, 2)
 
         assertTrue(assertNotNull(store.challengeSeedSimulation.value).problems.any {
             it.floorId < 0 && "Simulation stopped" in it.message
@@ -270,13 +270,13 @@ class QuestEditorStoreTests : WebTestSuite {
     fun selecting_an_enemy_from_the_viewport_selects_all_matching_events() = testAsync {
         val store = components.questEditorStore
         val enemy = createQuestNpcModel(NpcType.Booma, Episode.I).apply {
-            setSectionId(7)
+            setRoomId(7)
             setWaveId(4)
         }
         val firstEvent = QuestEventModel(
             id = 100,
             floorId = 0,
-            sectionId = 7,
+            roomId = 7,
             waveId = 4,
             delay = 0,
             unknown = 0,
@@ -285,7 +285,7 @@ class QuestEditorStoreTests : WebTestSuite {
         val secondEvent = QuestEventModel(
             id = 101,
             floorId = 0,
-            sectionId = 7,
+            roomId = 7,
             waveId = 4,
             delay = 30,
             unknown = 0,
@@ -294,16 +294,16 @@ class QuestEditorStoreTests : WebTestSuite {
         val otherEvent = QuestEventModel(
             id = 102,
             floorId = 0,
-            sectionId = 7,
+            roomId = 7,
             waveId = 5,
             delay = 0,
             unknown = 0,
             actions = mutableListOf(),
         )
-        val otherSectionEvent = QuestEventModel(
+        val otherRoomEvent = QuestEventModel(
             id = 103,
             floorId = 0,
-            sectionId = 8,
+            roomId = 8,
             waveId = 4,
             delay = 0,
             unknown = 0,
@@ -312,7 +312,7 @@ class QuestEditorStoreTests : WebTestSuite {
         val otherFloorEvent = QuestEventModel(
             id = 104,
             floorId = 1,
-            sectionId = 7,
+            roomId = 7,
             waveId = 4,
             delay = 0,
             unknown = 0,
@@ -324,7 +324,7 @@ class QuestEditorStoreTests : WebTestSuite {
                 firstEvent,
                 secondEvent,
                 otherEvent,
-                otherSectionEvent,
+                otherRoomEvent,
                 otherFloorEvent,
             ),
         ))

@@ -21,7 +21,7 @@ private val logger = KotlinLogging.logger {}
 class SelectionVisualizationManager(
     private val questEditorStore: QuestEntitySelectionState,
     private val renderContext: QuestRenderContext,
-    private val sectionIdRenderer: SectionIdRenderer,
+    private val roomIdRenderer: RoomIdRenderer,
 ) : DisposableContainer() {
     private val rangeCircleRenderer = RangeCircleRenderer()
     private val collisionRectRenderer = CollisionRectRenderer()
@@ -237,7 +237,7 @@ class SelectionVisualizationManager(
             if (radiusDividedByTen > 0.0f) {
                 val position = entity.worldPosition.value
 
-                val visualization = sectionIdRenderer.createRoomIdRangeVisualization(
+                val visualization = roomIdRenderer.createRoomIdRangeVisualization(
                     position.x.toFloat(),
                     position.y.toFloat(),
                     position.z.toFloat(),

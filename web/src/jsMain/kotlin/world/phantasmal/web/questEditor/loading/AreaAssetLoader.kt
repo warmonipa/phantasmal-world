@@ -19,13 +19,13 @@ import world.phantasmal.web.core.rendering.conversion.*
 import world.phantasmal.web.core.rendering.disposeObject3DResources
 import world.phantasmal.web.externals.three.*
 import world.phantasmal.web.questEditor.models.AreaVariantModel
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.webui.DisposableContainer
 import kotlin.collections.set
 import kotlin.math.PI
 import kotlin.math.cos
 
-class AreaUserData(val section: SectionModel?, val areaObject: AreaObject)
+class AreaUserData(val room: RoomModel?, val areaObject: AreaObject)
 
 /**
  * Loads and caches area assets.
@@ -42,7 +42,7 @@ class AreaAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
                     getAreaAsset(episode, areaVariant, AssetType.Texture, ultimate)
                         .cursor(Endianness.Little),
                 ).unwrap()
-                val (renderObj3d, sections) = areaGeometryToObject3DAndSections(
+                val (renderObj3d, rooms) = areaGeometryToObject3DAndRooms(
                     renderObj,
                     xvm.textures,
                     episode,
@@ -56,9 +56,9 @@ class AreaAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
                 val collisionObj3d =
                     areaCollisionGeometryToObject3D(collisionObj, episode, areaVariant)
 
-                addSectionsToCollisionGeometry(collisionObj3d, renderObj3d)
+                addRoomsToCollisionGeometry(collisionObj3d, renderObj3d)
 
-                Geom(sections, renderObj3d, collisionObj3d)
+                Geom(rooms, renderObj3d, collisionObj3d)
             },
             { geom ->
                 disposeObject3DResources(geom.renderGeometry)
@@ -67,12 +67,12 @@ class AreaAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
         )
     )
 
-    suspend fun loadSections(
+    suspend fun loadRooms(
         episode: Episode,
         areaVariant: AreaVariantModel,
         ultimate: Boolean = false,
-    ): List<SectionModel> =
-        cache.get(EpisodeAndAreaVariant(episode, areaVariant, ultimate)).sections
+    ): List<RoomModel> =
+        cache.get(EpisodeAndAreaVariant(episode, areaVariant, ultimate)).rooms
 
     /** The returned object is not copyable because it contains non-serializable user data. */
     suspend fun loadRenderGeometry(
@@ -90,12 +90,12 @@ class AreaAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
     ): Object3D =
         cache.get(EpisodeAndAreaVariant(episode, areaVariant, ultimate)).collisionGeometry
 
-    fun getCachedSections(
+    fun getCachedRooms(
         episode: Episode,
         areaVariant: AreaVariantModel,
         ultimate: Boolean = false,
-    ): List<SectionModel>? =
-        cache.getIfPresentNow(EpisodeAndAreaVariant(episode, areaVariant, ultimate))?.sections
+    ): List<RoomModel>? =
+        cache.getIfPresentNow(EpisodeAndAreaVariant(episode, areaVariant, ultimate))?.rooms
 
     private suspend fun getAreaAsset(
         episode: Episode,
@@ -106,20 +106,20 @@ class AreaAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
         return assetLoader.loadArrayBuffer(areaAssetUrl(episode, areaVariant, type, ultimate))
     }
 
-    private fun addSectionsToCollisionGeometry(collisionGeom: Object3D, renderGeom: Object3D) {
+    private fun addRoomsToCollisionGeometry(collisionGeom: Object3D, renderGeom: Object3D) {
         for (collisionMesh in collisionGeom.children) {
             val geometry = (collisionMesh as Mesh).geometry
             geometry.computeBoundingBox()
             val origin = geometry.boundingBox?.getCenter(tmpVec) ?: continue
 
-            // Cast a ray downward from the center of the section.
+            // Cast a ray downward from the center of the room.
             raycaster.set(origin, DOWN)
             tmpIntersections.asJsArray().splice(0)
             val intersection1 = raycaster
                 .intersectObject(renderGeom, true, tmpIntersections)
                 .find { it.`object`.userData is AreaUserData }
 
-            // Cast a ray upward from the center of the section.
+            // Cast a ray upward from the center of the room.
             raycaster.set(origin, UP)
             tmpIntersections.asJsArray().splice(0)
             val intersection2 = raycaster
@@ -194,20 +194,20 @@ class AreaAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
         return "/areas/${baseName}${variantSuffix}${typeSuffix}"
     }
 
-    private fun areaGeometryToObject3DAndSections(
+    private fun areaGeometryToObject3DAndRooms(
         renderGeometry: AreaGeometry,
         textures: List<XvrTexture>,
         episode: Episode,
         areaVariant: AreaVariantModel,
-    ): Pair<Object3D, List<SectionModel>> {
+    ): Pair<Object3D, List<RoomModel>> {
         val fix = MANUAL_FIXES[Pair(episode, areaVariant.area.id)]
-        val sections = mutableMapOf<Int, SectionModel>()
+        val rooms = mutableMapOf<Int, RoomModel>()
 
         val group = renderGeometryToGroup(
             renderGeometry,
             textures,
             anisotropy = DEFAULT_TEXTURE_ANISOTROPY,
-        ) { renderSection, areaObj, mesh ->
+        ) { renderRoom, areaObj, mesh ->
             if (fix != null) {
                 if (fix.shouldRenderOnTop(areaObj.xjObject)) {
                     mesh.renderOrder = 1
@@ -218,12 +218,12 @@ class AreaAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
                 }
             }
 
-            val sectionModel = if (renderSection.id >= 0) {
-                sections.getOrPut(renderSection.id) {
-                    SectionModel(
-                        renderSection.id,
-                        vec3ToThree(renderSection.position),
-                        vec3ToEuler(renderSection.rotation),
+            val roomModel = if (renderRoom.id >= 0) {
+                rooms.getOrPut(renderRoom.id) {
+                    RoomModel(
+                        renderRoom.id,
+                        vec3ToThree(renderRoom.position),
+                        vec3ToEuler(renderRoom.rotation),
                         areaVariant,
                     )
                 }
@@ -232,12 +232,12 @@ class AreaAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
             }
 
             mesh.userData = AreaUserData(
-                sectionModel,
+                roomModel,
                 mesh.userData.unsafeCast<AreaObjectUserData>().areaObject,
             )
         }
 
-        return Pair(group, sections.values.toList())
+        return Pair(group, rooms.values.toList())
     }
 
     private fun areaCollisionGeometryToObject3D(
@@ -265,7 +265,7 @@ class AreaAssetLoader(private val assetLoader: AssetLoader) : DisposableContaine
     )
 
     private class Geom(
-        val sections: List<SectionModel>,
+        val rooms: List<RoomModel>,
         val renderGeometry: Object3D,
         val collisionGeometry: Object3D,
     )

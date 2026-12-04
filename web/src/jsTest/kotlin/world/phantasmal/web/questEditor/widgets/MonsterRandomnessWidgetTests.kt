@@ -26,7 +26,7 @@ class MonsterRandomnessWidgetTests : WebTestSuite {
         val event = QuestEventModel(
             id = 1,
             floorId = 0,
-            sectionId = 1,
+            roomId = 1,
             waveId = 1,
             delay = 0,
             unknown = 0,

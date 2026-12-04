@@ -33,11 +33,11 @@ class NpcPlacementPolicyTests : WebTestSuite {
     fun policies_are_isolated_between_editor_instances() = test {
         val first = NpcPlacementPolicy()
         val second = NpcPlacementPolicy()
-        val section = section(y = 7.0)
+        val room = room(y = 7.0)
         val firstNpc = createQuestNpcModel(NpcType.Booma, Episode.I, placementPolicy = first)
         val secondNpc = createQuestNpcModel(NpcType.Booma, Episode.I, placementPolicy = second)
-        firstNpc.setSection(section, keepRelativeTransform = true)
-        secondNpc.setSection(section, keepRelativeTransform = true)
+        firstNpc.setRoom(room, keepRelativeTransform = true)
+        secondNpc.setRoom(room, keepRelativeTransform = true)
 
         first.installGroundHeightProvider { _, _, _ -> 41.0 }
         second.installGroundHeightProvider { _, _, _ -> 83.0 }
@@ -51,9 +51,9 @@ class NpcPlacementPolicyTests : WebTestSuite {
     @Test
     fun provider_changes_invalidate_observed_world_positions() = test {
         val policy = NpcPlacementPolicy()
-        val section = section(y = 12.0)
+        val room = room(y = 12.0)
         val npc = createQuestNpcModel(NpcType.Booma, Episode.I, placementPolicy = policy)
-        npc.setSection(section, keepRelativeTransform = true)
+        npc.setRoom(room, keepRelativeTransform = true)
         val observedHeights = mutableListOf<Double>()
         disposer.add(npc.worldPosition.observeNow { observedHeights += it.y })
         var providerHeight = 64.0
@@ -93,14 +93,14 @@ class NpcPlacementPolicyTests : WebTestSuite {
             mapAreaId = 17
         }
         val model = QuestNpcModel(npc, waveId = 0, policy)
-        model.setSection(section(y = 5.0), keepRelativeTransform = true)
+        model.setRoom(room(y = 5.0), keepRelativeTransform = true)
         policy.installGroundHeightProvider { _, _, _ -> 21.0 }
 
         assertEquals(NpcType.Epsilon, model.type)
         assertEquals(41.0, model.worldPosition.value.y)
     }
 
-    private fun WebTestContext.section(y: Double) = SectionModel(
+    private fun WebTestContext.room(y: Double) = RoomModel(
         id = 1,
         position = Vector3(0.0, y, 0.0),
         rotation = euler(0.0, 0.0, 0.0),

@@ -432,7 +432,7 @@ class ChallengeModeSeedSimulationTests : LibTestSuite {
         val floorId = quest.events.first { it.isChallengeMode }.floorId
         val controlEvent = DatEvent(
             id = 0x7000,
-            sectionId = 0x7000,
+            roomId = 0x7000,
             wave = 1,
             delay = 10,
             actions = mutableListOf(),

@@ -251,7 +251,7 @@ private suspend fun planFloor(
             for (event in floorEventsById[eventId].orEmpty()) {
                 for (action in event.actions.value) {
                     when (action) {
-                        is QuestEventActionModel.Door.Unlock -> result += action.doorId.value
+                        is QuestEventActionModel.SetSwitchFlag -> result += action.switchFlag.value
                         is QuestEventActionModel.TriggerEvent -> pending += action.eventId.value
                         else -> Unit
                     }

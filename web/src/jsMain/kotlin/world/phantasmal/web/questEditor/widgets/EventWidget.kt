@@ -58,7 +58,7 @@ class EventWidget(
                         ctrl.selectEvent(null, false)
                     } else {
                         ctrl.selectEvent(event, false)
-                        mutateDeferred { ctrl.goToEventSection(event) }
+                        mutateDeferred { ctrl.goToEventRoom(event) }
                     }
                 }
             }
@@ -132,8 +132,8 @@ class EventWidget(
 
             table {
                 createIdRow(::showOverlay, ::hideOverlay) { isHovering = true; hoverTimerId = it }
-                createInputRow("Section:", event.sectionId, min = 0) { ctrl.setSectionId(event, it) }
-                createInputRow("Wave:", event.wave.map { it.id }, min = 1) { ctrl.setWaveId(event, it) }
+                createInputRow("Room:", event.roomId, min = 0) { ctrl.setRoomId(event, it) }
+                createInputRow("Wave number:", event.wave.map { it.id }, min = 1) { ctrl.setWaveId(event, it) }
                 createInputRow("Delay:", event.delay, min = 0) { ctrl.setDelay(event, it) }
                 createChallengeSettings()
             }

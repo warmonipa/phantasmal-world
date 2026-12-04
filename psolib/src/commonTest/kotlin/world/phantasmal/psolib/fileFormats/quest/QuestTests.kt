@@ -336,7 +336,7 @@ class QuestTests : LibTestSuite {
             val origObj = origQuest.objects[i]
             val newObj = newQuest.objects[i]
             assertEquals(origObj.floorId, newObj.floorId)
-            assertEquals(origObj.sectionId, newObj.sectionId)
+            assertEquals(origObj.roomId, newObj.roomId)
             assertEquals(origObj.position, newObj.position)
             assertEquals(origObj.type, newObj.type)
         }
@@ -347,7 +347,7 @@ class QuestTests : LibTestSuite {
             val origNpc = origQuest.npcs[i]
             val newNpc = newQuest.npcs[i]
             assertEquals(origNpc.floorId, newNpc.floorId)
-            assertEquals(origNpc.sectionId, newNpc.sectionId)
+            assertEquals(origNpc.roomId, newNpc.roomId)
             assertEquals(origNpc.position, newNpc.position)
             assertEquals(origNpc.type, newNpc.type)
         }
@@ -499,7 +499,7 @@ class QuestTests : LibTestSuite {
         val mappings = quest.challengeData.cmMonsterMappings
         assertTrue(mappings.isNotEmpty(), "1c1 must have CM monster mappings")
 
-        // Every spawn entry must have a valid section ID (not negative) and valid coords.
+        // Every spawn entry must have a valid room ID (not negative) and valid coords.
         for (spawn in spawns) {
             for (entry in spawn.entries) {
                 assertTrue(entry.x.isFinite(), "Spawn X must be finite in ${spawn.floorId}/${spawn.roomId}")

@@ -57,7 +57,7 @@ newserv documents `param6` as ignored on v2 and earlier. On v3 and later:
   player-room field on special maps.
 
 In the inspected BB player update loop, `0x02000000` skips one automatic
-nearest-section overwrite of the first field, then is cleared. It is not a
+nearest-room overwrite of the first field, then is cleared. It is not a
 persistent mode. newserv also describes effects on `TObjRaderCol`; the traced
 update loop alone does not establish all downstream radar behavior. Do not
 interpret this as a permanent minimap-disable switch or treat other values as
@@ -65,11 +65,11 @@ independent combinable flags.
 
 ## Why Forest and CCA need explicit room transitions
 
-The player's current room ID, geometry section IDs, and minimap room IDs are
+The player's current room ID, geometry room IDs (qedit calls these sections), and minimap room IDs are
 different concepts. "Gameplay room" is only shorthand for the player's room
 number used by game logic, not an original Sega field name.
 
-Ordinary position-based section detection updates player-room field 1. The
+Ordinary position-based room detection updates player-room field 1. The
 normal room getter uses field 2 instead on Forest 1/2, CCA, Jungle East/North,
 Mountain, Seaside, Seaside Night, Tower, and the De Rol Le/Barba Ray maps.
 Explicit setters maintain that second field. Pioneer 2 also receives the

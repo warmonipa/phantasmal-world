@@ -54,7 +54,7 @@ internal class CollisionWalkthroughPathfinder private constructor(
     override val seams: List<Pair<WalkthroughPoint, WalkthroughPoint>> = findSeams(triangles)
 
     /**
-     * Collision meshes of neighbouring map sections often meet along edges whose vertices don't
+     * Collision meshes of neighbouring map rooms often meet along edges whose vertices don't
      * coincide (T-junctions, tiny offsets), which three-pathfinding treats as separate groups.
      * Boundary edges of different groups lying on top of each other mark such a seam.
      */
@@ -78,7 +78,7 @@ internal class CollisionWalkthroughPathfinder private constructor(
         }
         val sides = listOf(0 to 1, 1 to 2, 2 to 0)
         // Collision geometry can contain the same triangle more than once (e.g. duplicated
-        // section meshes); count each distinct triangle's edges once.
+        // room meshes); count each distinct triangle's edges once.
         val distinctTriangles = mutableSetOf<String>()
         for (t in 0 until triangleCount) {
             val triangleKey = (0..2).map { i ->

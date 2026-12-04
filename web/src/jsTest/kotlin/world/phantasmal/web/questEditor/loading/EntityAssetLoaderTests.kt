@@ -45,7 +45,7 @@ class EntityAssetLoaderTests : WebTestSuite {
 
     @Test
     fun tower_terminal_variant_loads_its_textured_model() = testAsync {
-        // PW4 places type 0x223, param4=3, in Tower section 30.
+        // PW4 places type 0x223, param4=3, in Tower room 30.
         val terminal = QuestObject(ObjectType.LittleCryotube, floorId = 17)
         terminal.data.setInt(52, 3)
         val loader = EntityAssetLoader(AssetLoader(basePath = "/assets"))

@@ -12,7 +12,7 @@ import world.phantasmal.web.externals.three.PerspectiveCamera
 import world.phantasmal.web.externals.three.PlaneGeometry
 import world.phantasmal.web.externals.three.Vector3
 import world.phantasmal.web.questEditor.models.NpcPlacementPolicy
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.web.test.WebTestSuite
 import world.phantasmal.web.test.createQuestNpcModel
 import kotlin.math.PI
@@ -25,8 +25,8 @@ class NpcGroundingManagerTests : WebTestSuite {
     fun provider_is_ready_during_registration_and_reacts_to_geometry_changes() = test {
         val policy = NpcPlacementPolicy()
         val npc = createQuestNpcModel(NpcType.Booma, Episode.I, placementPolicy = policy)
-        npc.setSection(
-            SectionModel(
+        npc.setRoom(
+            RoomModel(
                 id = 1,
                 position = Vector3(0.0, 12.0, 0.0),
                 rotation = euler(0.0, 0.0, 0.0),

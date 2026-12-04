@@ -70,6 +70,38 @@ class EntityInfoWidgetTests : WebTestSuite {
     }
 
     @Test
+    fun object_info_labels_the_dat_fields_group_room_and_explains_group() = testAsync {
+        val obj = createQuestObjectModel(ObjectType.EventCollision)
+        obj.entity.group = 3
+        val store = components.questEditorStore
+        store.setCurrentQuest(createQuestModel(objects = listOf(obj)))
+        store.setSelectedEntity(obj)
+        val controller = disposer.add(EntityInfoController(
+            components.areaStore,
+            store,
+            components.questEditorUiStore,
+            components.asmStore,
+        ))
+        val widget = disposer.add(EntityInfoWidget(controller))
+        val text = widget.element.textContent ?: ""
+
+        assertTrue("Group:" in text)
+        assertTrue("Room:" in text)
+        assertFalse("Section:" in text, "text: $text")
+        assertFalse("Appear Flag" in text)
+        assertEquals("3", controller.group.value)
+        val tooltip = assertNotNull(
+            widget.element.querySelector("th[title^='0 = constructed when the floor loads']"),
+        )
+        assertEquals(
+            "0 = constructed when the floor loads; non-zero = constructed by the " +
+                "\"Construct objects\" event action or the unhide_obj script opcode for this " +
+                "room + group",
+            tooltip.getAttribute("title"),
+        )
+    }
+
+    @Test
     fun enemy_box_offers_go_to_event_and_explains_its_event_id() = testAsync {
         val box = createQuestObjectModel(ObjectType.EnemyTypeBoxBlue)
         val store = components.questEditorStore
@@ -201,7 +233,7 @@ class EntityInfoWidgetTests : WebTestSuite {
         assertTrue("NPC (Script)" in text)
         assertTrue("DACCI (27)" in text)
         assertTrue("Target 0x140" in text)
-        assertTrue("Wave:" in text)
+        assertTrue("Wave number:" in text)
         assertTrue("Script label:" in text)
         val button = assertNotNull(
             widget.element.querySelector("[title='Go to script label']") as? HTMLElement,

@@ -4,7 +4,7 @@ import world.phantasmal.psolib.Episode
 import world.phantasmal.web.questEditor.loading.AreaAssetLoader
 import world.phantasmal.web.questEditor.models.AreaModel
 import world.phantasmal.web.questEditor.models.AreaVariantModel
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.webui.stores.Store
 import world.phantasmal.psolib.fileFormats.quest.getAreasForEpisode as getAreasForEpisodeLib
 
@@ -32,16 +32,16 @@ class AreaStore(private val areaAssetLoader: AreaAssetLoader) : Store() {
     fun getVariant(episode: Episode, areaId: Int, variantId: Int): AreaVariantModel? =
         getArea(episode, areaId)?.areaVariants?.find { it.id == variantId }
 
-    suspend fun getSection(
+    suspend fun getRoom(
         episode: Episode,
         variant: AreaVariantModel,
-        sectionId: Int,
-    ): SectionModel? =
-        getSections(episode, variant).find { it.id == sectionId }
+        roomId: Int,
+    ): RoomModel? =
+        getRooms(episode, variant).find { it.id == roomId }
 
-    suspend fun getSections(episode: Episode, variant: AreaVariantModel): List<SectionModel> =
-        areaAssetLoader.loadSections(episode, variant)
+    suspend fun getRooms(episode: Episode, variant: AreaVariantModel): List<RoomModel> =
+        areaAssetLoader.loadRooms(episode, variant)
 
-    fun getLoadedSections(episode: Episode, variant: AreaVariantModel): List<SectionModel>? =
-        areaAssetLoader.getCachedSections(episode, variant)
+    fun getLoadedRooms(episode: Episode, variant: AreaVariantModel): List<RoomModel>? =
+        areaAssetLoader.getCachedRooms(episode, variant)
 }

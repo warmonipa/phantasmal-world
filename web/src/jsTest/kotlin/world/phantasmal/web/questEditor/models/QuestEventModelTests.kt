@@ -9,7 +9,7 @@ class QuestEventModelTests {
         val event = QuestEventModel(
             id = 1,
             floorId = 2,
-            sectionId = 3,
+            roomId = 3,
             waveId = 4,
             delay = 5,
             unknown = 6,

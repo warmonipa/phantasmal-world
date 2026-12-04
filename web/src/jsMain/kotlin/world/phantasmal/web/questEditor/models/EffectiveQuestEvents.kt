@@ -22,7 +22,7 @@ internal fun effectiveQuestEvents(
                 QuestEventModel(
                     id = wave.materializedEventId,
                     floorId = wave.floorId,
-                    sectionId = wave.roomId,
+                    roomId = wave.roomId,
                     waveId = wave.waveNumber,
                     delay = wave.delay,
                     unknown = 0,
@@ -37,12 +37,14 @@ internal fun effectiveQuestEvents(
 
 private fun copyEventAction(action: QuestEventActionModel): QuestEventActionModel =
     when (action) {
-        is QuestEventActionModel.SpawnNpcs ->
-            QuestEventActionModel.SpawnNpcs(action.sectionId.value, action.appearFlag.value)
-        is QuestEventActionModel.Door.Unlock ->
-            QuestEventActionModel.Door.Unlock(action.doorId.value)
-        is QuestEventActionModel.Door.Lock ->
-            QuestEventActionModel.Door.Lock(action.doorId.value)
+        is QuestEventActionModel.ConstructObjects ->
+            QuestEventActionModel.ConstructObjects(action.room.value, action.group.value)
+        is QuestEventActionModel.SetSwitchFlag ->
+            QuestEventActionModel.SetSwitchFlag(action.switchFlag.value)
+        is QuestEventActionModel.ClearSwitchFlag ->
+            QuestEventActionModel.ClearSwitchFlag(action.switchFlag.value)
+        is QuestEventActionModel.Preserved ->
+            QuestEventActionModel.Preserved(action.action)
         is QuestEventActionModel.TriggerEvent ->
             QuestEventActionModel.TriggerEvent(action.eventId.value)
     }

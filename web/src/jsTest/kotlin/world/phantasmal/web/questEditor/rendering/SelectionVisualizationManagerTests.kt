@@ -16,7 +16,7 @@ class SelectionVisualizationManagerTests : WebTestSuite {
     fun visualizations_follow_selection_and_rendered_object_visibility() = testAsync {
         val obj = createQuestObjectModel(ObjectType.ObjRoomID).apply {
             entity.data.setFloat(40, 2.0f)
-            setSectionInitialized()
+            setRoomInitialized()
         }
         components.questEditorStore.setCurrentQuest(createQuestModel(objects = listOf(obj)))
         val context = QuestRenderContext(
@@ -27,7 +27,7 @@ class SelectionVisualizationManagerTests : WebTestSuite {
             SelectionVisualizationManager(
                 components.questEditorStore,
                 context,
-                SectionIdRenderer(),
+                RoomIdRenderer(),
             )
         )
         disposer.add(context)

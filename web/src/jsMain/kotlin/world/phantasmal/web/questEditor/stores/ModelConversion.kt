@@ -28,29 +28,39 @@ fun convertQuestToModel(
             QuestEventModel(
                 event.id,
                 event.floorId,
-                event.sectionId.toInt(),
+                event.roomId.toInt(),
                 event.wave.toInt(),
                 event.delay.toInt(),
                 event.unknown.toInt(),
                 event.actions.mapTo(mutableListOf()) { action ->
                     when (action) {
-                        is DatEventAction.SpawnNpcs ->
-                            QuestEventActionModel.SpawnNpcs(
-                                action.sectionId.toInt(),
-                                action.appearFlag.toInt()
+                        is DatEventAction.ConstructObjects ->
+                            QuestEventActionModel.ConstructObjects(
+                                action.room.toInt(),
+                                action.group.toInt()
                             )
 
-                        is DatEventAction.Unlock ->
-                            QuestEventActionModel.Door.Unlock(action.doorId.toInt())
+                        is DatEventAction.SetSwitchFlag ->
+                            QuestEventActionModel.SetSwitchFlag(action.switchFlag.toInt())
 
-                        is DatEventAction.Lock ->
-                            QuestEventActionModel.Door.Lock(action.doorId.toInt())
+                        is DatEventAction.ClearSwitchFlag ->
+                            QuestEventActionModel.ClearSwitchFlag(action.switchFlag.toInt())
 
                         is DatEventAction.TriggerEvent ->
                             QuestEventActionModel.TriggerEvent(action.eventId)
+
+                        is DatEventAction.Nop,
+                        is DatEventAction.ConstructEnemies,
+                        is DatEventAction.ConstructEnemiesStop,
+                        is DatEventAction.Unrecognized ->
+                            QuestEventActionModel.Preserved(action)
                     }
                 },
-                event.cmWaveSettings
+                event.cmWaveSettings,
+                flags = event.flags.toInt(),
+                eventType = event.eventType.toInt(),
+                streamOffset = event.streamOffset,
+                streamLayout = event.streamLayout,
             )
         },
         quest.datUnknowns,
@@ -66,6 +76,7 @@ fun convertQuestToModel(
         binFormat = quest.binFormat,
         version = quest.version,
         floorMappingsFromScript = floorMappingsFromScript,
+        datLayout = quest.datLayout,
     )
 
 /**
@@ -88,22 +99,29 @@ fun convertQuestFromModel(quest: QuestModel, bytecodeIrOverride: BytecodeIr? = n
         quest.events.value.mapTo(mutableListOf()) { event ->
             DatEvent(
                 event.id.value,
-                event.sectionId.value.toShort(),
+                event.roomId.value.toShort(),
                 event.wave.value.id.toShort(),
                 event.delay.value.toShort(),
-                event.actions.value.mapTo(mutableListOf()) { action ->
+                // The client stops at a terminal action, so any action after one would be silently
+                // dead. Move terminal actions behind the rest (stable) instead of failing the
+                // save: the user's intent is that the other actions run.
+                event.actions.value.sortedBy { action ->
+                    action is QuestEventActionModel.Preserved && action.isTerminal
+                }.mapTo(mutableListOf()) { action ->
                     when (action) {
-                        is QuestEventActionModel.SpawnNpcs ->
-                            DatEventAction.SpawnNpcs(
-                                action.sectionId.value.toShort(),
-                                action.appearFlag.value.toShort(),
+                        is QuestEventActionModel.ConstructObjects ->
+                            DatEventAction.ConstructObjects(
+                                action.room.value.toShort(),
+                                action.group.value.toShort(),
                             )
 
-                        is QuestEventActionModel.Door.Unlock ->
-                            DatEventAction.Unlock(action.doorId.value.toShort())
+                        is QuestEventActionModel.SetSwitchFlag ->
+                            DatEventAction.SetSwitchFlag(action.switchFlag.value.toShort())
 
-                        is QuestEventActionModel.Door.Lock ->
-                            DatEventAction.Lock(action.doorId.value.toShort())
+                        is QuestEventActionModel.ClearSwitchFlag ->
+                            DatEventAction.ClearSwitchFlag(action.switchFlag.value.toShort())
+
+                        is QuestEventActionModel.Preserved -> action.action
 
                         is QuestEventActionModel.TriggerEvent ->
                             DatEventAction.TriggerEvent(action.eventId.value)
@@ -112,6 +130,10 @@ fun convertQuestFromModel(quest: QuestModel, bytecodeIrOverride: BytecodeIr? = n
                 event.floorId,
                 event.unknown.toShort(),
                 event.cmWaveSettings.value,
+                event.flags.toShort(),
+                event.eventType.toShort(),
+                event.streamOffset,
+                event.streamLayout,
             )
         },
         quest.datUnknowns.toMutableList(),
@@ -129,4 +151,5 @@ fun convertQuestFromModel(quest: QuestModel, bytecodeIrOverride: BytecodeIr? = n
         shiftJis = quest.shiftJis,
         binFormat = quest.binFormat,
         version = quest.version,
+        datLayout = quest.datLayout,
     )

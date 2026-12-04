@@ -168,7 +168,7 @@ class FreeRoamSaveTests : WebTestSuite {
 
     private fun WebTestContext.move(entity: QuestObjectModel, x: Double) {
         components.questEditorStore.executeAction(TranslateEntityCommand(
-            components.questEditorStore, entity, newSection = null, oldSection = null,
+            components.questEditorStore, entity, newRoom = null, oldRoom = null,
             newPosition = Vector3(x, 0.0, 0.0), oldPosition = entity.position.value.clone(),
             world = false,
         ))

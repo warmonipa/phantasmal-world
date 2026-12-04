@@ -7,6 +7,7 @@ import world.phantasmal.psolib.cursor.Cursor
 import world.phantasmal.psolib.cursor.WritableCursor
 import world.phantasmal.psolib.cursor.cursor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 private val logger = KotlinLogging.logger {}
@@ -19,9 +20,13 @@ private val logger = KotlinLogging.logger {}
 internal fun Float.safeRoundToInt(): Int =
     if (isNaN() || isInfinite()) 0 else roundToInt()
 
-private const val EVENT_ACTION_SPAWN_NPCS: Byte = 0x8
-private const val EVENT_ACTION_UNLOCK: Byte = 0xA
-private const val EVENT_ACTION_LOCK: Byte = 0xB
+private const val EVENT_ACTION_NOP: Byte = 0x0
+private const val EVENT_ACTION_STOP: Byte = 0x1
+private const val EVENT_ACTION_CONSTRUCT_OBJECTS: Byte = 0x8
+private const val EVENT_ACTION_CONSTRUCT_ENEMIES: Byte = 0x9
+private const val EVENT_ACTION_CONSTRUCT_ENEMIES_STOP: Byte = 0xD
+private const val EVENT_ACTION_SET_SWITCH_FLAG: Byte = 0xA
+private const val EVENT_ACTION_CLEAR_SWITCH_FLAG: Byte = 0xB
 private const val EVENT_ACTION_TRIGGER_EVENT: Byte = 0xC
 private const val CHALLENGE_MODE_EVENT_FLAG: Byte = 0x32
 private const val EVENT_SECTION_HEADER_SIZE = 16
@@ -45,6 +50,54 @@ class DatFile(
     val cmRandomSpawns: List<DatCmRandomSpawn> = emptyList(),
     val cmMonsterMappings: List<DatCmMonsterMapping> = emptyList(),
     val cmConfigPool: List<DatCmConfigPool> = emptyList(),
+    /**
+     * Where each section sat in the file this was parsed from, plus bytes after the terminator.
+     * Lets [writeDat] reproduce an unedited file byte-for-byte. Null for DATs built from scratch.
+     */
+    val layout: DatLayout? = null,
+)
+
+/** One section of the original file, in file order. */
+class DatSectionSlot(
+    val entityType: Int,
+    val floorId: Int,
+    /**
+     * The complete original section (header included) if parsing it produced no entities, so
+     * empty sections are not lost. Null for sections that produced entities.
+     */
+    val emptyRaw: ByteArray?,
+)
+
+class DatLayout(
+    val sections: List<DatSectionSlot>,
+    /** Everything from the terminator header to the end of the file, or null if there was none. */
+    val trailer: ByteArray?,
+)
+
+/**
+ * The original action stream area of an events section. Events that still encode to exactly the
+ * bytes found at their original offset can reuse the original layout (event order, shared or
+ * overlapping streams, padding).
+ */
+class DatEventStreamLayout(
+    /** Bytes from the action stream offset to the end of the section. */
+    val bytes: ByteArray,
+    val entryCount: Int,
+    /**
+     * The 4 format bytes of the events section header (0 = evt1, 'evt2' = challenge mode). Always
+     * written back, even when the action streams can't reuse the original layout.
+     */
+    val format: Int,
+    /**
+     * Original bytes between the end of the entry table and the action stream offset (empty in the
+     * common case). Kept so such sections can be written back unchanged.
+     */
+    val gap: ByteArray = ByteArray(0),
+    /**
+     * False when the original action stream offset points inside the entry table, which can't be
+     * reproduced. Only [format] is kept then.
+     */
+    val reusable: Boolean = true,
 )
 
 class DatEntity(
@@ -55,12 +108,20 @@ class DatEntity(
 
 class DatEvent(
     var id: Int,
-    var sectionId: Short,
+    /** The DAT room of the event (+0x08; qedit and community decompilations call it "section"). Not the player's Section ID colour. */
+    var roomId: Short,
+    /** The wave number the event constructs (+0x0A, newserv `wave_number`). */
     var wave: Short,
+    /**
+     * +0x0C. Evt1: low 16 bits of the u32 `delay`, in frames. Evt2: `min_delay`.
+     */
     var delay: Short,
     val actions: MutableList<DatEventAction>,
     /** Logical client floor from the DAT event section header. */
     var floorId: Int,
+    /**
+     * +0x0E. Evt1: high 16 bits of the u32 `delay`. Evt2: `max_delay`.
+     */
     var unknown: Short,
     /**
      * Challenge mode wave settings (4 bytes packed as int):
@@ -72,6 +133,13 @@ class DatEvent(
      * Non-null if and only if this event belongs to a challenge mode area.
      */
     var cmWaveSettings: Int? = null,
+    /** Event entry +0x04 (newserv `flags`), runtime state that is not used in DAT files. */
+    var flags: Short = 0,
+    /** Event entry +0x06 (newserv `event_type`), only 0 and 1 are valid. */
+    var eventType: Short = 1,
+    /** Original action stream offset, only meaningful together with [streamLayout]. */
+    var streamOffset: Int = 0,
+    var streamLayout: DatEventStreamLayout? = null,
 ) {
     /** Whether this event belongs to a challenge mode area. Derived from [cmWaveSettings]. */
     val isChallengeMode: Boolean get() = cmWaveSettings != null
@@ -89,21 +157,58 @@ class DatEvent(
 }
 
 sealed class DatEventAction {
-    class SpawnNpcs(
-        var sectionId: Short,
-        var appearFlag: Short,
+    /** 0x00 nop. */
+    class Nop : DatEventAction()
+
+    /**
+     * 0x08 construct_objects(room, group) (qedit calls the room "section"). Constructs the objects of
+     * [room] whose object group equals [group], see [QuestObject.group].
+     */
+    class ConstructObjects(
+        var room: Short,
+        var group: Short,
     ) : DatEventAction()
 
-    class Unlock(
-        var doorId: Short,
+    /** 0x09 construct_enemies(room, wave_number). */
+    class ConstructEnemies(
+        var room: Short,
+        var waveNumber: Short,
     ) : DatEventAction()
 
-    class Lock(
-        var doorId: Short,
+    /**
+     * 0x0D construct_enemies_stop(room, wave_number). The client ends the stream after it.
+     *
+     * [trailing] holds the original bytes that follow this action up to the next stream (never
+     * executed by the client, but kept so they are not silently dropped when the floor's streams
+     * are rewritten compactly).
+     */
+    class ConstructEnemiesStop(
+        var room: Short,
+        var waveNumber: Short,
+        val trailing: ByteArray = ByteArray(0),
+    ) : DatEventAction()
+
+    /** 0x0A set_switch_flag(id) (newserv name). Doors and other switch users watch the flag. */
+    class SetSwitchFlag(
+        var switchFlag: Short,
+    ) : DatEventAction()
+
+    /** 0x0B clear_switch_flag(id) (newserv name). */
+    class ClearSwitchFlag(
+        var switchFlag: Short,
     ) : DatEventAction()
 
     class TriggerEvent(
         var eventId: Int,
+    ) : DatEventAction()
+
+    /**
+     * An action code this editor doesn't know. Holds the raw bytes from the unknown code to the
+     * end of the stream (up to the next stream's start, or the end of the action area), so they
+     * are never silently dropped.
+     */
+    class Unrecognized(
+        val bytes: ByteArray,
     ) : DatEventAction()
 }
 
@@ -124,7 +229,7 @@ class DatUnknown(
 class DatCmRandomSpawn(
     /** Logical client floor from the DAT section header. */
     var floorId: Int,
-    /** Room ID from the internal room table (section within the floor). */
+    /** Room ID from the internal room table (the room within the floor). */
     var roomId: Int,
     val entries: MutableList<DatCmRandomSpawnEntry>,
 )
@@ -208,8 +313,11 @@ fun parseDat(cursor: Cursor): DatFile {
     val cmRandomSpawns = mutableListOf<DatCmRandomSpawn>()
     val cmMonsterMappings = mutableListOf<DatCmMonsterMapping>()
     val cmConfigPool = mutableListOf<DatCmConfigPool>()
+    val slots = mutableListOf<DatSectionSlot>()
+    var trailer: ByteArray? = null
 
     while (cursor.hasBytesLeft()) {
+        val sectionStart = cursor.position
         val entityType = cursor.int()
         val totalSize = cursor.int()
         // PSOBB calls this dat_table.floor_num. It selects a logical quest floor, not a map area.
@@ -217,6 +325,9 @@ fun parseDat(cursor: Cursor): DatFile {
         val entitiesSize = cursor.int()
 
         if (entityType == 0) {
+            // Keep the terminator and anything after it so an unedited file is written back as is.
+            cursor.seekStart(sectionStart)
+            trailer = cursor.byteArray(cursor.bytesLeft)
             break
         } else {
             require(entitiesSize == totalSize - DAT_HEADER_SIZE) {
@@ -224,6 +335,9 @@ fun parseDat(cursor: Cursor): DatFile {
             }
 
             val entitiesCursor = cursor.take(entitiesSize)
+            val producedBefore =
+                objs.size + npcs.size + events.size + cmRandomSpawns.size + cmConfigPool.size +
+                        unknowns.size
 
             when (entityType) {
                 DAT_ENTITY_TYPE_OBJ -> parseObjects(entitiesCursor, floorId, objs)
@@ -244,11 +358,29 @@ fun parseDat(cursor: Cursor): DatFile {
                 }
             }
 
+            // Leftover bytes (e.g. a partial entity at the end of an objs/npcs section) are not kept:
+            // they are dropped when the DAT is written. Listed as an exception in web/README.md.
             if (entitiesCursor.hasBytesLeft()) {
                 logger.warn {
                     "Read ${entitiesCursor.position} bytes instead of expected ${entitiesCursor.size} for entity type ${entityType}."
                 }
             }
+
+            val produced =
+                objs.size + npcs.size + events.size + cmRandomSpawns.size + cmConfigPool.size +
+                        unknowns.size > producedBefore
+            slots.add(
+                DatSectionSlot(
+                    entityType,
+                    floorId,
+                    emptyRaw = if (produced) {
+                        null
+                    } else {
+                        cursor.seekStart(sectionStart)
+                        cursor.byteArray(totalSize)
+                    },
+                )
+            )
         }
     }
 
@@ -260,6 +392,7 @@ fun parseDat(cursor: Cursor): DatFile {
         cmRandomSpawns,
         cmMonsterMappings,
         cmConfigPool,
+        DatLayout(slots, trailer),
     )
 }
 
@@ -485,18 +618,54 @@ private fun parseChallengeMonsterData(
 private fun parseEvents(cursor: Cursor, floorId: Int, events: MutableList<DatEvent>) {
     val actionsOffset = cursor.int()
     cursor.seek(4) // Always 0x10
-    val eventCount = cursor.int()
-    val eventTypeBytes = cursor.byteArray(4)
-    val eventType = eventTypeBytes[3]
+    // A negative count is read as 0 events (like the old `repeat(count)` did), everywhere below.
+    val eventCount = max(0, cursor.int())
+    val formatBytes = cursor.byteArray(4)
+    // newserv EventsSectionHeader.format: 0 = evt1, 'evt2' = evt2 (used by challenge mode).
+    val format = formatBytes[3]
 
-    val isChallengeMode = (eventType == CHALLENGE_MODE_EVENT_FLAG)
+    val isChallengeMode = (format == CHALLENGE_MODE_EVENT_FLAG)
+    val entrySize = if (isChallengeMode) 24 else 20
+
+    // Long: a huge count must not overflow into a bogus (even negative) table end.
+    val tableEnd = EVENT_SECTION_HEADER_SIZE.toLong() + entrySize.toLong() * eventCount
+    // The original layout (including any gap between the entry table and the streams) can be
+    // reproduced as long as the streams don't start inside the entry table.
+    val reusable = actionsOffset.toLong() in tableEnd..cursor.size.toLong()
+    cursor.seekStart(if (reusable) tableEnd.toInt() else min(max(0, actionsOffset), cursor.size))
+    val gap = if (reusable) cursor.byteArray(actionsOffset - tableEnd.toInt()) else ByteArray(0)
 
     cursor.seekStart(actionsOffset)
     val actionsCursor = cursor.take(cursor.bytesLeft)
+    val streamBytes = actionsCursor.byteArray(actionsCursor.size)
+    actionsCursor.seekStart(0)
+    cursor.seekStart(EVENT_SECTION_HEADER_SIZE)
+
+    val streamLayout = DatEventStreamLayout(
+        streamBytes,
+        eventCount,
+        formatBytes.fold(0) { acc, b -> (acc shl 8) or (b.toInt() and 0xFF) },
+        gap,
+        reusable,
+    )
+
+    // Every event's action offset is the last 4 bytes of its entry. Used to bound the raw bytes of
+    // an unrecognized action.
+    val streamStarts = (0 until min(eventCount, (cursor.size - EVENT_SECTION_HEADER_SIZE) / entrySize)).mapNotNull { i ->
+        val pos = EVENT_SECTION_HEADER_SIZE + i * entrySize + entrySize - 4
+        if (pos + 4 <= cursor.size) {
+            cursor.seekStart(pos)
+            cursor.int()
+        } else {
+            null
+        }
+    }.filter { it < actionsCursor.size }.distinct().sorted()
     cursor.seekStart(EVENT_SECTION_HEADER_SIZE)
 
     repeat(eventCount) {
-        events.add(parseSingleEvent(cursor, isChallengeMode, actionsCursor, floorId))
+        events.add(
+            parseSingleEvent(cursor, isChallengeMode, actionsCursor, floorId, streamStarts, streamLayout)
+        )
     }
 
     if (cursor.position != actionsOffset) {
@@ -532,13 +701,16 @@ private fun parseSingleEvent(
     isChallengeMode: Boolean,
     actionsCursor: Cursor,
     floorId: Int,
+    streamStarts: List<Int>,
+    streamLayout: DatEventStreamLayout?,
 ): DatEvent {
     val id = cursor.int()
 
-    // Skip 4 bytes (always 0x00010000)
-    cursor.seek(4)
+    // +0x04 flags (u16, runtime only) and +0x06 event_type (u16, 0 or 1).
+    val flags = cursor.short()
+    val eventType = cursor.short()
 
-    val sectionId = cursor.short()
+    val roomId = cursor.short()
     val wave = cursor.short()
     val delay = cursor.short()
     val unknown = cursor.short()
@@ -555,9 +727,10 @@ private fun parseSingleEvent(
     val eventActionsOffset = cursor.int()
 
     val actions: MutableList<DatEventAction> =
-        if (eventActionsOffset < actionsCursor.size) {
+        if (eventActionsOffset in 0 until actionsCursor.size) {
             actionsCursor.seekStart(eventActionsOffset)
-            parseEventActions(actionsCursor)
+            val limit = streamStarts.firstOrNull { it > eventActionsOffset } ?: actionsCursor.size
+            parseEventActions(actionsCursor, limit, eventPaddingByte(isChallengeMode))
         } else {
             logger.warn { "Invalid event actions offset $eventActionsOffset for event $id on floor $floorId." }
             mutableListOf()
@@ -565,42 +738,111 @@ private fun parseSingleEvent(
 
     return DatEvent(
         id,
-        sectionId,
+        roomId,
         wave,
         delay,
         actions,
         floorId,
         unknown,
         cmWaveSettings,
+        flags,
+        eventType,
+        streamOffset = eventActionsOffset,
+        streamLayout = streamLayout,
     )
 }
 
-private fun parseEventActions(cursor: Cursor): MutableList<DatEventAction> {
+/** The byte the compact writer aligns the action stream area with. */
+private fun eventPaddingByte(isChallengeMode: Boolean): Byte = if (isChallengeMode) 0 else -1
+
+/**
+ * Drops trailing [padding] bytes of [bytes], but keeps at least [keep] bytes.
+ *
+ * Used for the bytes of a terminal action that run up to the end of the action stream area: the
+ * original file's alignment padding sits there, and the compact writer pads again, so keeping it
+ * would make every edit + save + reload cycle add another round of padding. The price: a real
+ * operand byte that equals the padding value at the very end of the area is dropped as well. The
+ * client never executes those bytes (it stops at the terminal action), and the writer's padding
+ * restores up to 3 of them.
+ */
+private fun stripPadding(bytes: ByteArray, padding: Byte, keep: Int): ByteArray {
+    var end = bytes.size
+    while (end > keep && bytes[end - 1] == padding) end--
+    return if (end == bytes.size) bytes else bytes.copyOf(end)
+}
+
+/**
+ * Reads actions until a stop, a terminal action or the end of the data. [limit] is the start of
+ * the next stream, or the end of [cursor] for the last stream of the area.
+ */
+private fun parseEventActions(cursor: Cursor, limit: Int, padding: Byte): MutableList<DatEventAction> {
     val actions = mutableListOf<DatEventAction>()
 
     outer@ while (cursor.hasBytesLeft()) {
-        when (val type = cursor.byte()) {
-            (1).toByte() -> break@outer
+        val start = cursor.position
+        val type = cursor.byte()
 
-            EVENT_ACTION_SPAWN_NPCS ->
+        val operandSize = when (type) {
+            EVENT_ACTION_CONSTRUCT_OBJECTS, EVENT_ACTION_CONSTRUCT_ENEMIES,
+            EVENT_ACTION_CONSTRUCT_ENEMIES_STOP -> 4
+            EVENT_ACTION_SET_SWITCH_FLAG, EVENT_ACTION_CLEAR_SWITCH_FLAG -> 2
+            EVENT_ACTION_TRIGGER_EVENT -> 4
+            else -> 0
+        }
+
+        if (cursor.bytesLeft < operandSize) {
+            // Operand cut off by the end of the data: keep the bytes instead of failing the file.
+            logger.warn { "Truncated operand for event action type ${type}, keeping the remaining bytes." }
+            cursor.seekStart(start)
+            actions.add(DatEventAction.Unrecognized(cursor.byteArray(cursor.size - start)))
+            break@outer
+        }
+
+        when (type) {
+            EVENT_ACTION_STOP -> break@outer
+
+            EVENT_ACTION_NOP -> actions.add(DatEventAction.Nop())
+
+            EVENT_ACTION_CONSTRUCT_OBJECTS ->
                 actions.add(
-                    DatEventAction.SpawnNpcs(
-                        sectionId = cursor.short(),
-                        appearFlag = cursor.short(),
+                    DatEventAction.ConstructObjects(
+                        room = cursor.short(),
+                        group = cursor.short(),
                     )
                 )
 
-            EVENT_ACTION_UNLOCK ->
+            EVENT_ACTION_CONSTRUCT_ENEMIES ->
                 actions.add(
-                    DatEventAction.Unlock(
-                        doorId = cursor.short(),
+                    DatEventAction.ConstructEnemies(
+                        room = cursor.short(),
+                        waveNumber = cursor.short(),
                     )
                 )
 
-            EVENT_ACTION_LOCK ->
+            EVENT_ACTION_CONSTRUCT_ENEMIES_STOP -> {
+                val room = cursor.short()
+                val waveNumber = cursor.short()
+                // The client ends the stream here, but keep whatever follows up to the next
+                // stream so a compact rewrite doesn't drop it.
+                val end = if (limit > cursor.position) limit else cursor.position
+                var trailing = cursor.byteArray(min(end, cursor.size) - cursor.position)
+                // Only for the last stream: bytes before the next stream are never padding.
+                if (end >= cursor.size) trailing = stripPadding(trailing, padding, 0)
+                actions.add(DatEventAction.ConstructEnemiesStop(room, waveNumber, trailing))
+                break@outer
+            }
+
+            EVENT_ACTION_SET_SWITCH_FLAG ->
                 actions.add(
-                    DatEventAction.Lock(
-                        doorId = cursor.short(),
+                    DatEventAction.SetSwitchFlag(
+                        switchFlag = cursor.short(),
+                    )
+                )
+
+            EVENT_ACTION_CLEAR_SWITCH_FLAG ->
+                actions.add(
+                    DatEventAction.ClearSwitchFlag(
+                        switchFlag = cursor.short(),
                     )
                 )
 
@@ -612,13 +854,78 @@ private fun parseEventActions(cursor: Cursor): MutableList<DatEventAction> {
                 )
 
             else -> {
-                logger.warn { "Unexpected event action type ${type}." }
+                logger.warn { "Unexpected event action type ${type}, keeping the remaining bytes." }
+                cursor.seekStart(start)
+                // Deliberately not truncated at the first 0x01: the operand length of an unknown
+                // action code is unknown, so cutting there could slice an operand. The bytes may
+                // therefore include the original file's trailing padding, which is kept as is.
+                val end = if (limit > start) min(limit, cursor.size) else cursor.size
+                var bytes = cursor.byteArray(end - start)
+                // Only for the last stream, see stripPadding. The type byte itself stays.
+                if (end >= cursor.size) bytes = stripPadding(bytes, padding, 1)
+                actions.add(DatEventAction.Unrecognized(bytes))
                 break@outer
             }
         }
     }
 
     return actions
+}
+
+/** Encodes [actions] including the stop byte unless the last action already ends the stream. */
+private fun encodeEventActions(actions: List<DatEventAction>): ByteArray {
+    val out = ArrayList<Byte>()
+
+    fun short(v: Short) {
+        out.add(v.toByte())
+        out.add((v.toInt() shr 8).toByte())
+    }
+
+    // The client stops at a terminal action, so anything after it would be dead. Move terminal
+    // actions to the end (stable). Parsed streams already end with theirs.
+    val ordered = actions.sortedBy { it is DatEventAction.ConstructEnemiesStop || it is DatEventAction.Unrecognized }
+
+    for (action in ordered) {
+        when (action) {
+            is DatEventAction.Nop -> out.add(EVENT_ACTION_NOP)
+            is DatEventAction.ConstructObjects -> {
+                out.add(EVENT_ACTION_CONSTRUCT_OBJECTS)
+                short(action.room)
+                short(action.group)
+            }
+            is DatEventAction.ConstructEnemies -> {
+                out.add(EVENT_ACTION_CONSTRUCT_ENEMIES)
+                short(action.room)
+                short(action.waveNumber)
+            }
+            is DatEventAction.ConstructEnemiesStop -> {
+                out.add(EVENT_ACTION_CONSTRUCT_ENEMIES_STOP)
+                short(action.room)
+                short(action.waveNumber)
+                action.trailing.forEach { out.add(it) }
+            }
+            is DatEventAction.SetSwitchFlag -> {
+                out.add(EVENT_ACTION_SET_SWITCH_FLAG)
+                short(action.switchFlag)
+            }
+            is DatEventAction.ClearSwitchFlag -> {
+                out.add(EVENT_ACTION_CLEAR_SWITCH_FLAG)
+                short(action.switchFlag)
+            }
+            is DatEventAction.TriggerEvent -> {
+                out.add(EVENT_ACTION_TRIGGER_EVENT)
+                for (shift in 0..24 step 8) out.add((action.eventId shr shift).toByte())
+            }
+            is DatEventAction.Unrecognized -> action.bytes.forEach { out.add(it) }
+        }
+    }
+
+    val last = ordered.lastOrNull()
+    if (last !is DatEventAction.ConstructEnemiesStop && last !is DatEventAction.Unrecognized) {
+        out.add(EVENT_ACTION_STOP)
+    }
+
+    return out.toByteArray()
 }
 
 fun writeDat(dat: DatFile): Buffer {
@@ -652,6 +959,11 @@ fun writeDat(dat: DatFile): Buffer {
         cursor.writeByteArray(unknown.data)
     }
 
+    val layout = dat.layout
+    if (layout != null) {
+        return writeWithLayout(buffer.cursor().byteArray(cursor.position), layout)
+    }
+
     // Final header.
     cursor.writeInt(0)
     cursor.writeInt(0)
@@ -659,6 +971,52 @@ fun writeDat(dat: DatFile): Buffer {
     cursor.writeInt(0)
 
     return buffer
+}
+
+/**
+ * Puts the freshly written [sections] into the order of the original file. Sections that were
+ * empty in the original are restored verbatim unless they gained content. Sections that aren't in
+ * the original (e.g. a new floor) go after the original ones, in the default order.
+ */
+private fun writeWithLayout(sections: ByteArray, layout: DatLayout): Buffer {
+    class Block(val type: Int, val floor: Int, val bytes: ByteArray)
+
+    fun int(offset: Int) =
+        (sections[offset].toInt() and 0xFF) or
+                ((sections[offset + 1].toInt() and 0xFF) shl 8) or
+                ((sections[offset + 2].toInt() and 0xFF) shl 16) or
+                ((sections[offset + 3].toInt() and 0xFF) shl 24)
+
+    val blocks = mutableListOf<Block>()
+    var pos = 0
+    while (pos + DAT_HEADER_SIZE <= sections.size) {
+        val total = int(pos + 4)
+        blocks.add(Block(int(pos), int(pos + 8), sections.copyOfRange(pos, pos + total)))
+        pos += total
+    }
+
+    val out = ArrayList<ByteArray>()
+    val remaining = blocks.toMutableList()
+
+    for (slot in layout.sections) {
+        val block = remaining.firstOrNull { it.type == slot.entityType && it.floor == slot.floorId }
+        if (block != null) {
+            remaining.remove(block)
+            out.add(block.bytes)
+        } else if (slot.emptyRaw != null) {
+            out.add(slot.emptyRaw)
+        }
+    }
+    remaining.forEach { out.add(it.bytes) }
+    layout.trailer?.let { out.add(it) }
+
+    val all = ByteArray(out.sumOf { it.size })
+    var offset = 0
+    for (part in out) {
+        part.copyInto(all, offset)
+        offset += part.size
+    }
+    return Buffer.fromByteArray(all, Endianness.Little)
 }
 
 /**
@@ -676,17 +1034,7 @@ fun writeEventDataForFloor(events: List<DatEvent>, floorId: Int): Buffer? {
     val eventSize = if (isChallengeMode) 24 else 20
     val actionsOffset = EVENT_SECTION_HEADER_SIZE + eventSize * floorEvents.size
 
-    val estimatedActionsSize: Int = floorEvents.sumOf { event ->
-        val actionBytes: Int = event.actions.sumOf { action ->
-            when (action) {
-                is DatEventAction.SpawnNpcs -> 5
-                is DatEventAction.Unlock -> 3
-                is DatEventAction.Lock -> 3
-                is DatEventAction.TriggerEvent -> 5
-            } as Int
-        }
-        actionBytes + 1 // end byte (0x01)
-    }
+    val estimatedActionsSize: Int = floorEvents.sumOf { encodeEventActions(it.actions).size }
     val buffer = Buffer.withCapacity(
         max(actionsOffset + estimatedActionsSize + 4, actionsOffset + 4),
         Endianness.Little,
@@ -717,7 +1065,7 @@ fun writeEventDataForFloor(events: List<DatEvent>, floorId: Int): Buffer? {
 
     cursor.seekStart(actionsOffset + eventActionsOffset)
 
-    val paddingByte: Byte = if (isChallengeMode) 0 else -1
+    val paddingByte = eventPaddingByte(isChallengeMode)
     while ((cursor.position - actionsOffset) % 4 != 0) {
         cursor.writeByte(paddingByte)
     }
@@ -789,14 +1137,21 @@ private fun writeEvents(cursor: WritableCursor, events: List<DatEvent>) {
         // Event header.
         val startPos = cursor.position
         val eventSize = if (isChallengeMode) 24 else 20  // CM events: 20 + 4 wave settings = 24
+        val template = reusableStreamLayout(floorEvents, isChallengeMode)
         // Absolute offset.
-        val actionsOffset = startPos + EVENT_SECTION_HEADER_SIZE + eventSize * floorEvents.size
+        val actionsOffset = startPos + EVENT_SECTION_HEADER_SIZE + eventSize * floorEvents.size +
+                (template?.gap?.size ?: 0)
         cursor.size = max(actionsOffset, cursor.size)
 
         cursor.writeInt(actionsOffset - startPos)
         cursor.writeInt(0x10)
         cursor.writeInt(floorEvents.size)
-        if (isChallengeMode) {
+        val originalFormat = floorEvents.firstOrNull()?.streamLayout?.format
+            ?.takeIf { (it and 0xFF == CHALLENGE_MODE_EVENT_FLAG.toInt()) == isChallengeMode }
+        if (originalFormat != null) {
+            // Write back the original 4 format bytes (kept in file order, see parseEvents).
+            for (shift in 24 downTo 0 step 8) cursor.writeByte((originalFormat shr shift).toByte())
+        } else if (isChallengeMode) {
             // "evt" marker followed by challenge mode flag
             cursor.writeByte('e'.code.toByte())
             cursor.writeByte('v'.code.toByte())
@@ -809,20 +1164,31 @@ private fun writeEvents(cursor: WritableCursor, events: List<DatEvent>) {
             cursor.writeByte(0)
         }
 
-        // Relative offset.
-        var eventActionsOffset = 0
+        if (template != null) {
+            // Unedited event actions: keep the original stream area (order, shared offsets,
+            // padding) and each event's original offset.
+            for (event in floorEvents) {
+                writeEventEntry(cursor, event, isChallengeMode, event.streamOffset)
+            }
+            cursor.seekStart(actionsOffset - template.gap.size)
+            cursor.writeByteArray(template.gap)
+            cursor.writeByteArray(template.bytes)
+        } else {
+            // Relative offset.
+            var eventActionsOffset = 0
 
-        for (event in floorEvents) {
-            eventActionsOffset = writeSingleEvent(
-                cursor, event, isChallengeMode, actionsOffset, eventActionsOffset,
-            )
-        }
+            for (event in floorEvents) {
+                eventActionsOffset = writeSingleEvent(
+                    cursor, event, isChallengeMode, actionsOffset, eventActionsOffset,
+                )
+            }
 
-        cursor.seekStart(actionsOffset + eventActionsOffset)
+            cursor.seekStart(actionsOffset + eventActionsOffset)
 
-        val paddingByte: Byte = if (isChallengeMode) 0 else -1
-        while ((cursor.position - actionsOffset) % 4 != 0) {
-            cursor.writeByte(paddingByte)
+            val paddingByte = eventPaddingByte(isChallengeMode)
+            while ((cursor.position - actionsOffset) % 4 != 0) {
+                cursor.writeByte(paddingByte)
+            }
         }
 
         val endPos = cursor.position
@@ -838,22 +1204,64 @@ private fun writeEvents(cursor: WritableCursor, events: List<DatEvent>) {
 }
 
 /**
- * Writes a single event's fields and actions to the cursor.
- * Returns the updated eventActionsOffset (relative to the actions section start).
+ * Returns the original action stream area if every event of the floor still encodes to exactly
+ * the bytes at its original offset, so the original layout can be written back unchanged.
  */
-private fun writeSingleEvent(
+private fun reusableStreamLayout(
+    floorEvents: List<DatEvent>,
+    isChallengeMode: Boolean,
+): DatEventStreamLayout? {
+    val template = floorEvents.firstOrNull()?.streamLayout ?: return null
+
+    if (!template.reusable || template.entryCount != floorEvents.size ||
+        (template.format and 0xFF == CHALLENGE_MODE_EVENT_FLAG.toInt()) != isChallengeMode
+    ) {
+        return null
+    }
+
+    for (event in floorEvents) {
+        if (event.streamLayout !== template) return null
+
+        val start = event.streamOffset
+
+        // An offset past the end of the stream area has no actions at all, but is kept as is.
+        if (event.actions.isEmpty() && start !in 0 until template.bytes.size) continue
+
+        val encoded = encodeEventActions(event.actions)
+
+        if (start < 0) return null
+
+        // The original last stream may run to the very end of the area without a 0x01 stop byte,
+        // in which case the encoder's extra trailing 0x01 is not a difference.
+        var compareSize = encoded.size
+        if (start + compareSize == template.bytes.size + 1 && encoded.last() == EVENT_ACTION_STOP) {
+            compareSize--
+        }
+
+        if (start + compareSize > template.bytes.size) return null
+
+        for (i in 0 until compareSize) {
+            if (template.bytes[start + i] != encoded[i]) return null
+        }
+    }
+
+    return template
+}
+
+/** Writes the fixed-size event entry. [actionsOffset] is relative to the action stream start. */
+private fun writeEventEntry(
     cursor: WritableCursor,
     event: DatEvent,
     isChallengeMode: Boolean,
     actionsOffset: Int,
-    eventActionsOffset: Int,
-): Int {
+) {
     cursor.writeInt(event.id)
 
-    // Constant 0x00010000
-    cursor.writeInt(0x10000)
+    // +0x04 flags, +0x06 event_type
+    cursor.writeShort(event.flags)
+    cursor.writeShort(event.eventType)
 
-    cursor.writeShort(event.sectionId)
+    cursor.writeShort(event.roomId)
     cursor.writeShort(event.wave)
     cursor.writeShort(event.delay)
     cursor.writeShort(event.unknown)
@@ -864,36 +1272,26 @@ private fun writeSingleEvent(
     }
 
     // Actions offset is a 4-byte int, relative to the actions section start.
-    cursor.writeInt(eventActionsOffset)
+    cursor.writeInt(actionsOffset)
+}
+
+/**
+ * Writes a single event's fields and actions to the cursor.
+ * Returns the updated eventActionsOffset (relative to the actions section start).
+ */
+private fun writeSingleEvent(
+    cursor: WritableCursor,
+    event: DatEvent,
+    isChallengeMode: Boolean,
+    actionsOffset: Int,
+    eventActionsOffset: Int,
+): Int {
+    writeEventEntry(cursor, event, isChallengeMode, eventActionsOffset)
 
     val nextEventPos = cursor.position
 
     cursor.seekStart(actionsOffset + eventActionsOffset)
-
-    for (action in event.actions) {
-        when (action) {
-            is DatEventAction.SpawnNpcs -> {
-                cursor.writeByte(EVENT_ACTION_SPAWN_NPCS)
-                cursor.writeShort(action.sectionId)
-                cursor.writeShort(action.appearFlag)
-            }
-            is DatEventAction.Unlock -> {
-                cursor.writeByte(EVENT_ACTION_UNLOCK)
-                cursor.writeShort(action.doorId)
-            }
-            is DatEventAction.Lock -> {
-                cursor.writeByte(EVENT_ACTION_LOCK)
-                cursor.writeShort(action.doorId)
-            }
-            is DatEventAction.TriggerEvent -> {
-                cursor.writeByte(EVENT_ACTION_TRIGGER_EVENT)
-                cursor.writeInt(action.eventId)
-            }
-        }
-    }
-
-    // End of event actions.
-    cursor.writeByte(1)
+    cursor.writeByteArray(encodeEventActions(event.actions))
 
     val newActionsOffset = cursor.position - actionsOffset
 
@@ -910,6 +1308,10 @@ private fun writeChallengeRandomSpawns(
     val grouped = spawns.groupBy { it.floorId }
 
     for ((floorId, unsortedRoomSpawns) in grouped) {
+        // The BB client binary-searches this room table (ep1cm_shuffle_spawn_list_for_section in the
+        // decompiled client; newserv Map.hh RandomEnemyLocationsHeader says the same), and an
+        // unsorted table makes lookups miss silently, so always write it sorted even if the source
+        // file wasn't.
         val roomSpawns = unsortedRoomSpawns.sortedBy { it.roomId }
         require(roomSpawns.all { it.roomId in 0..0xFFFF }) {
             "Challenge Mode room IDs must be between 0 and 65535."

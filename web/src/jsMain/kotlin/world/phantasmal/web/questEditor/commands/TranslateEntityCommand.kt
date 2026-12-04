@@ -8,8 +8,8 @@ import world.phantasmal.web.questEditor.stores.QuestEditorStore
 class TranslateEntityCommand(
     private val questEditorStore: QuestEditorStore,
     private val entity: QuestEntityModel<*, *>,
-    private val newSection: Int?,
-    private val oldSection: Int?,
+    private val newRoom: Int?,
+    private val oldRoom: Int?,
     private val newPosition: Vector3,
     private val oldPosition: Vector3,
     private val world: Boolean,
@@ -18,17 +18,17 @@ class TranslateEntityCommand(
 
     override fun execute() {
         if (world) {
-            questEditorStore.setEntityWorldPosition(entity, newSection, newPosition)
+            questEditorStore.setEntityWorldPosition(entity, newRoom, newPosition)
         } else {
-            questEditorStore.setEntityPosition(entity, newSection, newPosition)
+            questEditorStore.setEntityPosition(entity, newRoom, newPosition)
         }
     }
 
     override fun undo() {
         if (world) {
-            questEditorStore.setEntityWorldPosition(entity, oldSection, oldPosition)
+            questEditorStore.setEntityWorldPosition(entity, oldRoom, oldPosition)
         } else {
-            questEditorStore.setEntityPosition(entity, oldSection, oldPosition)
+            questEditorStore.setEntityPosition(entity, oldRoom, oldPosition)
         }
     }
 }

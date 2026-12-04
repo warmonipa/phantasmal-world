@@ -76,9 +76,9 @@ the base Mag. Do not show a named Saber as a guaranteed result in this mode.
 
 For the Stage 2 examples:
 
-- Floor 3 / section 30's Saber +10 box has param1 `0`, param3 `1`: specified item.
+- Floor 3 / room 30's Saber +10 box has param1 `0`, param3 `1`: specified item.
 - Its other six specialized boxes have param1 `0`, param3 `0`: generated categories.
-- Floor 6 / section 5's Barrier, Core Shield and Shield use param1 `0`, param3 `1`;
+- Floor 6 / room 5's Barrier, Core Shield and Shield use param1 `0`, param3 `1`;
   its random armor and weapon boxes use `0`, `0`.
 
 The Desert crystal box (`0x038D`) is different: param1 is **Contents type**, with
@@ -155,9 +155,9 @@ explanation, not a confirmed historical design decision.
 `Challenge Stage 2 [BB-E].qst`, SHA-256
 `87362dfd57988e87cb1f37ce20a794076288dc085daacf3b61e2c7488340b173`:
 
-- Floor 3, section 30: `[0, 1, 1, 00000000, 0A000000, 00000000]` -> Saber +10.
+- Floor 3, room 30: `[0, 1, 1, 00000000, 0A000000, 00000000]` -> Saber +10.
   The other six specialized boxes have param3 zero: two weapons, two armors, two tools.
-- Floor 6, section 5: exact `01010000`, `01010200`, `01010100` -> Barrier, Core Shield,
+- Floor 6, room 5: exact `01010000`, `01010200`, `01010100` -> Barrier, Core Shield,
   Shield respectively; two remaining boxes generate random armor and weapon drops.
 
 Tests cover these independent extracted words, category-specific layouts, signed percentages,

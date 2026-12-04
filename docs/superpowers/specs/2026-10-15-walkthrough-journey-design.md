@@ -31,9 +31,9 @@ Measured on the test corpus (`psolib/src/commonTest/resources/quests`).
   a player appears when entering a floor forwards; Return flag 1 sets where they appear when coming
   back from a later floor. Pioneer 2 has Return flag 1 sets next to the Ragol teleporter, used when
   returning from Ragol. (`1-2 torrential woods`, `6-1 spaceship 1`, `fragments of a memory`.)
-- Splits are expressed as per-slot Player Sets in different sections of the same floor: e.g.
-  `6-1 spaceship 1` floor 3 puts slots 0/2 in section 1 and slots 1/3 in section 8; battle quests
-  and Challenge `2c2` put each slot in its own section. All of them converge on shared exits.
+- Splits are expressed as per-slot Player Sets in different rooms of the same floor: e.g.
+  `6-1 spaceship 1` floor 3 puts slots 0/2 in room 1 and slots 1/3 in room 8; battle quests
+  and Challenge `2c2` put each slot in its own room. All of them converge on shared exits.
 - Return flag 1 sets often sit next to the exit used to go forward on that floor (Forest 1 → the
   teleporter to Forest 2; spaceship pairs → their own teleporter), but the rule is not general:
   in 179 parsed quests, 554 slot markers are near an exit and 931 are not. It can only break ties.
@@ -46,7 +46,7 @@ Measured on the test corpus (`psolib/src/commonTest/resources/quests`).
 - 22 of 179 quests have no `set_mainwarp`: all Challenge quests, Maximum Attack events,
   `seat of the heart`, `phantasmal world 4` and two EP4 solo quests. They do not start through
   the Pioneer 2 Ragol teleporter.
-- Same-floor warps connect sections of one floor: split start rooms in `2c2` floor 3 reach the
+- Same-floor warps connect rooms of one floor: split start rooms in `2c2` floor 3 reach the
   shared teleporter through them. `fragments of a memory` floor 8 stacks dozens of site-to-site
   warps with different destinations at the same three points; which one is active is decided at
   runtime.

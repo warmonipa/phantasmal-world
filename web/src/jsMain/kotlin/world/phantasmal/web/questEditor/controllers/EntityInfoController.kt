@@ -366,15 +366,16 @@ class EntityInfoController(
         }
     }
 
-    val appearFlag: Cell<String> = questEditorStore.selectedEntity
+    /** DAT object `group` (newserv name, +0x0A). */
+    val group: Cell<String> = questEditorStore.selectedEntity
         .map { entity ->
-            if (entity is QuestObjectModel) entity.entity.groupId.toString() else ""
+            if (entity is QuestObjectModel) entity.entity.group.toString() else ""
         }
 
-    val appearFlagHidden: Cell<Boolean> = questEditorStore.selectedEntity.map { it !is QuestObjectModel }
+    val groupHidden: Cell<Boolean> = questEditorStore.selectedEntity.map { it !is QuestObjectModel }
 
-    val sectionId: Cell<Int> = questEditorStore.selectedEntity
-        .flatMap { it?.sectionId ?: zeroIntCell() }
+    val roomId: Cell<Int> = questEditorStore.selectedEntity
+        .flatMap { it?.roomId ?: zeroIntCell() }
 
     val waveId: Cell<Int> = questEditorStore.selectedEntity
         .flatMap { entity ->
@@ -451,26 +452,26 @@ class EntityInfoController(
         asmStore.goToLabelRange(range)
     }
 
-    suspend fun setSectionId(sectionId: Int) {
+    suspend fun setRoomId(roomId: Int) {
         if (!editingEnabled.value) return
         questEditorStore.currentQuest.value?.let { quest ->
             questEditorStore.selectedEntity.value?.let { entity ->
                 val variant = quest.floorToVariantMap[entity.floorId]
                     ?: quest.areaVariants.value.firstOrNull { it.area.id == entity.floorId }
                     ?: return
-                val section = areaStore.getSection(
+                val room = areaStore.getRoom(
                     variant.episode,
                     variant,
-                    sectionId,
+                    roomId,
                 )
                 questEditorStore.executeAction(
-                    EditEntitySectionCommand(
+                    EditEntityRoomCommand(
                         questEditorStore,
                         entity,
-                        sectionId,
-                        section,
-                        entity.sectionId.value,
-                        entity.section.value,
+                        roomId,
+                        room,
+                        entity.roomId.value,
+                        entity.room.value,
                     )
                 )
             }
@@ -537,8 +538,8 @@ class EntityInfoController(
             TranslateEntityCommand(
                 questEditorStore,
                 entity,
-                newSection = null,
-                oldSection = null,
+                newRoom = null,
+                oldRoom = null,
                 newPosition = Vector3(x, y, z),
                 oldPosition = entity.position.value,
                 world = false,
@@ -574,8 +575,8 @@ class EntityInfoController(
             TranslateEntityCommand(
                 questEditorStore,
                 entity,
-                newSection = null,
-                oldSection = null,
+                newRoom = null,
+                oldRoom = null,
                 newPosition = Vector3(x, y, z),
                 oldPosition = entity.worldPosition.value,
                 world = true,

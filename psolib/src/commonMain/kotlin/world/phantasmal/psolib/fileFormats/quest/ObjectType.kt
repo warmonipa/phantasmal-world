@@ -244,7 +244,7 @@ enum class ObjectType(
             ),
             EntityProp(
                 name = "Room update mode", offset = 60, type = EntityPropType.I32,
-                description = "Ignored in v2 and earlier. In v3 and later, 65536 (0x00010000) writes only the first player room field and sets flag 0x02000000. In BB, this skips one automatic section update, then clears. Other values use the normal setter, also updating the second room field on special maps such as Forest and the CCA family.",
+                description = "Ignored in v2 and earlier. In v3 and later, 65536 (0x00010000) writes only the first player room field and sets flag 0x02000000. In BB, this skips one automatic room update, then clears. Other values use the normal setter, also updating the second room field on special maps such as Forest and the CCA family.",
             ),
         ),
     ),

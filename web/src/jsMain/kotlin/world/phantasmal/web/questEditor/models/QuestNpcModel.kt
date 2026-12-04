@@ -50,7 +50,7 @@ class QuestNpcModel(
      * StageNPC is a single NPC type that maps to many different monsters via subtype (character ID).
      * Its Y position in quest data differs from regular NPCs of the same monster type (e.g.,
      * StageNPC GiGue y=-15 vs regular GiGue y=0~3.8), because the game engine handles StageNPC
-     * positioning differently. We ignore the data Y and use section ground height + yOffset instead.
+     * positioning differently. We ignore the data Y and use room ground height + yOffset instead.
      */
     private val isStageNpc: Boolean get() = entity.typeId.toInt() == 0x33
 
@@ -63,8 +63,8 @@ class QuestNpcModel(
     private val displayRevision: Cell<Unit> =
         map(resolvedTypeRevision, placementPolicy.groundHeightRevision) { _, _ -> }
 
-    val wave: Cell<WaveModel> = map(_waveId, sectionId) { id, sectionId ->
-        WaveModel(id, floorId, sectionId)
+    val wave: Cell<WaveModel> = map(_waveId, roomId) { id, roomId ->
+        WaveModel(id, floorId, roomId)
     }
 
     fun setWaveId(waveId: Int) {
@@ -77,14 +77,14 @@ class QuestNpcModel(
         map(
             super.worldPosition,
             placementPolicy.spawnOnGround,
-            section,
+            room,
             displayRevision,
-        ) { basePos, spawnOnGround, section, _ ->
-            if (isStageNpc && section != null) {
-                val groundY = calculateGroundHeight(basePos.x, basePos.z, section)
+        ) { basePos, spawnOnGround, room, _ ->
+            if (isStageNpc && room != null) {
+                val groundY = calculateGroundHeight(basePos.x, basePos.z, room)
                 Vector3(basePos.x, groundY + yOffset, basePos.z)
-            } else if (spawnOnGround && section != null) {
-                val groundY = calculateGroundHeight(basePos.x, basePos.z, section)
+            } else if (spawnOnGround && room != null) {
+                val groundY = calculateGroundHeight(basePos.x, basePos.z, room)
                 Vector3(basePos.x, groundY + yOffset, basePos.z)
             } else if (yOffset != 0.0) {
                 Vector3(basePos.x, basePos.y + yOffset, basePos.z)
@@ -93,8 +93,8 @@ class QuestNpcModel(
             }
         }
 
-    private fun calculateGroundHeight(x: Double, z: Double, section: SectionModel): Double =
-        placementPolicy.groundHeight(x, z, section)
+    private fun calculateGroundHeight(x: Double, z: Double, room: RoomModel): Double =
+        placementPolicy.groundHeight(x, z, room)
 
     companion object {
         /**

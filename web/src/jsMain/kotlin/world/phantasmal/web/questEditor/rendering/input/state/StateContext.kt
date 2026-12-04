@@ -63,8 +63,8 @@ class StateContext(
 
         questEditorStore.makeMainUndoCurrent()
         val entity = createQuestEntity(this, entityType, quest, area)
-        (pick.`object`.userData as? AreaUserData)?.section?.let { section ->
-            entity.setSection(section)
+        (pick.`object`.userData as? AreaUserData)?.room?.let { room ->
+            entity.setRoom(room)
         }
         entity.setWorldPosition(pick.point.clone())
         setSelectedEntity(entity)
@@ -100,7 +100,7 @@ class StateContext(
         dragAdjust: Vector3,
         grabOffset: Vector3,
         pointerPosition: Vector2,
-        adjustSection: Boolean,
+        adjustRoom: Boolean,
     ) {
         val pick = pickGround(pointerPosition, dragAdjust)
 
@@ -117,9 +117,9 @@ class StateContext(
                 ))
             }
         } else {
-            if (adjustSection) {
-                pick.`object`.userData.unsafeCast<AreaUserData>().section?.let { section ->
-                    entity.setSection(section)
+            if (adjustRoom) {
+                pick.`object`.userData.unsafeCast<AreaUserData>().room?.let { room ->
+                    entity.setRoom(room)
                 }
             }
 
@@ -166,16 +166,16 @@ class StateContext(
 
     fun finalizeEntityTranslation(
         entity: QuestEntityModel<*, *>,
-        newSection: SectionModel?,
-        oldSection: SectionModel?,
+        newRoom: RoomModel?,
+        oldRoom: RoomModel?,
         newPosition: Vector3,
         oldPosition: Vector3,
     ) {
         questEditorStore.executeAction(TranslateEntityCommand(
             questEditorStore,
             entity,
-            newSection?.id,
-            oldSection?.id,
+            newRoom?.id,
+            oldRoom?.id,
             newPosition,
             oldPosition,
             world = false,
@@ -338,8 +338,8 @@ class StateContext(
                 getAllTextureIds(areaObj.xjObject)
 
                 buildString {
-                    append("Section ")
-                    append(userData.section?.id ?: 0)
+                    append("Room ")
+                    append(userData.room?.id ?: 0)
                     append(" (finger print: ")
                     append(areaObj.fingerPrint())
                     append(", texture IDs: ")

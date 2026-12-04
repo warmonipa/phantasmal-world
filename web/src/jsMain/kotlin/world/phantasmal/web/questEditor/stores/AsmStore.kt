@@ -227,7 +227,7 @@ class AsmStore(
         )
         if (revision != null) {
             scope.launch {
-                if (!disposed) questEditorStore.reloadEntitySections(quest, revision)
+                if (!disposed) questEditorStore.reloadEntityRooms(quest, revision)
             }
         }
     }

@@ -11,17 +11,22 @@ interface QuestEntity<Type : EntityType> {
 
     val data: Buffer
 
-    var sectionId: Short
+    /**
+     * The DAT room number of the entity (+0x0C for objects and enemies; +0x08 for events). newserv and
+     * pso-decomp call this field `room`; qedit and community decompilations call it "section". It is not
+     * the player's Section ID colour.
+     */
+    var roomId: Short
 
     /**
-     * Section-relative position.
+     * Room-relative position.
      */
     var position: Vec3
 
     var rotation: Vec3
 
     /**
-     * Set the section-relative position.
+     * Set the room-relative position.
      */
     fun setPosition(x: Float, y: Float, z: Float)
 

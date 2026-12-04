@@ -12,15 +12,15 @@ import kotlin.test.assertTrue
 
 class QuestEntityModelTests : WebTestSuite {
     @Test
-    fun positions_are_updated_correctly_when_section_changes() = test {
+    fun positions_are_updated_correctly_when_room_changes() = test {
         // Relative and world position start out the same.
         val entity = createQuestNpcModel(NpcType.AlRappy, Episode.I)
         entity.setPosition(Vector3(5.0, 5.0, 5.0))
 
         assertTrue(entity.position.value.equals(entity.worldPosition.value))
 
-        // Initialize section and keep relative position the same so world position changes.
-        entity.setSection(SectionModel(
+        // Initialize room and keep relative position the same so world position changes.
+        entity.setRoom(RoomModel(
             20,
             Vector3(7.0, 7.0, 7.0),
             euler(.0, .0, .0),
@@ -35,9 +35,9 @@ class QuestEntityModelTests : WebTestSuite {
         assertEquals(12.0, entity.worldPosition.value.y)
         assertEquals(12.0, entity.worldPosition.value.z)
 
-        // When section is then changed, relative position changes and world position stays the
+        // When room is then changed, relative position changes and world position stays the
         // same.
-        entity.setSection(SectionModel(
+        entity.setRoom(RoomModel(
             30,
             Vector3(11.0, 11.0, 11.0),
             euler(.0, .0, .0),

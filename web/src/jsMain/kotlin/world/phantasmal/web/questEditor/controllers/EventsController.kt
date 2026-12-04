@@ -110,12 +110,12 @@ class EventsController(
                     playbackVisualizationStore.setPlaybackActionText(describeEventActions(event))
                     playbackVisualizationStore.setPlaybackDoorIds(extractUnlockDoorIds(event))
                     playbackVisualizationStore.setPlaybackLockDoorIds(extractLockDoorIds(event))
-                    playbackVisualizationStore.setPlaybackSpawnSectionIds(extractSpawnSectionIds(event))
+                    playbackVisualizationStore.setPlaybackSpawnRoomIds(extractSpawnRoomIds(event))
                 } else {
                     playbackVisualizationStore.setPlaybackActionText("")
                     playbackVisualizationStore.setPlaybackDoorIds(emptySet())
                     playbackVisualizationStore.setPlaybackLockDoorIds(emptySet())
-                    playbackVisualizationStore.setPlaybackSpawnSectionIds(emptySet())
+                    playbackVisualizationStore.setPlaybackSpawnRoomIds(emptySet())
                 }
             }
         }
@@ -131,9 +131,9 @@ class EventsController(
         }
 
     val eventActionTypes: ListCell<String> = listCell(
-        QuestEventActionModel.SpawnNpcs.SHORT_NAME,
-        QuestEventActionModel.Door.Unlock.SHORT_NAME,
-        QuestEventActionModel.Door.Lock.SHORT_NAME,
+        QuestEventActionModel.ConstructObjects.SHORT_NAME,
+        QuestEventActionModel.SetSwitchFlag.SHORT_NAME,
+        QuestEventActionModel.ClearSwitchFlag.SHORT_NAME,
         QuestEventActionModel.TriggerEvent.SHORT_NAME,
     )
 
@@ -232,8 +232,8 @@ class EventsController(
         if (index in evts.indices) {
             val event = evts[index]
             selectEvent(event)
-            // Navigate camera to current event's section
-            store.goToEventSection(event)
+            // Navigate camera to current event's room
+            store.goToEventRoom(event)
         }
     }
 
@@ -267,12 +267,13 @@ class EventsController(
     private fun describeEventActions(event: QuestEventModel): String {
         val parts = event.actions.value.map { action ->
             when (action) {
-                is QuestEventActionModel.SpawnNpcs ->
-                    "Spawn (Sec ${action.sectionId.value}, Flag ${action.appearFlag.value})"
-                is QuestEventActionModel.Door.Unlock ->
-                    "Unlock Door #${action.doorId.value}"
-                is QuestEventActionModel.Door.Lock ->
-                    "Lock Door #${action.doorId.value}"
+                is QuestEventActionModel.ConstructObjects ->
+                    "Construct objects (Room ${action.room.value}, Group ${action.group.value})"
+                is QuestEventActionModel.SetSwitchFlag ->
+                    "Set switch flag #${action.switchFlag.value}"
+                is QuestEventActionModel.ClearSwitchFlag ->
+                    "Clear switch flag #${action.switchFlag.value}"
+                is QuestEventActionModel.Preserved -> action.description
                 is QuestEventActionModel.TriggerEvent ->
                     "Trigger Event #${action.eventId.value}"
             }
@@ -290,13 +291,13 @@ class EventsController(
             .toSet()
 
     private fun extractUnlockDoorIds(event: QuestEventModel): Set<Int> =
-        extractActionValues<QuestEventActionModel.Door.Unlock>(event) { it.doorId.value }
+        extractActionValues<QuestEventActionModel.SetSwitchFlag>(event) { it.switchFlag.value }
 
     private fun extractLockDoorIds(event: QuestEventModel): Set<Int> =
-        extractActionValues<QuestEventActionModel.Door.Lock>(event) { it.doorId.value }
+        extractActionValues<QuestEventActionModel.ClearSwitchFlag>(event) { it.switchFlag.value }
 
-    private fun extractSpawnSectionIds(event: QuestEventModel): Set<Int> =
-        extractActionValues<QuestEventActionModel.SpawnNpcs>(event) { it.sectionId.value }
+    private fun extractSpawnRoomIds(event: QuestEventModel): Set<Int> =
+        extractActionValues<QuestEventActionModel.ConstructObjects>(event) { it.room.value }
 
     private fun cancelTimer() {
         playbackTimerId?.let { window.clearTimeout(it) }
@@ -330,8 +331,8 @@ class EventsController(
             // Clear multi-selection and set single selection
             store.setSelectedEvent(event)
 
-            // Also select the section associated with this event
-            store.selectSectionForEvent(event)
+            // Also select the room associated with this event
+            store.selectRoomForEvent(event)
 
             // Show spawn/lock/unlock flash effects for the clicked event.
             // During active playback the observer on _playbackIndex handles this.
@@ -355,21 +356,21 @@ class EventsController(
                 playbackVisualizationStore.setPlaybackActionText("")
                 playbackVisualizationStore.setPlaybackDoorIds(emptySet())
                 playbackVisualizationStore.setPlaybackLockDoorIds(emptySet())
-                playbackVisualizationStore.setPlaybackSpawnSectionIds(emptySet())
+                playbackVisualizationStore.setPlaybackSpawnRoomIds(emptySet())
             }
             mutateDeferred {
                 // Set new values
                 playbackVisualizationStore.setPlaybackActionText(describeEventActions(event))
                 playbackVisualizationStore.setPlaybackDoorIds(extractUnlockDoorIds(event))
                 playbackVisualizationStore.setPlaybackLockDoorIds(extractLockDoorIds(event))
-                playbackVisualizationStore.setPlaybackSpawnSectionIds(extractSpawnSectionIds(event))
+                playbackVisualizationStore.setPlaybackSpawnRoomIds(extractSpawnRoomIds(event))
             }
         } else {
             mutateDeferred {
                 playbackVisualizationStore.setPlaybackActionText("")
                 playbackVisualizationStore.setPlaybackDoorIds(emptySet())
                 playbackVisualizationStore.setPlaybackLockDoorIds(emptySet())
-                playbackVisualizationStore.setPlaybackSpawnSectionIds(emptySet())
+                playbackVisualizationStore.setPlaybackSpawnRoomIds(emptySet())
             }
         }
     }
@@ -392,7 +393,7 @@ class EventsController(
                     QuestEventModel(
                         id = 0,
                         floorId = store.currentFloorIds.value?.firstOrNull() ?: area.id,
-                        sectionId = DEFAULT_SECTION_ID,
+                        roomId = DEFAULT_ROOM_ID,
                         waveId = DEFAULT_WAVE_ID,
                         delay = 0,
                         unknown = 0, // TODO: What's a sensible value for event.unknown?
@@ -425,12 +426,12 @@ class EventsController(
         editEventProperty(event, "Edit ID", QuestEventModel::setId, id, event.id.value)
     }
 
-    fun setSectionId(event: QuestEventModel, sectionId: Int) {
-        editEventProperty(event, "Edit section", QuestEventModel::setSectionId, sectionId, event.sectionId.value)
+    fun setRoomId(event: QuestEventModel, roomId: Int) {
+        editEventProperty(event, "Edit room", QuestEventModel::setRoomId, roomId, event.roomId.value)
     }
 
     fun setWaveId(event: QuestEventModel, waveId: Int) {
-        editEventProperty(event, "Edit wave", QuestEventModel::setWaveId, waveId, event.wave.value.id)
+        editEventProperty(event, "Edit wave number", QuestEventModel::setWaveId, waveId, event.wave.value.id)
     }
 
     fun setDelay(event: QuestEventModel, delay: Int) {
@@ -480,9 +481,9 @@ class EventsController(
 
     fun addAction(event: QuestEventModel, type: String) {
         val action = when (type) {
-            QuestEventActionModel.SpawnNpcs.SHORT_NAME -> QuestEventActionModel.SpawnNpcs(0, 0)
-            QuestEventActionModel.Door.Unlock.SHORT_NAME -> QuestEventActionModel.Door.Unlock(0)
-            QuestEventActionModel.Door.Lock.SHORT_NAME -> QuestEventActionModel.Door.Lock(0)
+            QuestEventActionModel.ConstructObjects.SHORT_NAME -> QuestEventActionModel.ConstructObjects(0, 0)
+            QuestEventActionModel.SetSwitchFlag.SHORT_NAME -> QuestEventActionModel.SetSwitchFlag(0)
+            QuestEventActionModel.ClearSwitchFlag.SHORT_NAME -> QuestEventActionModel.ClearSwitchFlag(0)
             QuestEventActionModel.TriggerEvent.SHORT_NAME -> QuestEventActionModel.TriggerEvent(0)
             else -> error("""Unknown action type "$type".""")
         }
@@ -501,24 +502,24 @@ class EventsController(
         store.goToEvent(eventId)
     }
 
-    fun goToEventSection(event: QuestEventModel) {
-        store.goToEventSection(event)
+    fun goToEventRoom(event: QuestEventModel) {
+        store.goToEventRoom(event)
     }
 
-    fun goToSection(sectionId: Int) {
-        store.goToSection(sectionId)
+    fun goToRoom(roomId: Int) {
+        store.goToRoom(roomId)
     }
 
-    fun setActionSectionId(event: QuestEventModel, action: QuestEventActionModel.SpawnNpcs, sectionId: Int) {
-        editActionProperty(event, action, "Edit action section", QuestEventActionModel.SpawnNpcs::setSectionId, sectionId, action.sectionId.value)
+    fun setActionRoom(event: QuestEventModel, action: QuestEventActionModel.ConstructObjects, room: Int) {
+        editActionProperty(event, action, "Edit action room", QuestEventActionModel.ConstructObjects::setRoom, room, action.room.value)
     }
 
-    fun setActionAppearFlag(event: QuestEventModel, action: QuestEventActionModel.SpawnNpcs, appearFlag: Int) {
-        editActionProperty(event, action, "Edit action appear flag", QuestEventActionModel.SpawnNpcs::setAppearFlag, appearFlag, action.appearFlag.value)
+    fun setActionGroup(event: QuestEventModel, action: QuestEventActionModel.ConstructObjects, group: Int) {
+        editActionProperty(event, action, "Edit action group", QuestEventActionModel.ConstructObjects::setGroup, group, action.group.value)
     }
 
-    fun setActionDoorId(event: QuestEventModel, action: QuestEventActionModel.Door, doorId: Int) {
-        editActionProperty(event, action, "Edit action door", QuestEventActionModel.Door::setDoorId, doorId, action.doorId.value)
+    fun setActionSwitchFlag(event: QuestEventModel, action: QuestEventActionModel.SwitchFlagAction, switchFlag: Int) {
+        editActionProperty(event, action, "Edit action switch flag", QuestEventActionModel.SwitchFlagAction::setSwitchFlag, switchFlag, action.switchFlag.value)
     }
 
     fun setActionEventId(event: QuestEventModel, action: QuestEventActionModel.TriggerEvent, eventId: Int) {
@@ -540,15 +541,15 @@ class EventsController(
 
     /**
      * Get a tooltip summarizing NPCs that belong to the given event.
-     * NPCs are matched by area ID (or floor ID), wave ID, and section ID.
+     * NPCs are matched by area ID (or floor ID), wave ID, and room ID.
      * Returns a Cell<String?> that updates when NPCs or event properties change.
      */
     fun getEventNpcsSummary(event: QuestEventModel): Cell<String?> =
-        map(store.currentAreaNpcs, event.wave, event.sectionId) { npcs, wave, sectionId ->
+        map(store.currentAreaNpcs, event.wave, event.roomId) { npcs, wave, roomId ->
             val matchingNpcs = npcs.filter { npc ->
                 npc.floorId == event.floorId &&
                         npc.wave.value.id == wave.id &&
-                        npc.sectionId.value == sectionId
+                        npc.roomId.value == roomId
             }
 
             formatNpcSummary(matchingNpcs)
@@ -562,7 +563,7 @@ class EventsController(
                 npcs.filter { npc ->
                     npc.floorId == event.floorId &&
                             npc.wave.value.id == event.wave.value.id &&
-                            npc.sectionId.value == event.sectionId.value
+                            npc.roomId.value == event.roomId.value
                 }
             }
 
@@ -598,7 +599,7 @@ class EventsController(
 
     companion object {
         private const val PLAYBACK_STEP_DELAY_MS = 2000
-        private const val DEFAULT_SECTION_ID = 1
+        private const val DEFAULT_ROOM_ID = 1
         private const val DEFAULT_WAVE_ID = 1
     }
 }

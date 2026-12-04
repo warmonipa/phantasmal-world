@@ -48,7 +48,7 @@ class ScriptNpcRenderingTests : WebTestSuite {
         assertEquals(NpcType.NpcRAmar, pioneer2.type)
         assertEquals(113.0, pioneer2.worldPosition.value.x)
         assertTrue(pioneer2.isScriptCreated)
-        assertTrue(pioneer2.sectionInitialized.value)
+        assertTrue(pioneer2.roomInitialized.value)
 
         val forest = scriptNpcPreviewModels(spawns, setOf(1), quest).single()
         assertEquals(NpcType.NpcRAcaseal, forest.type)
@@ -129,7 +129,7 @@ class ScriptNpcRenderingTests : WebTestSuite {
         assertEquals(listOf(1, 2), previews.map { it.floorId })
         assertEquals(listOf(Episode.II, Episode.IV), previews.map { it.entity.episode })
         assertTrue(previews.all { it.entity.data.getInt(36) == 31_857 })
-        assertTrue(previews.all { it.isScriptCreated && it.sectionInitialized.value })
+        assertTrue(previews.all { it.isScriptCreated && it.roomInitialized.value })
     }
 
     @Test

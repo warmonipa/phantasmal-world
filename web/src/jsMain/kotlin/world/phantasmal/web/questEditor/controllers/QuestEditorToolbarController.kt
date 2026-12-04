@@ -36,7 +36,7 @@ import world.phantasmal.web.questEditor.models.AreaVariantModel
 import world.phantasmal.web.questEditor.models.LobbyEventFilter
 import world.phantasmal.web.questEditor.models.lobbyEventOptions
 import world.phantasmal.web.questEditor.models.QuestModel
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.web.questEditor.rendering.QuestMapExporter
 import world.phantasmal.web.questEditor.stores.AsmStore
 import world.phantasmal.web.questEditor.stores.AreaStore
@@ -477,7 +477,7 @@ class QuestEditorToolbarController(
     // Settings
 
     val showCollisionGeometry: Cell<Boolean> = questEditorUiStore.showCollisionGeometry
-    val showSectionIds: Cell<Boolean> = questEditorUiStore.showSectionIds
+    val showRoomIds: Cell<Boolean> = questEditorUiStore.showRoomIds
     val showDoorIds: Cell<Boolean> = questEditorUiStore.showDoorIds
     val showEntityDirections: Cell<Boolean> = questEditorUiStore.showEntityDirections
     val spawnMonstersOnGround: Cell<Boolean> = questEditorUiStore.spawnMonstersOnGround
@@ -535,10 +535,10 @@ class QuestEditorToolbarController(
     val freeRoamOffline: Cell<Boolean> get() = freeRoam.freeRoamOffline
     val freeRoamUltimate: Cell<Boolean> get() = freeRoam.freeRoamUltimate
 
-    // Go to Section functionality
-    // Use the store's selectedSection directly to ensure sync when clicking events
-    val selectedSection: Cell<SectionModel?> = questEditorStore.selectedSection
-    val gotoSectionEnabled: Cell<Boolean> = questEditorStore.currentAreaVariant.isNotNull()
+    // Go to Room functionality
+    // Use the store's selectedRoom directly to ensure sync when clicking events
+    val selectedRoom: Cell<RoomModel?> = questEditorStore.selectedRoom
+    val gotoRoomEnabled: Cell<Boolean> = questEditorStore.currentAreaVariant.isNotNull()
 
     // Go to World Position. Three small numeric inputs (X/Y/Z); each commits to the goto on
     // change. Pasting a tuple (e.g. "(-10230, -2, -10)") into any field smart-distributes to
@@ -551,12 +551,12 @@ class QuestEditorToolbarController(
     val gotoWorldY: Cell<Double> = _gotoWorldY
     val gotoWorldZ: Cell<Double> = _gotoWorldZ
 
-    private val gotoSectionFilter: MutableCell<(SectionModel) -> Boolean> =
+    private val gotoRoomFilter: MutableCell<(RoomModel) -> Boolean> =
         mutableCell { true }
 
-    val filteredSections: Cell<List<SectionModel>> =
-        map(questEditorStore.currentAreaSections, gotoSectionFilter) { sections, filter ->
-            sections.filter(filter)
+    val filteredRooms: Cell<List<RoomModel>> =
+        map(questEditorStore.currentAreaRooms, gotoRoomFilter) { rooms, filter ->
+            rooms.filter(filter)
         }
 
     init {
@@ -1109,8 +1109,8 @@ class QuestEditorToolbarController(
     }
 
     fun setCurrentArea(areaAndLabel: AreaAndLabel) {
-        // Clear selected section when area changes to avoid showing wrong sections
-        clearSelectedSection()
+        // Clear selected room when area changes to avoid showing wrong rooms
+        clearSelectedRoom()
         // Store the selected AreaAndLabel to preserve variant information
         _selectedAreaAndLabel.value = areaAndLabel
         settingAreaFromDropdown = true
@@ -1305,8 +1305,8 @@ class QuestEditorToolbarController(
         questEditorUiStore.setUltimate(ultimate)
     }
 
-    fun setShowSectionIds(show: Boolean) {
-        questEditorUiStore.setShowSectionIds(show)
+    fun setShowRoomIds(show: Boolean) {
+        questEditorUiStore.setShowRoomIds(show)
     }
 
     fun setShowDoorIds(show: Boolean) {
@@ -1337,20 +1337,20 @@ class QuestEditorToolbarController(
         questEditorUiStore.setShowFogBoundaries(show)
     }
 
-    fun setSelectedSection(section: SectionModel?) {
-        // Update the quest editor store (which is what selectedSection references)
-        questEditorStore.setSelectedSection(section)
+    fun setSelectedRoom(room: RoomModel?) {
+        // Update the quest editor store (which is what selectedRoom references)
+        questEditorStore.setSelectedRoom(room)
     }
 
-    fun goToSelectedSection() {
-        selectedSection.value?.let { section ->
-            questEditorStore.goToSection(section.id)
+    fun goToSelectedRoom() {
+        selectedRoom.value?.let { room ->
+            questEditorStore.goToRoom(room.id)
         }
     }
 
-    fun filterSections(text: String) {
+    fun filterRooms(text: String) {
         val trimmed = text.trim()
-        gotoSectionFilter.value =
+        gotoRoomFilter.value =
             if (trimmed.isEmpty()) {
                 { true }
             } else {
@@ -1358,10 +1358,10 @@ class QuestEditorToolbarController(
             }
     }
 
-    fun selectSection(section: SectionModel) {
-        ensureSectionsLoaded()
-        setSelectedSection(section)
-        questEditorStore.goToSection(section.id)
+    fun selectRoom(room: RoomModel) {
+        ensureRoomsLoaded()
+        setSelectedRoom(room)
+        questEditorStore.goToRoom(room.id)
     }
 
     fun setGotoWorldX(x: Double) {
@@ -1409,28 +1409,28 @@ class QuestEditorToolbarController(
     }
 
     /**
-     * Trigger section loading when user interacts with the section dropdown
+     * Trigger room loading when user interacts with the room dropdown
      */
-    fun ensureSectionsLoaded() {
+    fun ensureRoomsLoaded() {
         val areaVariant = questEditorStore.currentAreaVariant.value
 
         if (areaVariant != null) {
             val episode = areaVariant.episode
-            // Check if sections are already loaded
-            val loadedSections = areaStore.getLoadedSections(episode, areaVariant)
-            if (loadedSections == null) {
+            // Check if rooms are already loaded
+            val loadedRooms = areaStore.getLoadedRooms(episode, areaVariant)
+            if (loadedRooms == null) {
                 // We'll trigger this from the store instead where scope is available
-                questEditorStore.requestSectionLoading(episode, areaVariant)
+                questEditorStore.requestRoomLoading(episode, areaVariant)
             }
         }
     }
 
     /**
-     * Clear selected section when area changes
+     * Clear selected room when area changes
      */
-    fun clearSelectedSection() {
-        // Clear the quest editor store selection (which selectedSection references)
-        questEditorStore.setSelectedSection(null)
+    fun clearSelectedRoom() {
+        // Clear the quest editor store selection (which selectedRoom references)
+        questEditorStore.setSelectedRoom(null)
     }
 
     // Free roam variant change methods (delegated to freeRoam controller)
@@ -1553,7 +1553,7 @@ class QuestEditorToolbarController(
         setVersion(version)
         // Reset area selection when loading a new quest
         _selectedAreaAndLabel.value = null
-        // Note: No need to clear selectedSection here since setCurrentQuest() in the store already does this
+        // Note: No need to clear selectedRoom here since setCurrentQuest() in the store already does this
         questEditorStore.setCurrentQuest(quest)
 
         // Don't override the area/variant - let QuestEditorStore handle the correct initialization

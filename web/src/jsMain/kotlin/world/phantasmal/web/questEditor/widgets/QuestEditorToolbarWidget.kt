@@ -117,10 +117,10 @@ class QuestEditorToolbarWidget(
                             ),
                             MenuItem.Separator,
                             MenuItem.Check(
-                                label = "Section IDs",
-                                tooltip = "Whether to show section ID numbers in each section",
-                                checked = ctrl.showSectionIds,
-                                onChange = ctrl::setShowSectionIds,
+                                label = "Room IDs",
+                                tooltip = "Whether to show room ID numbers in each room",
+                                checked = ctrl.showRoomIds,
+                                onChange = ctrl::setShowRoomIds,
                             ),
                             MenuItem.Check(
                                 label = "Door & Fence IDs",
@@ -136,7 +136,7 @@ class QuestEditorToolbarWidget(
                             ),
                             MenuItem.Check(
                                 label = "Spawn Ground",
-                                tooltip = "Whether monsters should spawn directly at ground level (section height)",
+                                tooltip = "Whether monsters should spawn directly at ground level (room height)",
                                 checked = ctrl.spawnMonstersOnGround,
                                 onChange = ctrl::setSpawnMonstersOnGround,
                             ),
@@ -228,16 +228,16 @@ class QuestEditorToolbarWidget(
                         selected = ctrl.walkthroughPlayer,
                         onSelect = ctrl::setWalkthroughPlayer,
                     ),
-                    // Goto Section (moved after Area selector)
+                    // Go to room (moved after Area selector)
                     ComboBox(
-                        className = "pw-goto-section",
-                        label = "Goto Section:",
-                        enabled = ctrl.gotoSectionEnabled,
-                        items = ctrl.filteredSections,
+                        className = "pw-goto-room",
+                        label = "Go to room:",
+                        enabled = ctrl.gotoRoomEnabled,
+                        items = ctrl.filteredRooms,
                         itemToString = { "${it.id}" },
-                        selected = ctrl.selectedSection,
-                        onSelect = { ctrl.selectSection(it) },
-                        filter = { ctrl.filterSections(it) },
+                        selected = ctrl.selectedRoom,
+                        onSelect = { ctrl.selectRoom(it) },
+                        filter = { ctrl.filterRooms(it) },
                     ),
                     DoubleInput(
                         label = "Goto X:",
@@ -418,7 +418,7 @@ class QuestEditorToolbarWidget(
             @Suppress("CssUnusedSymbol")
             // language=css
             style("""
-                .pw-goto-section {
+                .pw-goto-room {
                     width: 40px;
                 }
 
@@ -428,12 +428,12 @@ class QuestEditorToolbarWidget(
                  * instead of whichever toolbar widget visually sits to the right. Force the input
                  * to honor its flex parent so the click target is bounded by the 40px box.
                  */
-                .pw-goto-section .pw-combobox-inner > input {
+                .pw-goto-room .pw-combobox-inner > input {
                     width: 0;
                     min-width: 0;
                 }
 
-                .pw-goto-section .pw-combobox-button {
+                .pw-goto-room .pw-combobox-button {
                     display: none;
                 }
 

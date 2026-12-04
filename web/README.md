@@ -102,6 +102,43 @@ The same extended format uses the high byte of the Event2 wave field as metadata
 remains the materialization wave limit. Event2 entries that generate zero enemies are control events
 and do not require a random-location room table.
 
+DAT field names in the editor follow newserv: an object's `group` (+0x0A, labelled "Group"), the
+DAT room of objects, enemies and events (+0x0C / +0x08, labelled "Room"; newserv, pso-decomp and the
+original BB/GC class names such as `TObjRoomId` and `TCheckRoomSequence` say room, while qedit and
+community decompilations call the same field "section"; it is unrelated to the player's Section ID
+colour) and an enemy's or event's
+`wave_number` (labelled "Wave number"). Event actions are `construct_objects(room, group)` (0x08,
+qedit "spawn NPCs"), `set_switch_flag` / `clear_switch_flag` (0x0A / 0x0B, qedit "unlock/lock
+door"), `trigger_event` (0x0C), and the read-only "No-op" (0x00), "Construct enemies" (0x09) and
+"Construct enemies (last action)" (0x0D, `construct_enemies_stop`), which the editor shows but
+keeps unchanged. Unknown action codes are shown as "Unknown action (n bytes)" and kept as raw
+bytes. The client stops at 0x0D and at unknown actions, so "Add action" inserts new actions in
+front of a trailing one of those, and saving moves any such action to the end of its list.
+
+An unedited DAT is saved byte-for-byte (below, "section" means a DAT file segment, not a room): `DatFile.layout` remembers section order, empty sections
+and bytes after the terminator, and each event keeps its original action stream area, so event
+order, shared stream offsets, padding, `flags` and `event_type` come back unchanged. As soon as an
+event or its actions are edited, deleted or added on a floor, that floor's action streams are
+rewritten compactly (any gap between the entry table and the action streams and the original
+padding are dropped then; the section's 4 format bytes and every byte after a 0x0D action are
+kept, except that padding bytes (0xFF, 0x00 in challenge mode) at the very end of the last stream
+are cut off after a 0x0D or unknown action, and the writer re-aligns the area to 4 bytes with
+them, so repeated edit + save cycles keep the file size constant). Known exceptions where an unedited DAT is not saved
+byte-for-byte:
+
+- The challenge-mode random-location room table is always written sorted by room ID (the BB client
+  binary-searches it), so a DAT whose table is unsorted changes.
+- Several sections with the same type and floor are merged into one section on that floor (the
+  writer groups entities and events by floor), and the extra section is dropped. Merged event
+  sections are also written compactly.
+- An event section whose action stream offset points inside its own entry table keeps only its
+  format bytes; the overlapping layout cannot be reproduced.
+- Bytes at the end of an objects or NPC section that do not make up a whole entity are dropped
+  (the parser only logs a warning).
+- A negative event count in an event section header is read as 0 events. Such a section is
+  restored verbatim as long as no other section on the same floor has events (otherwise it is
+  merged away, see above).
+
 Dock layouts use GoldenLayout 1.5.9 with popouts disabled. `DockWidget` suppresses that version's
 legacy window `unload`/`beforeunload` binding before initialization; widget size cells and explicit
 disposal remain the owners of resize and teardown behavior.
@@ -163,7 +200,7 @@ For script-backed quests (`floorMappingsFromScript = true`), the toolbar Floor d
 - Clicking the row navigates to that floor without modifying the script.
 - Hovering, clicking, or pressing `ArrowRight` on the trailing `[ Map N ▸ ]` badge opens a
   cascading `Map 1..N` submenu that edits the script through `FloorDesignationEditor` as the single
-  source of truth and synchronizes the 3D viewport, sections, entities, and toolbar immediately.
+  source of truth and synchronizes the 3D viewport, rooms, entities, and toolbar immediately.
 - Floors that cannot be safely auto-edited (Hide NOPs active, assembly errors, conditional branch
   ambiguity, dynamic/unreachable designations, `type` 1 or 3, aliased `0:`, or no free scratch
   registers) display a `[ 🔒 ↗ ]` button with a tooltip that activates the Script tab and jumps to
@@ -364,7 +401,7 @@ three-pathfinding's group lookup falls back to the nearest polygon within 50 uni
 search excludes points on a polygon's far edges. Where neighbouring collision pieces meet without
 sharing vertices (T-junctions, or vertices a hair apart on either side of the vertex-merge
 rounding), seams join them; where two surfaces are stacked a little apart (a switch's base on the
-floor), paths try each surface within 2 units of the nearest one. No section IDs,
+floor), paths try each surface within 2 units of the nearest one. No room IDs,
 event anchors, door counts, or straight-line guesses manufacture connectivity. Rendered route
 ribbons follow navigation corners and repeatedly sample the local collision surface, keeping a
 small clearance above uneven or vertically stacked ground.
@@ -389,7 +426,7 @@ object and its bounding box are both ready. When route display is enabled, any r
 the old route and restarts a fixed 500 ms delay. The route and its cached collision pathfinder are
 computed once after inputs remain unchanged for that delay; continuous edits do not trigger live
 replanning. Planning cooperatively yields between floors, all-pairs pathfinding chunks, and longer
-shortest-path scans so newer input can cancel an in-flight calculation. Entity section readiness
+shortest-path scans so newer input can cancel an in-flight calculation. Entity room readiness
 without a position change must not trigger another plan.
 
 ## Quest Editor Object Visual Classes
@@ -442,7 +479,7 @@ area, including materialized Challenge Mode monsters after applying a seed. The 
 3D view context menu, and is disabled by default.
 
 PSO entities face local positive Z before rotation. Each arrow uses the entity's world position and
-world rotation, so it shows the final facing direction after section-relative transforms are
+world rotation, so it shows the final facing direction after room-relative transforms are
 applied. The arrows are rendered as instanced helper geometry and update when entities move, rotate,
 are added, or are removed. Keep the direction geometry, visibility binding, and transform/lifecycle
 coverage together in `EntityDirectionIndicatorContainer` and its tests.
@@ -468,7 +505,7 @@ separately drawn schematic.
 - **Legend placement.** The map is rendered on its own, then composited onto a wider 2D canvas with
   the legend in a right-hand gutter (`composeWithLegend`), so the legend never overlaps the map. The
   export renderer uses `pixelRatio = 1` to keep that composition predictable.
-- **Marker positions** use `sectionToWorld` (section-relative position transformed by the section's
+- **Marker positions** use `roomToWorld` (room-relative position transformed by the room's
   full Euler rotation plus origin, mirroring `QuestEntityModel`); only world X/Z are used, so height
   differences are intentionally flattened.
 
@@ -511,7 +548,7 @@ QEdit-style continuous click-to-place (`QuestEditorUiStore.placementEntityType`)
   an entity into the 3D view continues to work and exits click-to-place mode).
 - In the 3D viewport (`QuestInputManager`, `IdleState`, `StateContext.placeEntityAt`), left-clicking
   walkable collision ground (`pickGround`, within a 4 px drag threshold) spawns a new entity at the
-  hit point with its ground section and the currently selected event's wave (or wave 0 when no event
+  hit point with its ground room and the currently selected event's wave (or wave 0 when no event
   is selected), and pushes an individual `CreateEntityCommand` onto the main undo stack. Off-ground
   clicks, camera drags, and Ctrl-clicks do not spawn entities.
 - A top-center viewport banner (`QuestEditorRendererWidget`) shows the active entity name, target

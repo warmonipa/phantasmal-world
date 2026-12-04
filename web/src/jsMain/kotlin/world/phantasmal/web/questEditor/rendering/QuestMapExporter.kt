@@ -13,7 +13,7 @@ import world.phantasmal.web.externals.three.*
 import world.phantasmal.web.questEditor.loading.AreaAssetLoader
 import world.phantasmal.web.questEditor.models.QuestEntityModel
 import world.phantasmal.web.questEditor.models.QuestModel
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.web.questEditor.controllers.AreaAndLabel
 import world.phantasmal.web.questEditor.stores.AreaStore
 import world.phantasmal.webui.DisposableContainer
@@ -130,20 +130,20 @@ class QuestMapExporter(
         // always uses the flat "Simple View" collision geometry (cleaner top-down, no roofs),
         // regardless of the editor's current Simple View toggle.
         val geom = areaAssetLoader.loadCollisionGeometry(variant.episode, variant, ultimate)
-        val sections = areaStore.getSections(variant.episode, variant)
+        val rooms = areaStore.getRooms(variant.episode, variant)
 
         // Collect markers as (category, worldX, worldZ). Only registry-known objects/bosses.
         val markers = ArrayList<Marker>()
         for (o in quest.objects.value) {
             if (o.floorId !in floorIds) continue
             val category = MapMarkerIcons.categoryForObject(o.type) ?: continue
-            val wp = worldPosition(o, sections)
+            val wp = worldPosition(o, rooms)
             markers.add(Marker(category, wp.x, wp.z))
         }
         for (n in quest.npcs.value) {
             if (n.floorId !in floorIds) continue
             val category = MapMarkerIcons.categoryForNpc(n.type) ?: continue
-            val wp = worldPosition(n, sections)
+            val wp = worldPosition(n, rooms)
             markers.add(Marker(category, wp.x, wp.z))
         }
 
@@ -228,10 +228,10 @@ class QuestMapExporter(
         return true
     }
 
-    private fun worldPosition(entity: QuestEntityModel<*, *>, sections: List<SectionModel>): Vector3 {
+    private fun worldPosition(entity: QuestEntityModel<*, *>, rooms: List<RoomModel>): Vector3 {
         val local = entity.position.value
-        val section = sections.find { it.id == entity.sectionId.value } ?: return local
-        return sectionToWorld(local, section.position, section.rotation)
+        val room = rooms.find { it.id == entity.roomId.value } ?: return local
+        return roomToWorld(local, room.position, room.rotation)
     }
 
     private fun createMarkerMaterial(category: MapMarkerCategory): SpriteMaterial {
@@ -415,9 +415,9 @@ class QuestMapExporter(
 }
 
 /**
- * Transforms a section-relative [local] position into a world position, mirroring
- * `QuestEntityModel` (`local.applyEuler(sectionRotation) + sectionPosition`). Applies the
- * section's FULL Euler rotation, not just yaw. Extracted for direct regression testing.
+ * Transforms a room-relative [local] position into a world position, mirroring
+ * `QuestEntityModel` (`local.applyEuler(roomRotation) + roomPosition`). Applies the
+ * room's FULL Euler rotation, not just yaw. Extracted for direct regression testing.
  */
-internal fun sectionToWorld(local: Vector3, sectionPosition: Vector3, sectionRotation: Euler): Vector3 =
-    local.clone().applyEuler(sectionRotation).add(sectionPosition)
+internal fun roomToWorld(local: Vector3, roomPosition: Vector3, roomRotation: Euler): Vector3 =
+    local.clone().applyEuler(roomRotation).add(roomPosition)

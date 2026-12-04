@@ -5,7 +5,7 @@ import kotlin.test.*
 class BoxItemDefinitionTests {
     @Test
     fun challenge_stage_2_exact_items_decode_to_inventory_codes() {
-        // Exact words extracted from chl02.dat, floor 3/section 30 and floor 6/section 5.
+        // Exact words extracted from chl02.dat, floor 3/room 30 and floor 6/room 5.
         val saber = BoxItemDefinition(0, 0x0A000000, 0)
         assertEquals(0x000100, saber.itemCode)
         assertEquals(10, saber.read(BoxItemField.Grind))

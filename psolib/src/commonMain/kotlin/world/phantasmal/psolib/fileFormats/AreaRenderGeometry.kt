@@ -8,10 +8,10 @@ import world.phantasmal.psolib.fileFormats.ninja.*
 private val logger = KotlinLogging.logger {}
 
 class AreaGeometry(
-    val sections: List<AreaSection>,
+    val rooms: List<AreaRoom>,
 )
 
-class AreaSection(
+class AreaRoom(
     val id: Int,
     val position: Vec3,
     val rotation: Vec3,
@@ -51,23 +51,23 @@ fun parseAreaRenderGeometry(cursor: Cursor): AreaGeometry {
     }
 
     cursor.seek(4)
-    val sectionsCount = cursor.int()
+    val roomsCount = cursor.int()
     cursor.seek(4)
-    val sectionsOffset = cursor.int()
+    val roomsOffset = cursor.int()
 
-    val sections = mutableListOf<AreaSection>()
+    val rooms = mutableListOf<AreaRoom>()
 
     // Cache keys are offsets.
     val simpleAreaObjectCache = mutableMapOf<Int, List<AreaObject.Simple>>()
     val animatedAreaObjectCache = mutableMapOf<Int, List<AreaObject.Animated>>()
     val njMotionCache = mutableMapOf<Int, NjMotion>()
 
-    for (i in 0 until sectionsCount) {
-        cursor.seekStart(sectionsOffset + 52 * i)
+    for (i in 0 until roomsCount) {
+        cursor.seekStart(roomsOffset + 52 * i)
 
-        val sectionId = cursor.int()
-        val sectionPosition = cursor.vec3Float()
-        val sectionRotation = Vec3(
+        val roomId = cursor.int()
+        val roomPosition = cursor.vec3Float()
+        val roomRotation = Vec3(
             angleToRad(cursor.int()),
             angleToRad(cursor.int()),
             angleToRad(cursor.int()),
@@ -81,7 +81,7 @@ fun parseAreaRenderGeometry(cursor: Cursor): AreaGeometry {
         val animatedAreaObjectsCount = cursor.int()
         // Ignore the last 4 bytes.
 
-//        println("section $sectionId (index $i), simple geom at $simpleGeometryTableOffset, animated geom at $animatedGeometryTableOffset")
+//        println("room $roomId (index $i), simple geom at $simpleGeometryTableOffset, animated geom at $animatedGeometryTableOffset")
 
         @Suppress("UNCHECKED_CAST")
         val simpleObjects = simpleAreaObjectCache.getOrPut(simpleAreaObjectsOffset) {
@@ -105,17 +105,17 @@ fun parseAreaRenderGeometry(cursor: Cursor): AreaGeometry {
             ) as List<AreaObject.Animated>
         }
 
-        sections.add(AreaSection(
-            sectionId,
-            sectionPosition,
-            sectionRotation,
+        rooms.add(AreaRoom(
+            roomId,
+            roomPosition,
+            roomRotation,
             radius,
             simpleObjects,
             animatedObjects,
         ))
     }
 
-    return AreaGeometry(sections)
+    return AreaGeometry(rooms)
 }
 
 private fun parseAreaObjects(

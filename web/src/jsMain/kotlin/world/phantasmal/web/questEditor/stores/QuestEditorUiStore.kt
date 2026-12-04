@@ -26,7 +26,7 @@ class QuestEditorUiStore(
 ) : Store() {
     private val _devMode = mutableCell(false)
     private val _showCollisionGeometry = mutableCell(true)
-    private val _showSectionIds = mutableCell(false)
+    private val _showRoomIds = mutableCell(false)
     private val _showDoorIds = mutableCell(false)
     private val _showEntityDirections = mutableCell(false)
     private val _omnispawn = mutableCell(false)
@@ -40,7 +40,7 @@ class QuestEditorUiStore(
 
     val devMode: Cell<Boolean> = _devMode
     val showCollisionGeometry: Cell<Boolean> = _showCollisionGeometry
-    val showSectionIds: Cell<Boolean> = _showSectionIds
+    val showRoomIds: Cell<Boolean> = _showRoomIds
     val showDoorIds: Cell<Boolean> = _showDoorIds
     val showEntityDirections: Cell<Boolean> = _showEntityDirections
     val spawnMonstersOnGround: Cell<Boolean> = npcPlacementPolicy.spawnOnGround
@@ -72,8 +72,8 @@ class QuestEditorUiStore(
         _showCollisionGeometry.value = show
     }
 
-    fun setShowSectionIds(show: Boolean) {
-        _showSectionIds.value = show
+    fun setShowRoomIds(show: Boolean) {
+        _showRoomIds.value = show
     }
 
     fun setShowDoorIds(show: Boolean) {

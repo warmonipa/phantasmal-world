@@ -6,18 +6,18 @@ import world.phantasmal.core.requireNonNegative
 import world.phantasmal.psolib.Episode
 
 class AreaVariantModel(val id: Int, val area: AreaModel, val episode: Episode) {
-    private val _sections = mutableListCell<SectionModel>()
+    private val _rooms = mutableListCell<RoomModel>()
 
     val name: String = area.name
 
-    val sections: ListCell<SectionModel> = _sections
+    val rooms: ListCell<RoomModel> = _rooms
 
     init {
         requireNonNegative(id, "id")
     }
 
-    fun setSections(sections: List<SectionModel>) {
-        _sections.replaceAll(sections)
+    fun setRooms(rooms: List<RoomModel>) {
+        _rooms.replaceAll(rooms)
     }
 
     override fun equals(other: Any?): Boolean {

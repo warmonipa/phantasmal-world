@@ -28,7 +28,7 @@ Results are written to `tmp/asset-audit/`:
 
 - `asset-manifest.tsv`: source resource sizes and SHA-256 hashes.
 - `corpus.tsv`, `object-occurrences.tsv`: corpus parsing status and every DAT object,
-  with source, type, parameter, floor, section and zero-based object index.
+  with source, type, parameter, floor, room and zero-based object index.
 - `browser.json`: each diagnostic case, outcome and actual network requests.
 - `findings.tsv`: errors and unresolved texture references, including swallowed 404s.
 - `corpus.log`, `browser-0.log` through `browser-2.log`: build and diagnostic logs.

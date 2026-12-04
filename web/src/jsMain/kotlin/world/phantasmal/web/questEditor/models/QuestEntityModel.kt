@@ -24,9 +24,9 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
      */
     val entity: Entity,
 ) {
-    private val _sectionId = mutableCell(entity.sectionId.toInt())
-    private val _section = mutableCell<SectionModel?>(null)
-    private val _sectionInitialized = mutableCell(false)
+    private val _roomId = mutableCell(entity.roomId.toInt())
+    private val _room = mutableCell<RoomModel?>(null)
+    private val _roomInitialized = mutableCell(false)
     private val _position = mutableCell(vec3ToThree(entity.position))
     private val _worldPosition = mutableCell(_position.value)
     private val _rotation = mutableCell(vec3ToEuler(entity.rotation))
@@ -40,20 +40,20 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
     /** Logical quest floor; use the selected AreaVariantModel for actual map-area identity. */
     val floorId: Int get() = entity.floorId
 
-    val sectionId: Cell<Int> = _sectionId
+    val roomId: Cell<Int> = _roomId
 
-    val section: Cell<SectionModel?> = _section
-    val sectionInitialized: Cell<Boolean> = _sectionInitialized
+    val room: Cell<RoomModel?> = _room
+    val roomInitialized: Cell<Boolean> = _roomInitialized
 
     /**
-     * Section-relative position
+     * Room-relative position
      */
     val position: Cell<Vector3> = _position
 
     open val worldPosition: Cell<Vector3> = _worldPosition
 
     /**
-     * Section-relative rotation
+     * Room-relative rotation
      */
     val rotation: Cell<Euler> = _rotation
 
@@ -70,31 +70,31 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
         })
     }
 
-    open fun setSectionId(sectionId: Int) {
+    open fun setRoomId(roomId: Int) {
         mutate {
-            entity.sectionId = sectionId.toShort()
-            _sectionId.value = sectionId
+            entity.roomId = roomId.toShort()
+            _roomId.value = roomId
 
-            if (sectionId != _section.value?.id) {
-                _section.value = null
+            if (roomId != _room.value?.id) {
+                _room.value = null
             }
         }
     }
 
-    fun setSectionInitialized() {
-        _sectionInitialized.value = true
+    fun setRoomInitialized() {
+        _roomInitialized.value = true
     }
 
     /**
-     * Detaches any previously bound [SectionModel] while preserving the entity's DAT [sectionId]
+     * Detaches any previously bound [RoomModel] while preserving the entity's DAT [roomId]
      * and relative [position]/[rotation], recomputing world transform as unparented.
      */
-    fun detachSectionKeepingRelativeTransform() {
+    fun detachRoomKeepingRelativeTransform() {
         mutate {
-            _section.value = null
+            _room.value = null
             setPosition(position.value)
             setRotation(rotation.value)
-            setSectionInitialized()
+            setRoomInitialized()
         }
     }
 
@@ -102,12 +102,12 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
      * @param keepRelativeTransform If true, keep the entity's relative transform and update its
      * world transform. Otherwise, keep its world transform and update its relative transform.
      */
-    fun setSection(section: SectionModel, keepRelativeTransform: Boolean = false) {
+    fun setRoom(room: RoomModel, keepRelativeTransform: Boolean = false) {
         mutate {
-            entity.sectionId = section.id.toShort()
-            _sectionId.value = section.id
+            entity.roomId = room.id.toShort()
+            _roomId.value = room.id
 
-            _section.value = section
+            _room.value = room
 
             if (keepRelativeTransform) {
                 // Update world position and rotation by calling setPosition and setRotation with the
@@ -121,7 +121,7 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
                 setWorldRotation(worldRotation.value)
             }
 
-            setSectionInitialized()
+            setRoomInitialized()
         }
     }
 
@@ -131,21 +131,21 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
 
             _position.value = pos
 
-            val section = section.value
+            val room = room.value
 
             _worldPosition.value =
-                if (section == null) pos
-                else pos.clone().applyEuler(section.rotation).add(section.position)
+                if (room == null) pos
+                else pos.clone().applyEuler(room.rotation).add(room.position)
         }
     }
 
     fun setWorldPosition(pos: Vector3) {
         mutate {
-            val section = section.value
+            val room = room.value
 
             val relPos =
-                if (section == null) pos
-                else (pos - section.position).applyEuler(section.inverseRotation)
+                if (room == null) pos
+                else (pos - room.position).applyEuler(room.inverseRotation)
 
             entity.setPosition(relPos.x.toFloat(), relPos.y.toFloat(), relPos.z.toFloat())
 
@@ -161,13 +161,13 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
             entity.setRotation(rot.x.toFloat(), rot.y.toFloat(), rot.z.toFloat())
             _rotation.value = rot
 
-            val section = section.value
+            val room = room.value
 
-            if (section == null) {
+            if (room == null) {
                 _worldRotation.value = rot
             } else {
                 q1.setFromEuler(rot)
-                q2.setFromEuler(section.rotation)
+                q2.setFromEuler(room.rotation)
                 q1 *= q2
                 _worldRotation.value = floorModEuler(q1.toEuler())
             }
@@ -178,13 +178,13 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
         mutate {
             floorModEuler(rot)
 
-            val section = section.value
+            val room = room.value
 
-            val relRot = if (section == null) {
+            val relRot = if (room == null) {
                 rot
             } else {
                 q1.setFromEuler(rot)
-                q2.setFromEuler(section.rotation)
+                q2.setFromEuler(room.rotation)
                 q2.invert()
                 q1 *= q2
                 floorModEuler(q1.toEuler())

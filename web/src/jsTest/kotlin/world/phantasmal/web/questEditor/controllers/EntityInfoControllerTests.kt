@@ -238,7 +238,7 @@ class EntityInfoControllerTests : WebTestSuite {
             ))
 
         val questNpc = QuestNpc(NpcType.Booma, Episode.I, floorId = 10, wave = 5)
-        questNpc.sectionId = 7
+        questNpc.roomId = 7
         questNpc.position = Vec3(8f, 16f, 32f)
         questNpc.rotation = Vec3(PI.toFloat() / 4, PI.toFloat() / 2, PI.toFloat())
         val npc = QuestNpcModel(questNpc, 5, components.npcPlacementPolicy)
@@ -250,7 +250,7 @@ class EntityInfoControllerTests : WebTestSuite {
         assertEquals("Bartle", ctrl.name.value)
         components.questEditorUiStore.setUltimate(false)
         assertEquals("Booma", ctrl.name.value)
-        assertEquals(7, ctrl.sectionId.value)
+        assertEquals(7, ctrl.roomId.value)
         assertEquals(5, ctrl.waveId.value)
         assertFalse(ctrl.waveHidden.value)
         assertEquals(8.0, ctrl.posX.value)

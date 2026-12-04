@@ -61,6 +61,8 @@ class Quest(
     val particleSpawns: List<ParticleSpawn> = emptyList(),
     /** Positioned NPCs created by statically resolved V2, V3, or V4 quest opcodes. */
     val scriptNpcSpawns: List<ScriptNpcSpawn> = emptyList(),
+    /** Section order and trailing bytes of the parsed DAT, so an unedited DAT is saved as is. */
+    val datLayout: DatLayout? = null,
 )
 
 /**
@@ -212,6 +214,7 @@ private fun parseBinDatFromDecompressed(
         } else {
             emptyList()
         },
+        datLayout = dat.layout,
     ))
 }
 
@@ -826,6 +829,7 @@ fun writeQuestToBinDat(quest: Quest, version: Version): Pair<Buffer, Buffer> {
         cmRandomSpawns = quest.challengeData.cmRandomSpawns,
         cmMonsterMappings = quest.challengeData.cmMonsterMappings,
         cmConfigPool = quest.challengeData.cmConfigPool,
+        layout = quest.datLayout,
     ))
 
     val binFormat = when (version) {

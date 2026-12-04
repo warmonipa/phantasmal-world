@@ -18,12 +18,12 @@ class ChallengeMonsterSpawnModelTests : WebTestSuite {
             floorId = 7,
             roomId = 42,
             entry = spawnEntry(),
-            section = null,
+            room = null,
         )
 
         assertEquals(7, model.floorId)
         assertEquals(42, model.roomId)
-        assertEquals(42, model.sectionId)
+        assertEquals(42, model.roomId)
         assertEquals(1.0, model.position.value.x)
         assertEquals(2.0, model.position.value.y)
         assertEquals(3.0, model.position.value.z)
@@ -33,8 +33,8 @@ class ChallengeMonsterSpawnModelTests : WebTestSuite {
     }
 
     @Test
-    fun applies_the_room_section_transform_to_spawn_coordinates() = test {
-        val section = SectionModel(
+    fun applies_the_room_room_transform_to_spawn_coordinates() = test {
+        val room = RoomModel(
             id = 42,
             position = Vector3(10.0, 20.0, 30.0),
             rotation = euler(.0, .0, .0),
@@ -44,7 +44,7 @@ class ChallengeMonsterSpawnModelTests : WebTestSuite {
             floorId = 7,
             roomId = 42,
             entry = spawnEntry(),
-            section = section,
+            room = room,
         )
 
         assertEquals(11.0, model.position.value.x)
@@ -53,8 +53,8 @@ class ChallengeMonsterSpawnModelTests : WebTestSuite {
     }
 
     @Test
-    fun applies_the_room_section_transform_to_spawn_rotation() = test {
-        val section = SectionModel(
+    fun applies_the_room_room_transform_to_spawn_rotation() = test {
+        val room = RoomModel(
             id = 42,
             position = Vector3(),
             rotation = euler(0.0, PI / 2.0, 0.0),
@@ -64,7 +64,7 @@ class ChallengeMonsterSpawnModelTests : WebTestSuite {
             floorId = 7,
             roomId = 42,
             entry = DatCmRandomSpawnEntry(0f, 0f, 0f, 0, 0, 0, 0, 0),
-            section = section,
+            room = room,
         )
 
         assertEquals(0.0, model.rotation.value.x, 1e-12)
@@ -74,11 +74,11 @@ class ChallengeMonsterSpawnModelTests : WebTestSuite {
 
     @Test
     fun composes_non_commuting_room_and_spawn_rotations_in_world_order() = test {
-        val sectionRotation = euler(PI / 3.0, 0.0, 0.0)
-        val section = SectionModel(
+        val roomRotation = euler(PI / 3.0, 0.0, 0.0)
+        val room = RoomModel(
             id = 42,
             position = Vector3(),
-            rotation = sectionRotation,
+            rotation = roomRotation,
             areaVariant = components.areaStore.getVariant(Episode.I, 0, 0)!!,
         )
         val entry = DatCmRandomSpawnEntry(
@@ -86,9 +86,9 @@ class ChallengeMonsterSpawnModelTests : WebTestSuite {
             0, 16384, 0,
             0, 0,
         )
-        val model = ChallengeMonsterSpawnModel(7, 42, entry, section)
+        val model = ChallengeMonsterSpawnModel(7, 42, entry, room)
 
-        val expected = Quaternion().setFromEuler(sectionRotation)
+        val expected = Quaternion().setFromEuler(roomRotation)
         expected *= Quaternion().setFromEuler(euler(0.0, PI / 2.0, 0.0))
         val actualRotation = model.rotation.value
         val actual = Quaternion().setFromEuler(

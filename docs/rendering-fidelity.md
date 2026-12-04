@@ -37,7 +37,7 @@ as is back-face culling for NJ models.
 ### Verification
 
 The Tower terminal in PW4 is DAT object `0x223` (`LittleCryotube`), model parameter 3
-at offset 52. Both towers use this variant in section 30: local position `(145, 0, 0)`
+at offset 52. Both towers use this variant in room 30: local position `(145, 0, 0)`
 on floor 17, between the cryotubes, and `(138, 0, -138)` on floor 16.
 The editor requests `objects/547-3.xj` and the shared `objects/547.xvm`; a missing variant
 rejects the mesh load even though the other cryotube variants render correctly.
@@ -107,7 +107,7 @@ isolated texels. What keeps it that way:
 | Color | `ColorManagement.enabled = false` (in `main()`, before any `Color` exists) and `outputColorSpace = LinearSRGBColorSpace`; textures keep `NoColorSpace`. Colors, textures and vertex colors pass through unconverted, as in r128. Moving to an sRGB workflow is a separate decision. |
 | Lights | r155+ uses physically based light units; every light intensity is multiplied by `LEGACY_LIGHT_SCALE` (π). |
 | Lambert shading | Per fragment since r144 (smoother); accepted. |
-| Blending | Every transparent double-sided material (blended model strips, the area section fallback material, quest editor overlays) sets `forceSinglePass`, because r149+ draws such materials in two passes. |
+| Blending | Every transparent double-sided material (blended model strips, the area room fallback material, quest editor overlays) sets `forceSinglePass`, because r149+ draws such materials in two passes. |
 | R5G6B5 textures | Decoded to RGBA8: `UnsignedShort565Type` was removed in r137. |
 | Instanced meshes | r151+ culls and raycasts against cached instance bounds; `InstancedMesh.instancesChanged()` drops them whenever instances change, otherwise entities vanish or can't be clicked. `Box3.setFromObject` also prefers those all-instance bounds, so the selection and hover boxes are sized from the entity geometry alone. |
 | Camera controls | r186 `OrbitControls` scales zoom by the wheel delta (twice as fast on high-DPI screens), ignores the wheel during a drag and captures the pointer while dragging; `OrbitalCameraInputManager` restores one zoom step per event, zooming while rotating and r128's uncaptured drags (other canvas listeners, e.g. symbol chat trigger tooltips, stop receiving moves during a mouse camera drag; only the capture OrbitControls adds is released, so touch and direct pens keep the browser's implicit capture). |

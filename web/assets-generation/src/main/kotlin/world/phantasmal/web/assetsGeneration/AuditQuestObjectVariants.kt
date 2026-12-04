@@ -17,7 +17,7 @@ fun main(args: Array<String>) {
         .sortedBy { it.path }
     File(output, "object-occurrences.tsv").bufferedWriter().use { rows ->
         File(output, "corpus.tsv").bufferedWriter().use { corpus ->
-            rows.appendLine("source\ttype\ttype_id\tmodel\tfloor\tsection\tobject_index")
+            rows.appendLine("source\ttype\ttype_id\tmodel\tfloor\troom\tobject_index")
             corpus.appendLine("source\tstatus\tobjects\tdetail")
             for (file in sources) {
                 val source = file.relativeTo(root).invariantSeparatorsPath
@@ -38,7 +38,7 @@ fun main(args: Array<String>) {
                         val obj = QuestObject(entry.floorId, entry.data)
                         val model = if (obj.modelOffset >= 0) obj.model.toString() else "-"
                         rows.appendLine(listOf(source, obj.type.name, obj.typeId, model,
-                            obj.floorId, obj.sectionId, index).joinToString("\t"))
+                            obj.floorId, obj.roomId, index).joinToString("\t"))
                     }
                     corpus.appendLine("$source\tOK\t${objects.size}\t-")
                 } catch (e: Exception) {

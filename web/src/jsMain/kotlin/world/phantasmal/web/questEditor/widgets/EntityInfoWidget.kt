@@ -83,22 +83,27 @@ class EntityInfoWidget(private val ctrl: EntityInfoController) : Widget(enabled 
                     }
                 }
                 tr {
-                    hidden(ctrl.appearFlagHidden)
+                    hidden(ctrl.groupHidden)
 
-                    th { textContent = "Appear Flag:" }
-                    td { text(ctrl.appearFlag) }
+                    th {
+                        textContent = "Group:"
+                        title = "0 = constructed when the floor loads; non-zero = constructed " +
+                            "by the \"Construct objects\" event action or the unhide_obj " +
+                            "script opcode for this room + group"
+                    }
+                    td { text(ctrl.group) }
                 }
                 tr {
-                    val sectionInput = IntInput(
+                    val roomInput = IntInput(
                         enabled = ctrl.editingEnabled,
-                        value = ctrl.sectionId,
-                        onChange = { scope.launch { ctrl.setSectionId(it) } },
-                        label = "Section:",
+                        value = ctrl.roomId,
+                        onChange = { scope.launch { ctrl.setRoomId(it) } },
+                        label = "Room:",
                         min = 0,
                         step = 0,
                     )
-                    th { addChild(sectionInput.label!!) }
-                    td { addChild(sectionInput) }
+                    th { addChild(roomInput.label!!) }
+                    td { addChild(roomInput) }
                 }
                 tr {
                     hidden(ctrl.waveHidden)
@@ -107,7 +112,7 @@ class EntityInfoWidget(private val ctrl: EntityInfoController) : Widget(enabled 
                         enabled = ctrl.editingEnabled,
                         value = ctrl.waveId,
                         onChange = ctrl::setWaveId,
-                        label = "Wave:",
+                        label = "Wave number:",
                         min = 0,
                         step = 0,
                     )

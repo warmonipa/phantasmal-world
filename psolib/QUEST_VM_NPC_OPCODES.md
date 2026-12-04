@@ -492,7 +492,7 @@ The preview is assembled from the player character model (`/player/<Class>Body.n
 `<Class>Tex.afs`) using the template's costume, skin, face, head, hair, hair color, and section ID,
 not from the Pioneer 2 static NPC models (`NpcHUmar` and similar) that DAT NPCs use. Hair color is
 applied as the hair material's diffuse tint; the template's body proportions are not yet applied.
-Script positions are already map/world coordinates and therefore do not receive DAT section
+Script positions are already map/world coordinates and therefore do not receive DAT room
 transforms. All supported episodes use the client's same 18 logical floor slots (`0` through
 `17`); episode map IDs are not logical floor IDs.
 

@@ -11,7 +11,7 @@ import world.phantasmal.web.questEditor.models.QuestEntityModel
 import world.phantasmal.web.questEditor.models.QuestEventModel
 import world.phantasmal.web.questEditor.models.QuestModel
 import world.phantasmal.web.questEditor.models.QuestObjectModel
-import world.phantasmal.web.questEditor.models.SectionModel
+import world.phantasmal.web.questEditor.models.RoomModel
 
 interface QuestDocumentState {
     val currentQuest: Cell<QuestModel?>
@@ -23,12 +23,12 @@ interface QuestMapState {
     val currentFloorIds: Cell<Set<Int>?>
     val currentFloorHasUnsupportedVariant: Cell<Boolean> get() = falseCell()
     val currentAreaObjects: ListCell<QuestObjectModel>
-    val selectedSection: Cell<SectionModel?>
+    val selectedRoom: Cell<RoomModel?>
 }
 
 interface QuestEventSelectionState {
     val selectedEvents: Cell<Set<QuestEventModel>>
-    val selectedEventsSectionWaves: Cell<Set<Pair<Int, Int>>>
+    val selectedEventsRoomWaves: Cell<Set<Pair<Int, Int>>>
 }
 
 interface QuestEntitySelectionState {

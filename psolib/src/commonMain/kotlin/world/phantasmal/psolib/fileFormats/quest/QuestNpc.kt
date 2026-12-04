@@ -77,18 +77,24 @@ class QuestNpc(
             }
         }
 
-    override var sectionId: Short
+    /** DAT room (+0x0C; qedit calls it "section"). Offset 0x02 is newserv `set_flags`: runtime state, unused in DAT files. */
+    override var roomId: Short
         get() = data.getShort(12)
         set(value) {
             data.setShort(12, value)
         }
 
+    /** newserv `wave_number` (+0x0E). */
     var wave: Short
         get() = data.getShort(14)
         set(value) {
             data.setShort(14, value)
         }
 
+    /**
+     * newserv `wave_number2` (+0x10, u16). Read here as 4 bytes, which also covers the unused
+     * bytes at +0x12.
+     */
     var wave2: Int
         get() = data.getInt(16)
         set(value) {
