@@ -114,7 +114,8 @@ internal fun createQuestEntity(
                 ctx.areaVariant.value?.episode ?: quest.episode,
                 floorId,
                 waveId.toShort(),
-            ).also { it.version = quest.version }
+                quest.version,
+            )
             wave?.let {
                 npc.roomId = wave.roomId.toShort()
             }

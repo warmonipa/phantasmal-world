@@ -940,19 +940,19 @@ Npc	GuilShark	48	F32	Idle walk radius	0 = stand still.
 Npc	GuilShark	64	I16	Subtype	
 Npc	GuilShark	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
 Npc	PofuillySlime	44	F32	Param 1	
-Npc	PofuillySlime	48	F32	Param 2	
+Npc	PofuillySlime	48	F32	Param 2	Not read by the Slime on DC v2, GC v3 or Blue Burst (verified); PC v2, DC v1 and the NTEs follow newserv.
 Npc	PofuillySlime	52	F32	Param 3	
 Npc	PofuillySlime	56	F32	Param 4	
 Npc	PofuillySlime	60	F32	Param 5	
 Npc	PofuillySlime	64	I16	Param 6	
-Npc	PofuillySlime	66	I16	Force rare	Not Blue Burst: the lowest bit set makes the enemy spawn as Pouilly Slime. Ignored on Blue Burst.
+Npc	PofuillySlime	66	I16	Force rare	Not Blue Burst: the lowest bit set forces the Slime and its children to spawn as Pouilly Slime. Without it each Slime still has a natural rare chance (newserv: 0.1% v1/v2, 0.2% v3; matched in the DC v2 and GC v3 binaries). Ignored on Blue Burst: rarity is decided by the server, so a quest cannot force Pouilly. Verified on DC v2, GC v3 and Blue Burst; PC v2, DC v1 and the NTEs follow newserv.
 Npc	PouillySlime	44	F32	Param 1	
-Npc	PouillySlime	48	F32	Param 2	
+Npc	PouillySlime	48	F32	Param 2	Not read by the Slime on DC v2, GC v3 or Blue Burst (verified); PC v2, DC v1 and the NTEs follow newserv.
 Npc	PouillySlime	52	F32	Param 3	
 Npc	PouillySlime	56	F32	Param 4	
 Npc	PouillySlime	60	F32	Param 5	
 Npc	PouillySlime	64	I16	Param 6	
-Npc	PouillySlime	66	I16	Force rare	Not Blue Burst: the lowest bit set makes the enemy spawn as Pouilly Slime. Ignored on Blue Burst.
+Npc	PouillySlime	66	I16	Force rare	Not Blue Burst: the lowest bit set forces the Slime and its children to spawn as Pouilly Slime. Without it each Slime still has a natural rare chance (newserv: 0.1% v1/v2, 0.2% v3; matched in the DC v2 and GC v3 binaries). Ignored on Blue Burst: rarity is decided by the server, so a quest cannot force Pouilly. Verified on DC v2, GC v3 and Blue Burst; PC v2, DC v1 and the NTEs follow newserv.
 Npc	PanArms	44	F32	Param 1	
 Npc	PanArms	48	F32	Param 2	
 Npc	PanArms	52	F32	Param 3	

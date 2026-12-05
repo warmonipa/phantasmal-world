@@ -29,7 +29,7 @@ import world.phantasmal.webui.widgets.Widget
 /**
  * Popup invoked from the 3D viewport's right-click menu when a
  * `SymbolChatObject` is selected. Edits the three switch-gated stages of
- * the object's `spec1`/`spec2`/`spec3` fields (each a `(SC Flag, SC ID)`
+ * the object's `spec1`/`spec2`/`spec3` fields (each a `(switch flag, symbol chat number)`
  * pair) through a single visual surface.
  *
  * Runtime game semantics this UI mirrors (see `docs/symbol-chat-object.md`):
@@ -190,7 +190,7 @@ class SymbolChatEditPopup(
         }
         row.appendChild(flagInput.element)
 
-        // Hide checkbox: toggles SC ID between an in-range default and the
+        // Hide checkbox: toggles symbol chat number between an in-range default and the
         // sc30 sentinel. Driven by whether the current id is out of range.
         val currentId = idProp.value.value as? Int
         val hideCell = mutableCell(isSentinel(currentId))
@@ -237,7 +237,7 @@ class SymbolChatEditPopup(
             // Paint this cell's thumbnail. ensureLoaded fires synchronously
             // when the atlas is cached and defers otherwise — either way the
             // canvas is bound to the right id by closure, so we don't rely
-            // on DOM insertion order to reverse-map index → SC ID later.
+            // on DOM insertion order to reverse-map index → symbol chat number later.
             val buf = symbolChatColliRepository.entry(id)
             if (buf != null) {
                 SymbolChatRenderer.ensureLoaded {

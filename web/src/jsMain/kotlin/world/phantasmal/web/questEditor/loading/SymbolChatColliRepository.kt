@@ -20,7 +20,7 @@ private val logger = KotlinLogging.logger {}
  * [SymbolChatColliTable].
  *
  * Used by the Symbol Chat Object inspector to render a preview of the
- * built-in symbol chat referenced by `SC ID 1`.
+ * built-in symbol chat referenced by `symbol chat number 1`.
  */
 class SymbolChatColliRepository(
     private val assetLoader: AssetLoader,

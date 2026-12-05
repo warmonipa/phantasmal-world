@@ -12,7 +12,15 @@ import kotlin.math.min
 private val logger = KotlinLogging.logger {}
 
 private const val DC_GC_OBJECT_CODE_OFFSET = 468
-private const val PC_OBJECT_CODE_OFFSET = 920
+// newserv PSOQuestHeaderPC is 0x394 bytes (u8 language, u8 unknown_a3, u16 quest_number, then
+// UTF-16 name[0x20], short_description[0x80], long_description[0x120]).
+private const val PC_OBJECT_CODE_OFFSET = 916
+
+// Earlier, incorrect value for the PC header size. Still parsed as PC (e.g. "lost havoc vulcan.qst"
+// is a BB qst whose bin carries this offset, i.e. a PC header followed by 4 zero pad bytes). The
+// offset is preserved on round trip only when the pad bytes are all zero (they are rewritten as
+// zeros; the model cannot carry other padding), otherwise it is written as 916.
+private const val PC_LEGACY_OBJECT_CODE_OFFSET = 920
 private const val BB_OBJECT_CODE_OFFSET = 4652
 
 class BinFile(
@@ -81,7 +89,7 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
 
     val format = when (bytecodeOffset) {
         DC_GC_OBJECT_CODE_OFFSET -> BinFormat.DC_GC
-        PC_OBJECT_CODE_OFFSET -> BinFormat.PC
+        PC_OBJECT_CODE_OFFSET, PC_LEGACY_OBJECT_CODE_OFFSET -> BinFormat.PC
         BB_OBJECT_CODE_OFFSET -> BinFormat.BB
         else -> {
             logger.warn {
@@ -89,16 +97,6 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
             }
             BinFormat.PC
         }
-    }
-
-    // Store non-standard offset for preservation during round-trip
-    val preservedOffset = if (bytecodeOffset != DC_GC_OBJECT_CODE_OFFSET &&
-        bytecodeOffset != PC_OBJECT_CODE_OFFSET &&
-        bytecodeOffset != BB_OBJECT_CODE_OFFSET
-    ) {
-        bytecodeOffset
-    } else {
-        null
     }
 
     val questId: Int
@@ -166,6 +164,24 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
         if (off != -1 && (off < 0 || off >= bytecodeSize)) {
             labelOffsets[i] = -1
         }
+    }
+
+    // Store non-standard offset for preservation during round-trip. A PC header with bytecode past 916 is
+    // preserved only if all its pad bytes are zero, since writeBin pads with zeros.
+    val preservedOffset = when {
+        format == BinFormat.PC && bytecodeOffset > PC_OBJECT_CODE_OFFSET -> {
+            // Every padding byte between the 916-byte header and the bytecode must be zero.
+            cursor.seekStart(PC_OBJECT_CODE_OFFSET)
+            var padZero = true
+            repeat(bytecodeOffset - PC_OBJECT_CODE_OFFSET) {
+                if (cursor.byte().toInt() != 0) padZero = false
+            }
+            if (padZero) bytecodeOffset else null
+        }
+        bytecodeOffset != DC_GC_OBJECT_CODE_OFFSET &&
+            bytecodeOffset != PC_OBJECT_CODE_OFFSET &&
+            bytecodeOffset != BB_OBJECT_CODE_OFFSET -> bytecodeOffset
+        else -> null
     }
 
     val bytecode = cursor
@@ -265,6 +281,11 @@ fun writeBin(bin: BinFile): Buffer {
         repeat(932 - bin.shopItems.size) {
             cursor.writeUInt(0u)
         }
+    }
+
+    if (bin.format == BinFormat.PC) {
+        // Pad (with zeros) up to a preserved legacy offset such as 920.
+        while (cursor.position < bytecodeOffset) cursor.writeByte(0)
     }
 
     check(cursor.position == bytecodeOffset) {

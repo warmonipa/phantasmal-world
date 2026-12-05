@@ -3,6 +3,7 @@ package world.phantasmal.web.questEditor.controllers
 import kotlinx.browser.window
 import kotlinx.coroutines.delay
 import org.khronos.webgl.ArrayBuffer
+import org.khronos.webgl.Int8Array
 import org.w3c.files.File
 import world.phantasmal.core.Failure
 import world.phantasmal.psolib.Endianness
@@ -145,6 +146,117 @@ class FreeRoamSaveTests : WebTestSuite {
         }
     }
 
+    @Test
+    fun v3_style_free_roam_loads_as_gc_v3_and_saves_v3_files_into_its_own_folder() = testAsync {
+        val controller = createController()
+        val model = createQuestModel(objects = listOf(createQuestObjectModel(ObjectType.PlayerSet)))
+        val objects = extractRawEntityDataByFloor(convertQuestFromModel(model)).getValue(0).first
+        val directory = DirectoryCapture(mapOf(V3_OBJECTS_NAME to objects))
+        try {
+            directory.open(controller, expectedVersion = Version.GC_V3, openName = V3_OBJECTS_NAME)
+            val quest = assertNotNull(components.questEditorStore.currentQuest.value)
+            assertEquals(Version.GC_V3, quest.version)
+            move(quest.objects.value.single(), 10.0)
+
+            controller.save()
+
+            assertFalse(controller.result.value is Failure)
+            // Only the V3-named object dat is written; no BB-style o/e/evt names and no bin.
+            assertEquals(listOf(V3_OBJECTS_NAME), directory.writtenNames.distinct())
+            assertEquals(setOf(V3_OBJECTS_NAME), directory.files.keys)
+            val saved = directory.files.getValue(V3_OBJECTS_NAME)
+            assertEquals(68, saved.byteLength)
+            assertEquals(10f, Buffer.fromArrayBuffer(saved, Endianness.Little).getFloat(16))
+        } finally {
+            directory.close()
+        }
+    }
+
+    @Test
+    fun v3_free_roam_with_a_gc_bin_loads_and_saves_as_gc_v3() = testAsync {
+        val controller = createController()
+        val directory = createV3BinDirectory()
+        try {
+            directory.open(controller, expectedVersion = Version.GC_V3)
+            val quest = assertNotNull(components.questEditorStore.currentQuest.value)
+            assertEquals(Version.GC_V3, quest.version)
+            val originalBin = directory.files.getValue(BIN_NAME)
+            move(quest.objects.value.single(), 10.0)
+
+            controller.save()
+
+            assertFalse(controller.result.value is Failure)
+            val savedBin = directory.files.getValue(BIN_NAME)
+            // DC/GC bin header (468), not the BB header (4652).
+            assertEquals(468, Buffer.fromArrayBuffer(savedBin, Endianness.Little).getInt(0))
+            assertEquals(setOf(BIN_NAME, V3_OBJECTS_NAME), directory.files.keys)
+            // The bin itself is not edited, so it must be preserved.
+            assertEquals(originalBin.bytes(), savedBin.bytes())
+            assertEquals(68, directory.files.getValue(V3_OBJECTS_NAME).byteLength)
+        } finally {
+            directory.close()
+        }
+    }
+
+    @Test
+    fun free_roam_save_ignores_the_save_as_version_and_hides_the_version_select() = testAsync {
+        val controller = createController()
+        val directory = createV3BinDirectory()
+        try {
+            directory.open(controller, expectedVersion = Version.GC_V3)
+            assertFalse(controller.versionSelectVisible.value)
+            controller.setVersion(Version.BB_V4)
+            move(assertNotNull(components.questEditorStore.currentQuest.value).objects.value.single(), 10.0)
+
+            controller.save()
+
+            assertFalse(controller.result.value is Failure)
+            assertEquals(468, Buffer.fromArrayBuffer(directory.files.getValue(BIN_NAME), Endianness.Little).getInt(0))
+            assertEquals(68, directory.files.getValue(V3_OBJECTS_NAME).byteLength)
+        } finally {
+            directory.close()
+        }
+    }
+
+    @Test
+    fun v3_alternate_object_dat_is_neither_loaded_as_npcs_nor_written() = testAsync {
+        val controller = createController()
+        val model = createQuestModel(objects = listOf(createQuestObjectModel(ObjectType.PlayerSet)))
+        val objects = extractRawEntityDataByFloor(convertQuestFromModel(model)).getValue(0).first
+        // `ad.dat` is an alternate 68-byte object list, not a 72-byte BB-style NPC array.
+        val alternate = Buffer.withSize(68, Endianness.Little).also { it.setInt(0, 0x1234) }
+        val directory = DirectoryCapture(mapOf(V3_OBJECTS_NAME to objects, V3_ALTERNATE_NAME to alternate))
+        try {
+            directory.open(controller, expectedVersion = Version.GC_V3, openName = V3_OBJECTS_NAME)
+            val quest = assertNotNull(components.questEditorStore.currentQuest.value)
+            assertTrue(quest.npcs.value.isEmpty())
+            move(quest.objects.value.single(), 10.0)
+
+            controller.save()
+
+            assertFalse(controller.result.value is Failure)
+            assertFalse(V3_ALTERNATE_NAME in directory.writtenNames)
+            assertEquals(alternate.arrayBuffer.bytes(), directory.files.getValue(V3_ALTERNATE_NAME).bytes())
+        } finally {
+            directory.close()
+        }
+    }
+
+    private fun ArrayBuffer.bytes(): List<Byte> = Int8Array(this).unsafeCast<ByteArray>().toList()
+
+    private fun WebTestContext.createV3BinDirectory(): DirectoryCapture {
+        val model = createQuestModel(
+            objects = listOf(createQuestObjectModel(ObjectType.PlayerSet)),
+            bytecodeIr = assemble(listOf("0:", "ret"), Version.GC_V3).unwrap(),
+            version = Version.GC_V3,
+        )
+        val quest = convertQuestFromModel(model)
+        return DirectoryCapture(mapOf(
+            BIN_NAME to writeQuestToBinDat(quest, Version.GC_V3).first,
+            V3_OBJECTS_NAME to extractRawEntityDataByFloor(quest).getValue(0).first,
+        ))
+    }
+
     private fun WebTestContext.createController(): QuestEditorToolbarController =
         disposer.add(QuestEditorToolbarController(
             components.uiStore, components.areaStore, components.questEditorStore,
@@ -209,10 +321,16 @@ class FreeRoamSaveTests : WebTestSuite {
             window.asDynamic().showDirectoryPicker = { Promise.resolve<dynamic>(rootDirectory) }
         }
 
-        suspend fun open(controller: QuestEditorToolbarController) {
-            controller.openFiles(listOf(FileHandle.Simple(File(arrayOf(files.getValue(BIN_NAME)), BIN_NAME))))
+        suspend fun open(
+            controller: QuestEditorToolbarController,
+            expectedVersion: Version = Version.BB_V4,
+            openName: String = BIN_NAME,
+        ) {
+            controller.openFiles(listOf(FileHandle.Simple(File(arrayOf(files.getValue(openName)), openName))))
             assertFalse(controller.result.value is Failure)
             assertEquals(SaveFormat.FREE_ROAM, controller.saveFormat.value)
+            // Each map saves as its own version: BB data here, GC_V3 for V3-style data (see the V3 test).
+            assertEquals(expectedVersion, controller.version.value)
         }
 
         fun readQuest(): Quest = parseBinDatToQuest(
@@ -277,5 +395,7 @@ class FreeRoamSaveTests : WebTestSuite {
         private const val BIN_NAME = "map_city_on_e.bin"
         private const val OBJECTS_NAME = "map_city00_00o.dat"
         private const val NPCS_NAME = "map_city00_00e.dat"
+        private const val V3_OBJECTS_NAME = "map_city00_00d.dat"
+        private const val V3_ALTERNATE_NAME = "map_city00_00ad.dat"
     }
 }

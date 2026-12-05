@@ -360,7 +360,7 @@ internal fun scriptNpcPreviewModels(
                 ScriptNpcClass.FOnewm -> NpcType.NpcFOnewm
                 ScriptNpcClass.FOnewearl -> NpcType.NpcFOnewearl
             }
-            val npc = QuestNpc(type, episode, floorId, wave = 0).apply {
+            val npc = QuestNpc(type, episode, floorId, wave = 0, version = quest.version).apply {
                 setPosition(spawn.x.toFloat(), spawn.y.toFloat(), spawn.z.toFloat())
                 // Quest VM angles are degrees; the client converts them with signed integer division.
                 data.setInt(36, (spawn.angle.toLong() * 0x10000L / 360L).toInt())

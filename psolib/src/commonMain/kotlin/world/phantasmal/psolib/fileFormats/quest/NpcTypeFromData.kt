@@ -100,7 +100,13 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
             1 -> NpcType.PalShark
             else -> NpcType.GuilShark
         }
-        0x064 -> if (special) NpcType.PouillySlime else NpcType.PofuillySlime
+        // Non-BB clients force Pouilly with param7 (offset 66) bit 0; no client reads param2. On
+        // Blue Burst the rare is rolled by the server, so a quest data entry is always Pofuilly.
+        0x064 -> if (npc.version != Version.BB_V4 && (npc.data.getShort(66).toInt() and 1) != 0) {
+            NpcType.PouillySlime
+        } else {
+            NpcType.PofuillySlime
+        }
         0x065 -> if (episode == Episode.II) NpcType.PanArms2 else NpcType.PanArms
         0x080 -> when (if (skin != 0) 1 else 0) {
             0 -> if (episode == Episode.II) NpcType.Dubchic2 else NpcType.Dubchic
@@ -233,3 +239,10 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
         else -> NpcType.Unknown
     }
 }
+
+/**
+ * Whether a quest of [version] can contain this type. Blue Burst rolls Pouilly Slime on the
+ * server, so a quest cannot force it there.
+ */
+fun NpcType.isAvailableIn(version: Version): Boolean =
+    !(this == NpcType.PouillySlime && version == Version.BB_V4)

@@ -30,7 +30,9 @@ class QuestNpc(
         episode: Episode,
         floorId: Int,
         wave: Short,
+        version: Version = Version.BB_V4,
     ) : this(episode, floorId, Buffer.withSize(NPC_BYTE_SIZE)) {
+        this.version = version
         setNpcDefaultData(type, data)
         this.type = type
         // The caller's logical floor takes precedence over the default chosen for the NPC type.
@@ -57,8 +59,6 @@ class QuestNpc(
                 NpcType.BarbarousWolf,
                 NpcType.PoisonLily,
                 NpcType.NarLily,
-                NpcType.PofuillySlime,
-                NpcType.PouillySlime,
                 NpcType.PoisonLily2,
                 NpcType.NarLily2,
                 NpcType.SavageWolf2,
@@ -74,6 +74,18 @@ class QuestNpc(
                 else -> {
                     // Do nothing.
                 }
+            }
+
+            when (value) {
+                // Non-BB clients force Pouilly with param7 bit 0. Blue Burst ignores the field
+                // (server-side rarity), so bytes stay untouched there.
+                NpcType.PofuillySlime, NpcType.PouillySlime -> if (version != Version.BB_V4) {
+                    val p7 = data.getShort(66).toInt()
+                    val forced = if (value == NpcType.PouillySlime) p7 or 1 else p7 and 1.inv()
+                    data.setShort(66, forced.toShort())
+                }
+
+                else -> {}
             }
 
             skin = value.skin ?: 0

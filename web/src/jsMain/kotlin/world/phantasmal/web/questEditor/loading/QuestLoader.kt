@@ -138,8 +138,20 @@ class QuestLoader(private val assetLoader: AssetLoader) : DisposableContainer() 
 
         val quest = if (binBuf != null) {
             val shiftJis = binName?.substringBeforeLast('.')?.endsWith("_j") == true
+            // Each map is loaded (and later saved) as its own version. The bin header says which
+            // family it belongs to (468 = DC/GC, otherwise BB); V3 dat naming also implies GC V3.
+            // If they disagree the bin wins, since it is what gets parsed and rewritten.
+            val binIsDcGc = binBuf.cursor(Endianness.Little).let { it.bytesLeft >= 4 && it.int() == 468 }
+            val binIsBb = binBuf.cursor(Endianness.Little).let { it.bytesLeft >= 4 && it.int() == 4652 }
+            val binVersion = when {
+                binIsDcGc -> Version.GC_V3
+                binIsBb -> Version.BB_V4
+                datStyle == DatFilenameStyle.V3 -> Version.GC_V3
+                else -> Version.BB_V4
+            }
             val q = parseBinDatToQuest(
                 binCursor = binBuf.cursor(Endianness.Little),
+                version = binVersion,
                 datCursor = datCursor,
                 lenient = true,
                 compressed = false,
@@ -159,7 +171,12 @@ class QuestLoader(private val assetLoader: AssetLoader) : DisposableContainer() 
         } else {
             val dat = parseDat(datCursor)
             val objects = dat.objs.mapTo(mutableListOf()) { QuestObject(it.floorId, it.data) }
-            val npcs = dat.npcs.mapTo(mutableListOf()) { QuestNpc(episode, it.floorId, it.data) }
+            // V3 GC data is identified by its SetDataTable/dat naming; everything else is treated
+            // as Blue Burst (DC/PC free roam data is not loadable here), so slimes read as on BB.
+            val freeRoamVersion = if (datStyle == DatFilenameStyle.V3) Version.GC_V3 else Version.BB_V4
+            val npcs = dat.npcs.mapTo(mutableListOf()) {
+                QuestNpc(episode, it.floorId, it.data).also { npc -> npc.version = freeRoamVersion }
+            }
 
             Quest(
                 id = 0,
@@ -168,6 +185,7 @@ class QuestLoader(private val assetLoader: AssetLoader) : DisposableContainer() 
                 shortDescription = "",
                 longDescription = "",
                 episode = episode,
+                version = freeRoamVersion,
                 objects = objects,
                 npcs = npcs,
                 events = dat.events,
@@ -229,7 +247,10 @@ class QuestLoader(private val assetLoader: AssetLoader) : DisposableContainer() 
                 evtName = ""
             } else {
                 objCandidates = datCandidates(floorInfo, v1, v2, DatFileType.OBJECTS, datStyle, offlineSuffix)
-                npcCandidates = datCandidates(floorInfo, v1, v2, DatFileType.ENEMIES, datStyle, offlineSuffix)
+                // V3 `ad.dat` is the holiday overlay (68-byte stride), not a BB-style NPC array:
+                // never load it as NPCs (misaligned) nor write it back, same as the rel path above.
+                npcCandidates = if (datStyle == DatFilenameStyle.V3) emptyList()
+                else datCandidates(floorInfo, v1, v2, DatFileType.ENEMIES, datStyle, offlineSuffix)
                 evtName = if (datStyle == DatFilenameStyle.BB)
                     resolveDatFilename(floorInfo, v1, v2, DatFileType.EVENTS, datStyle)
                 else ""

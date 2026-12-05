@@ -25,8 +25,10 @@ import kotlin.test.assertTrue
  *   Before the fix, the drag's final "set room" step re-derived the relative rotation from the
  *   world rotation (a quaternion round trip) and rewrote the angle bytes.
  * - Moving an entity into a different room keeps its *world* rotation (within floating point
- *   tolerance); the relative rotation, and therefore the bytes, change by the rooms' rotation
- *   difference.
+ *   tolerance). When the two rooms have the same rotation the relative rotation is unchanged, so
+ *   the rotation bytes (float-bit-pattern and out-of-range angles included) are kept. When the
+ *   rooms' rotations differ the relative rotation, and therefore the bytes, change by the rooms'
+ *   rotation difference.
  */
 class EntityRoomChangeRotationTests : WebTestSuite {
     private val angles = intArrayOf(1048592000, -1000004096, 70000, -1, 0x4000, 0x1234)
@@ -106,6 +108,30 @@ class EntityRoomChangeRotationTests : WebTestSuite {
         store.setEntityWorldPosition(obj, null, Vector3(31.0, 4.0, 5.0))
 
         assertEquals(listOf(1048592000, 1048592000, 1048592000), objBytes(obj))
+    }
+
+    @Test
+    fun moving_to_a_different_room_with_the_same_rotation_keeps_rotation_bytes_identical() = test {
+        val roomA = room(20, Vector3(7.0, 0.0, -3.0), rotatedRoom)
+        val roomB = room(30, Vector3(-40.0, 5.0, 12.0), euler(0.3, 1.1, -0.7))
+
+        for (a in angles) {
+            val obj = objectAt(a)
+            val npc = npcAt(a)
+            obj.setRoom(roomA, keepRelativeTransform = true)
+            npc.setRoom(roomA, keepRelativeTransform = true)
+            val worldBefore = Euler().copy(obj.worldRotation.value)
+            val posBefore = obj.worldPosition.value.clone()
+
+            obj.setRoom(roomB)
+            npc.setRoom(roomB)
+
+            assertEquals(listOf(a, a, a), objBytes(obj), "object angle $a")
+            assertEquals(listOf(a, a, a), npcBytes(npc), "npc angle $a")
+            assertEquals(30, obj.entity.roomId.toInt())
+            assertTrue(angleBetween(worldBefore, obj.worldRotation.value) < 1e-6, "world rotation, angle $a")
+            assertTrue(posBefore.distanceTo(obj.worldPosition.value) < 1e-6, "world position, angle $a")
+        }
     }
 
     @Test

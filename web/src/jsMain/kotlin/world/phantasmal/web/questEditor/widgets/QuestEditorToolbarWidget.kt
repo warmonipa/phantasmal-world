@@ -342,6 +342,7 @@ class QuestEditorToolbarWidget(
                         }
 
                         val versionSelect = Select(
+                            visible = ctrl.versionSelectVisible,
                             label = "Version:",
                             items = listCell(Version.GC_V3, Version.BB_V4),
                             selected = ctrl.version,

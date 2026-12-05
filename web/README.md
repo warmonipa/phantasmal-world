@@ -143,7 +143,9 @@ The editor keeps these guarantees: loading a quest and re-assigning entities to 
 an angle whose stored value already produces the same rotation (out-of-range and float-bit-pattern
 angles keep their bytes), dragging an entity within its room leaves its rotation bytes untouched, and
 the count-down timer's angle fields are parameters, not a rotation. Moving an entity to another room
-re-derives its rotation from the world transform, so those bytes may change. The optional
+keeps its world rotation: when the new room's rotation equals the old one the re-derived rotation is
+the stored one and its bytes are kept, otherwise the rotation is re-derived from the world transform
+and those bytes change. The optional
 editor-layer corpus test (see the root README) checks the load/save path against a local library.
 
 Dock layouts use GoldenLayout 1.5.9 with popouts disabled. `DockWidget` suppresses that version's
@@ -167,6 +169,17 @@ Lobby DAT and Free Roam saves validate the portions of the quest that their outp
 store against the loaded baseline. Unsupported edits block saving and remain dirty. Empty object,
 NPC, and event outputs overwrite existing files to persist deletions; absent output targets are
 never interpreted as filenames.
+
+Every quest saves in its own version. A `.qst` or `.bin`/`.dat` keeps the version it was loaded
+with; a Free Roam folder saves in the version of its data (a DC/GC bin header — 468 bytes — or
+V3-style `map_<area>_NN_NNd.dat` names mean GC v3, otherwise Blue Burst), and Save As hides the
+version selector for Free Roam so BB and V3 files are never mixed in one folder. V3 `ad.dat` files
+are an alternate 68-byte object list, not NPC data, and are neither loaded as NPCs nor rewritten.
+New quests, city maps, and lobbies default to Blue Burst.
+
+Version also decides rare-variant rules: Rappy rarity is `param6 & 1` on BB and `param6 != 0`
+elsewhere; a Pouilly Slime is forced by DAT `param7` bit 0 on DC/PC/GC, while BB ignores the map
+fields (the server rolls rarity), so the BB entity palette does not offer Pouilly Slime.
 
 Viewer geometry, textures, and animations have independent request revisions. Results and failures
 may update only the outputs their request still owns; disposal invalidates all pending work.

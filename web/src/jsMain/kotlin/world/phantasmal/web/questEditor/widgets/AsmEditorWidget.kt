@@ -558,7 +558,7 @@ class AsmEditorWidget(
 
     /**
      * Click listener that jumps to the dlabel backing whichever strip the
-     * user clicked on. Strips whose spec uses a built-in SC ID (no dlabel)
+     * user clicked on. Strips whose spec uses a built-in symbol chat number (no dlabel)
      * are no-ops — the preset data lives in the client's
      * `symbolchatcolli.prs`, not the script, so there's no label to
      * navigate to.

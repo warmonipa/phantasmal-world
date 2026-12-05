@@ -302,6 +302,7 @@ internal class ChallengePreviewMeshManager(
                 areaVariant.episode,
                 monster.floorId,
                 monster.waveNumber.toShort(),
+                quest.version,
             ).apply {
                 roomId = monster.roomId.toShort()
                 setPosition(monster.location.x, monster.location.y, monster.location.z)

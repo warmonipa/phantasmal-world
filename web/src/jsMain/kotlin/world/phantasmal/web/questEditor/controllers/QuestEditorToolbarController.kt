@@ -149,6 +149,8 @@ class QuestEditorToolbarController(
     private val _saveFormat = mutableCell(SaveFormat.QST)
 
     val saveFormat: Cell<SaveFormat> = _saveFormat
+    /** A free-roam map is always saved as its own version, so the choice is not offered. */
+    val versionSelectVisible: Cell<Boolean> = _saveFormat.map { it != SaveFormat.FREE_ROAM }
     val compressedVisible: Cell<Boolean> = _saveFormat.map { it == SaveFormat.BIN_DAT }
     val freeRoamFormatAvailable: Boolean = UserAgentFeatures.directoryPickerApi
     private val standardSaveFormats: List<SaveFormat> = buildList {
@@ -795,7 +797,9 @@ class QuestEditorToolbarController(
 
         setCurrentQuest(
             FileHolder.FreeRoamDir(dirHandle, result.binName, result.datFilesByFloor),
-            Version.BB_V4,
+            // Single source of truth: each map saves as its own version (V3-style maps GC_V3,
+            // Blue Burst maps BB_V4), matching the data style the loader detected.
+            result.questModel.version,
             result.questModel,
         )
     }
@@ -1462,7 +1466,9 @@ class QuestEditorToolbarController(
             )
             setCurrentQuest(
                 FileHolder.FreeRoamDir(params.gameDirHandle, result.binName, result.datFilesByFloor),
-                Version.BB_V4,
+                // Single source of truth: each map saves as its own version (V3-style maps GC_V3,
+                // Blue Burst maps BB_V4), matching the data style the loader detected.
+                result.questModel.version,
                 result.questModel,
             )
 
@@ -1587,7 +1593,7 @@ class QuestEditorToolbarController(
         val entityDataByFloor = extractRawEntityDataByFloor(convertedQuest)
         val files = buildList {
             holder.binName?.let { name ->
-                add(name to writeQuestToBinDat(convertedQuest, version.value).first)
+                add(name to writeQuestToBinDat(convertedQuest, convertedQuest.version).first)
             }
             for ((floorId, names) in holder.datFilesByFloor) {
                 val (objName, npcName, evtName) = names

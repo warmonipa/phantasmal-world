@@ -279,8 +279,8 @@ class BinDatQuestData(
  * Detects whether the BIN data is PRS-compressed or raw by checking the first 4 bytes.
  * An uncompressed BIN starts with its bytecode offset:
  *   468  = DC/GC (V0_V2 and V3)
- *   916  = PC NTE (shorter header variant — 4 bytes less than standard PC)
- *   920  = PC V2 (standard)
+ *   916  = PC (NTE and V2; newserv PSOQuestHeaderPC is 0x394 bytes)
+ *   920  = legacy value from an earlier, incorrect PC header size; still accepted
  *   4652 = Blue Burst
  */
 private fun looksLikeUncompressedBin(binCursor: Cursor): Boolean {
@@ -451,7 +451,7 @@ fun parseBinDatToQuestAutoDetect(
         val c = binBuffer.cursor()
         if (c.bytesLeft < 4) BinFormat.BB else when (c.int()) {
             468 -> BinFormat.DC_GC
-            916, 920 -> BinFormat.PC  // 916 = PC NTE (shorter header variant)
+            916, 920 -> BinFormat.PC
             else -> BinFormat.BB
         }
     }
@@ -876,7 +876,8 @@ fun writeQuestToBinDat(quest: Quest, version: Version): Pair<Buffer, Buffer> {
         bytecode,
         labelOffsets,
         quest.shopItems,
-        quest.bytecodeOffset,
+        // A preserved offset belongs to the parsed bin layout; drop it when converting formats.
+        if (binFormat == quest.binFormat) quest.bytecodeOffset else null,
         shiftJis = quest.shiftJis,
     ))
 

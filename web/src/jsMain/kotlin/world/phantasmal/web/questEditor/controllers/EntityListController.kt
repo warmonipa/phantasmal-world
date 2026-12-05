@@ -6,6 +6,7 @@ import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.fileFormats.quest.EntityType
 import world.phantasmal.psolib.fileFormats.quest.NpcType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
+import world.phantasmal.psolib.fileFormats.quest.isAvailableIn
 import world.phantasmal.web.questEditor.models.AreaModel
 import world.phantasmal.web.questEditor.models.QuestModel
 import world.phantasmal.web.questEditor.stores.QuestEditorStore
@@ -21,12 +22,14 @@ class EntityListController(store: QuestEditorStore, uiStore: QuestEditorUiStore,
     val currentArea: Cell<AreaModel?> = store.currentArea
 
     val entities: Cell<List<EntityType>> =
-        map(store.currentMapEpisode, store.currentArea, uiStore.omnispawn) {
-                mapEpisode, area, omnispawn ->
+        map(store.currentMapEpisode, store.currentArea, uiStore.omnispawn, store.currentQuest) {
+                mapEpisode, area, omnispawn, quest ->
             val episode = mapEpisode ?: Episode.I
+            val version = quest?.version
 
             entityTypes.filter { entityType ->
-                filter(entityType, episode, area, omnispawn)
+                filter(entityType, episode, area, omnispawn) &&
+                    (version == null || entityType !is NpcType || entityType.isAvailableIn(version))
             }
         }
 

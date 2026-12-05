@@ -13,7 +13,7 @@ import world.phantasmal.cell.mutableCell
 import world.phantasmal.core.disposable.DisposableSupervisedScope
 import world.phantasmal.psolib.asm.assemble
 import world.phantasmal.psolib.compatibility.CompatibilityChecker
-import world.phantasmal.psolib.fileFormats.quest.Version
+import world.phantasmal.psolib.asm.BytecodeIr
 import world.phantasmal.psolib.compatibility.CompatibilityResult
 import world.phantasmal.psolib.compatibility.PSOVersion
 import world.phantasmal.web.questEditor.models.QuestModel
@@ -98,6 +98,15 @@ class CompatibilityController(
         }
 
     /**
+     * Assembles the current editor text with the quest's own version: the text was disassembled
+     * with it, and [AsmStore] assembles it the same way.
+     */
+    internal fun assembleEditorText(questModel: QuestModel): BytecodeIr? {
+        val textModel = asmStore.textModel.value ?: return null
+        return assemble(textModel.getLinesContent().toList(), questModel.version).getOrNull()
+    }
+
+    /**
      * Run compatibility check for all versions.
      */
     fun checkAllVersions() {
@@ -113,13 +122,7 @@ class CompatibilityController(
                 // Yield so the UI can render the "checking" state.
                 yield()
 
-                val textModel = asmStore.textModel.value
-                val bytecodeIr = if (textModel != null) {
-                    val lines = textModel.getLinesContent().toList()
-                    assemble(lines, Version.BB_V4).getOrNull()
-                } else {
-                    null
-                }
+                val bytecodeIr = assembleEditorText(questModel)
 
                 val quest = convertQuestFromModel(questModel, bytecodeIr)
                 val checkResults = checker.checkAllVersions(quest)
@@ -160,13 +163,7 @@ class CompatibilityController(
                 // Guard: quest may have changed during yield.
                 if (store.currentQuest.value !== questModel) return@launch
 
-                val textModel = asmStore.textModel.value
-                val bytecodeIr = if (textModel != null) {
-                    val lines = textModel.getLinesContent().toList()
-                    assemble(lines, Version.BB_V4).getOrNull()
-                } else {
-                    null
-                }
+                val bytecodeIr = assembleEditorText(questModel)
 
                 val quest = convertQuestFromModel(questModel, bytecodeIr)
                 val result = checker.checkCompatibility(version, quest)

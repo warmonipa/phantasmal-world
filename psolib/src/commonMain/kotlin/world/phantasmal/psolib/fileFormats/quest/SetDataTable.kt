@@ -8,7 +8,7 @@ import world.phantasmal.psolib.Episode
 enum class DatFileType {
     /** Object data (doors, switches, decorative objects, etc.) */
     OBJECTS,
-    /** Enemy/NPC data */
+    /** Enemy/NPC data (BB `e.dat`). Not used for V3; see [DatFilenameStyle.V3]. */
     ENEMIES,
     /** Event data (EP4 only on BB; absent on V3 GC where events live in OBJECTS/ENEMIES files). */
     EVENTS,
@@ -18,8 +18,9 @@ enum class DatFileType {
  * Naming convention used by a given PSO data directory.
  *
  * BB online (and Ephinea loose-file overrides) uses split obj/npc/evt files; V3 GC discs
- * combine entity data into `<basename>d.dat` (primary) + `<basename>ad.dat` (alternate /
- * NPCs) with no separate `.evt`.
+ * keep entity data in `<basename>d.dat` (68-byte records) plus `<basename>ad.dat`, an alternate
+ * (seasonal overlay) object list of the same shape, with no separate `.evt`. `ad.dat` is not an
+ * NPC array and is never read as one.
  */
 enum class DatFilenameStyle {
     /** BB: `_o.dat` / `_e.dat` / `.evt` */
@@ -87,6 +88,7 @@ private fun suffixFor(type: DatFileType, style: DatFilenameStyle): String = when
     }
     DatFilenameStyle.V3 -> when (type) {
         DatFileType.OBJECTS -> "d"
+        // Alternate object list (68-byte records), not NPCs; the editor never requests it.
         DatFileType.ENEMIES -> "ad"
         DatFileType.EVENTS -> "d" // events inline in OBJECTS file on V3 — caller should not request
     }

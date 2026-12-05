@@ -14,7 +14,12 @@ private val ENEMY_PROPERTIES_6 = listOf(
 
 private val SLIME_PROPERTIES = listOf(
     EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
-    EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+    EntityProp(
+        name = "Param 2",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "Not read by the Slime on DC v2, GC v3 or Blue Burst (verified); PC v2, DC v1 and the NTEs follow newserv.",
+    ),
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
@@ -23,7 +28,10 @@ private val SLIME_PROPERTIES = listOf(
         name = "Force rare",
         offset = 66,
         type = EntityPropType.I16,
-        description = "Not Blue Burst: the lowest bit set makes the enemy spawn as Pouilly Slime. Ignored on Blue Burst.",
+        description = "Not Blue Burst: the lowest bit set forces the Slime and its children to spawn as Pouilly Slime. " +
+            "Without it each Slime still has a natural rare chance (newserv: 0.1% v1/v2, 0.2% v3; matched in the DC v2 and GC v3 binaries). " +
+            "Ignored on Blue Burst: rarity is decided by the server, so a quest cannot force Pouilly. " +
+            "Verified on DC v2, GC v3 and Blue Burst; PC v2, DC v1 and the NTEs follow newserv.",
     ),
 )
 
@@ -2101,7 +2109,7 @@ enum class NpcType(
         areaIds = listOf(1, 2),
         typeId = 97,
         skin = 1,
-        special = false,
+        special = true,
     ),
     GrassAssassin2(
         uniqueName = "Grass Assassin (Ep. II)",

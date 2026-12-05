@@ -625,9 +625,7 @@ class QuestTests : LibTestSuite {
         quest.shiftJis = false
 
         for (version in listOf(Version.GC_V3, Version.PC_V2)) {
-            // The source format's header size doesn't apply to the target (PC's real header is
-            // 916 bytes; its default offset constant is a separate, pre-existing discrepancy).
-            quest.bytecodeOffset = if (version == Version.GC_V3) null else 916
+            quest.bytecodeOffset = null
             val (bin, _) = writeQuestToBinDat(quest, version)
             val format = if (version == Version.GC_V3) BinFormat.DC_GC else BinFormat.PC
             val parsed = parseBin(bin.cursor(), shiftJis = false)

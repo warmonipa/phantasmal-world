@@ -17,6 +17,7 @@ import world.phantasmal.web.externals.three.Euler
 import world.phantasmal.web.externals.three.Quaternion
 import world.phantasmal.web.externals.three.Vector3
 import kotlin.math.PI
+import kotlin.math.abs
 
 abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
     /**
@@ -241,6 +242,14 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
                 floorModEuler(q1.toEuler())
             }
 
+            if (sameRotation(relRot, _rotation.value)) {
+                // The re-derived local rotation is the stored one (e.g. both rooms have the same
+                // rotation): keep the stored bytes, which may hold float bit patterns or
+                // out-of-range angles that a quaternion round trip would rewrite.
+                _worldRotation.value = rot
+                return@mutate
+            }
+
             entity.setRotation(relRot.x.toFloat(), relRot.y.toFloat(), relRot.z.toFloat())
             _worldRotation.value = rot
             _rotation.value = relRot
@@ -248,7 +257,21 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
         }
     }
 
+    /** True when both Euler angles describe the same rotation within float tolerance. */
+    private fun sameRotation(a: Euler, b: Euler): Boolean {
+        q1.setFromEuler(a)
+        q2.setFromEuler(b)
+        val dot = q1.x * q2.x + q1.y * q2.y + q1.z * q2.z + q1.w * q2.w
+        return abs(dot) > 1.0 - SAME_ROTATION_EPSILON
+    }
+
     companion object {
+        /**
+         * 1 - |dot| is about theta^2 / 8 for an angle difference theta, so 1e-11 means theta of about
+         * 8.9e-6 rad, below the 16-bit angle step (9.6e-5 rad), so no real edit is ignored.
+         */
+        private const val SAME_ROTATION_EPSILON = 1e-11
+
         private fun EntityType.anglesAreParameters(): Boolean =
             this is ObjectType && anglesAreParameters
 

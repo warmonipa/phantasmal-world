@@ -13,89 +13,7 @@
     "count": 42,
     "old_start": 2752,
     "aligned_start": 4096,
-    "raw_matches": [
-      {
-        "entry": "fe_obj_vo_mo_dai_aka.xj",
-        "kind": "model",
-        "offset": 3232,
-        "bytes": 592,
-        "assets": [
-          "npcs/VolOptMonitor.xj"
-        ]
-      },
-      {
-        "entry": "fe_obj_vo_mo_dai_aka.xj",
-        "kind": "texture",
-        "offset": 3840,
-        "bytes": 3028,
-        "assets": [
-          "npcs/VolOptMonitor.xvm"
-        ]
-      },
-      {
-        "entry": "fs_obj_hiraishin_a.nj",
-        "kind": "model",
-        "offset": 111360,
-        "bytes": 3807,
-        "assets": [
-          "npcs/VolOptHiraisin.nj"
-        ]
-      },
-      {
-        "entry": "fs_obj_hiraishin_a.nj",
-        "kind": "texture",
-        "offset": 115168,
-        "bytes": 137514,
-        "assets": [
-          "npcs/VolOptHiraisin.xvm"
-        ]
-      },
-      {
-        "entry": "me5p01_y_all.nj",
-        "kind": "model",
-        "offset": 252704,
-        "bytes": 6917,
-        "assets": [
-          "npcs/VolOptPart1.nj"
-        ]
-      },
-      {
-        "entry": "me5p01_y_all.nj",
-        "kind": "texture",
-        "offset": 259648,
-        "bytes": 121934,
-        "assets": [
-          "npcs/VolOptPart1.xvm"
-        ]
-      },
-      {
-        "entry": "me5p02_y_all.nj",
-        "kind": "model",
-        "offset": 408320,
-        "bytes": 51217,
-        "assets": [
-          "npcs/VolOptCore.nj"
-        ]
-      },
-      {
-        "entry": "me5p02_y_all.nj",
-        "kind": "texture",
-        "offset": 459552,
-        "bytes": 223899,
-        "assets": [
-          "npcs/VolOptCore.xvm"
-        ]
-      },
-      {
-        "entry": "me5p02_y_all_parts.nj",
-        "kind": "model",
-        "offset": 683456,
-        "bytes": 29390,
-        "assets": [
-          "npcs/VolOptPart1Sub.nj"
-        ]
-      }
-    ]
+    "raw_matches": []
   },
   {
     "archive": "bm_boss3_volopt_ap.bml",
@@ -103,44 +21,7 @@
     "count": 42,
     "old_start": 2752,
     "aligned_start": 4096,
-    "raw_matches": [
-      {
-        "entry": "fe_obj_vo_mo_dai_aka.xj",
-        "kind": "model",
-        "offset": 3232,
-        "bytes": 592,
-        "assets": [
-          "npcs/VolOptMonitor.xj"
-        ]
-      },
-      {
-        "entry": "fe_obj_vo_mo_dai_aka.xj",
-        "kind": "texture",
-        "offset": 3840,
-        "bytes": 3028,
-        "assets": [
-          "npcs/VolOptMonitor.xvm"
-        ]
-      },
-      {
-        "entry": "fs_obj_hiraishin_a.nj",
-        "kind": "model",
-        "offset": 111360,
-        "bytes": 3807,
-        "assets": [
-          "npcs/VolOptHiraisin.nj"
-        ]
-      },
-      {
-        "entry": "fs_obj_hiraishin_a.nj",
-        "kind": "texture",
-        "offset": 115168,
-        "bytes": 137514,
-        "assets": [
-          "npcs/VolOptHiraisin.xvm"
-        ]
-      }
-    ]
+    "raw_matches": []
   },
   {
     "archive": "bm_obj_city_common.bml",

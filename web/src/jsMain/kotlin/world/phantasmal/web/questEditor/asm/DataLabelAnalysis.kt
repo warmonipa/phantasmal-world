@@ -154,7 +154,7 @@ fun analyzeDataLabels(bytecodeIr: BytecodeIr): Map<Int, DataLabelType> {
  *   either).
  * - **R+4..R+6** — per-slot spec u32 packed as `(switch_flag:hi16, sc_id:lo16)`.
  * - **R+7..R+9** — per-slot dlabel (non-null dlabel wins over the spec's
- *   built-in SC ID per newserv `Map.cc:1019`).
+ *   built-in symbol chat number per newserv `Map.cc:1019`).
  * - `srcLoc.mnemonic.lineNo` of the opcode (when populated — only for
  *   bytecode assembled from source text, not for binaries parsed from
  *   .qst files).

@@ -64,7 +64,7 @@ object SymbolChatStageRenderer {
     /**
      * A single resolvable stage: a spec slot number (1..3) and the 60-byte
      * `SymbolChatT` body ready to render. Callers are expected to have
-     * already resolved the "dlabel wins over built-in SC ID" rule and the
+     * already resolved the "dlabel wins over built-in symbol chat number" rule and the
      * "skip sentinel" rule before building this list.
      */
     data class Stage(val slot: Int, val buf: Buffer)

@@ -69,11 +69,36 @@ The player's current room ID, geometry room IDs (qedit calls these sections), an
 different concepts. "Gameplay room" is only shorthand for the player's room
 number used by game logic, not an original Sega field name.
 
-Ordinary position-based room detection updates player-room field 1. The
-normal room getter uses field 2 instead on Forest 1/2, CCA, Jungle East/North,
-Mountain, Seaside, Seaside Night, Tower, and the De Rol Le/Barba Ray maps.
-Explicit setters maintain that second field. Pioneer 2 also receives the
-second-field write, although its room getter returns zero.
+Ordinary position-based room detection writes player-room field 1 (verified on Blue Burst
+only; the GC nearest-room updater was not located). The normal
+room getter reads field 2 instead on Forest 1/2, CCA, Jungle East/North,
+Mountain, Seaside, Seaside Night, Tower, De Rol Le and Barba Ray (not Seabed,
+Gal Gryphon, Olga Flow, Gol Dragon, Episode 2 VR Temple/Spaceship (areas 19-22) or,
+inferred, Episode 4). The normal setter writes
+field 2 on those maps and on Pioneer 2, and always writes field 1; the
+`param6 = 0x10000` path writes field 1 only. The getter returns 0 on Pioneer 2.
+Both fields apply to player ids only; other actors use field 1.
+
+Sources: the GC setter `set__10TObjRoomIdFPvs`, the GC player-room getter
+(misnamed `get_stat_by_key_state__13TUnk_804B9870Fv` in pso-decomp), and the
+`group_selection_area_id_table` (area ids 0x17-0x1B, 0x22, 0x23) in
+pso-decomp, plus the equivalent BB functions in the BB client decompilation.
+The Episode 4 exclusion for BB is inferred from the GC table and function names:
+the BB map-category table is not recoverable from the decompilation.
+
+### Boss maps
+
+The De Rol Le and Barba Ray arenas are a single room 1 (De Rol Le radius about
+106; Barba Ray about 117, plus an exit corridor outside that radius). Nearest-
+section detection returns -1 for a position outside the section radius. Stock
+data places one `TObjRoomId` on each (radius 150 and 200, both side values
+1.01), so the player stays in room 1, matching the boss and the objects. 1.01 is
+Sega's stock value; the .01 has no effect because the value is truncated to 1.
+
+The reason for that placement is an inference, not a verified fact: field 2 is
+sticky and is the value synchronized to other players, so the pin gives a
+deterministic room that matches the spawn room on arenas whose room-getter is
+field 2.
 
 This map-specific rule explains why a **square CCA room still needs the
 appropriate transition**: the client does not choose its room-update method

@@ -121,6 +121,7 @@ class NpcTypeVariantRuleTests : LibTestSuite {
             NpcType.DorphonEclair, NpcType.RagRappy, NpcType.AlRappy, NpcType.RagRappy2,
             NpcType.LoveRappy, NpcType.SandRappy, NpcType.DelRappy, NpcType.Mericarol,
             NpcType.Merikle, NpcType.Mericus, NpcType.SaintMilion, NpcType.Shambertin,
+            NpcType.PoisonLily, NpcType.NarLily, NpcType.PoisonLily2, NpcType.NarLily2,
         )
         for (type in types) {
             val npc = QuestNpc(type, type.episode!!, type.areaIds.first(), 0)
@@ -132,5 +133,74 @@ class NpcTypeVariantRuleTests : LibTestSuite {
     fun saint_milion_family_uses_the_lowest_bit() {
         assertEquals(NpcType.SaintMilion, detect(NpcType.SaintMilion, 2))
         assertEquals(NpcType.Shambertin, detect(NpcType.SaintMilion, 3))
+    }
+
+    private fun slime(version: Version, param2: Float = 0f, param7: Short = 0): QuestNpc {
+        val npc = QuestNpc(NpcType.PofuillySlime, Episode.I, 3, 0, version)
+        npc.data.setFloat(48, param2)
+        npc.data.setShort(66, param7)
+        return npc
+    }
+
+    @Test
+    fun slime_rare_is_param7_bit0_on_non_blue_burst_versions() {
+        for (v in Version.entries.filter { it != Version.BB_V4 }) {
+            assertEquals(NpcType.PouillySlime, npcTypeFromQuestNpc(slime(v, param7 = 1)), "$v p7=1")
+            assertEquals(NpcType.PouillySlime, npcTypeFromQuestNpc(slime(v, param7 = 3)), "$v p7=3")
+            assertEquals(NpcType.PofuillySlime, npcTypeFromQuestNpc(slime(v, param7 = 2)), "$v p7=2")
+            assertEquals(NpcType.PofuillySlime, npcTypeFromQuestNpc(slime(v, param7 = 0)), "$v p7=0")
+            // param2 is never read by the client.
+            assertEquals(NpcType.PofuillySlime, npcTypeFromQuestNpc(slime(v, param2 = 1f)), "$v p2=1")
+        }
+    }
+
+    @Test
+    fun slime_is_always_pofuilly_on_blue_burst() {
+        assertEquals(NpcType.PofuillySlime, npcTypeFromQuestNpc(slime(Version.BB_V4, param7 = 1)))
+        assertEquals(NpcType.PofuillySlime, npcTypeFromQuestNpc(slime(Version.BB_V4, param2 = 1f)))
+        assertEquals(NpcType.PofuillySlime, npcTypeFromQuestNpc(slime(Version.BB_V4, param2 = 1f, param7 = 1)))
+    }
+
+    @Test
+    fun slime_type_setter_only_touches_param7_bit0_on_non_blue_burst() {
+        for (v in Version.entries.filter { it != Version.BB_V4 }) {
+            val npc = slime(v, param2 = 7f, param7 = 0x1236)
+            npc.type = NpcType.PouillySlime
+            assertEquals(0x1237, npc.data.getShort(66).toInt(), "$v set")
+            assertEquals(7f, npc.data.getFloat(48), "$v param2")
+            assertEquals(NpcType.PouillySlime, npc.type)
+            npc.type = NpcType.PofuillySlime
+            assertEquals(0x1236, npc.data.getShort(66).toInt(), "$v clear")
+            assertEquals(7f, npc.data.getFloat(48), "$v param2")
+            assertEquals(NpcType.PofuillySlime, npc.type)
+        }
+    }
+
+    @Test
+    fun slime_type_setter_leaves_bytes_unchanged_on_blue_burst() {
+        val npc = slime(Version.BB_V4, param2 = 1f, param7 = 0x0101)
+        val before = npc.data.size.let { n -> List(n) { npc.data.getByte(it) } }
+        npc.type = NpcType.PouillySlime
+        assertEquals(before, List(npc.data.size) { npc.data.getByte(it) })
+        assertEquals(NpcType.PofuillySlime, npc.type)
+    }
+
+    @Test
+    fun slime_availability_excludes_pouilly_only_on_blue_burst() {
+        assertEquals(false, NpcType.PouillySlime.isAvailableIn(Version.BB_V4))
+        assertEquals(true, NpcType.PofuillySlime.isAvailableIn(Version.BB_V4))
+        for (v in Version.entries.filter { it != Version.BB_V4 }) {
+            assertEquals(true, NpcType.PouillySlime.isAvailableIn(v), "$v")
+        }
+    }
+
+    @Test
+    fun slime_type_round_trips_per_non_blue_burst_version() {
+        for (v in Version.entries.filter { it != Version.BB_V4 }) {
+            for (type in listOf(NpcType.PofuillySlime, NpcType.PouillySlime)) {
+                val npc = QuestNpc(type, Episode.I, 3, 0, v)
+                assertEquals(type, npcTypeFromQuestNpc(npc), "$v $type")
+            }
+        }
     }
 }

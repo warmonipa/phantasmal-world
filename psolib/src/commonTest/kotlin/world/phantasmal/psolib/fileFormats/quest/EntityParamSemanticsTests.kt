@@ -85,7 +85,8 @@ class EntityParamSemanticsTests : LibTestSuite {
         NpcType.Dorphon.prop(64).assertIs("Force rare", EntityPropType.I16, "lowest bit")
         NpcType.MerissaA.prop(64).assertIs("Force rare", EntityPropType.I16, "Blue Burst only", "lowest bit")
         NpcType.RagRappy.prop(64).assertIs("Force rare", EntityPropType.I16, "Blue Burst", "lowest bit", "non-zero")
-        NpcType.PofuillySlime.prop(66).assertIs("Force rare", EntityPropType.I16, "Not Blue Burst", "Ignored on Blue Burst")
+        NpcType.PofuillySlime.prop(66).assertIs("Force rare", EntityPropType.I16, "Not Blue Burst", "Ignored on Blue Burst", "0.1%", "0.2%", "server", "newserv", "Verified on DC v2, GC v3 and Blue Burst")
+        NpcType.PouillySlime.prop(48).assertIs("Param 2", EntityPropType.F32, "DC v2, GC v3 or Blue Burst (verified)", "newserv")
     }
 
     @Test

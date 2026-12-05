@@ -167,9 +167,14 @@ class BinTests : LibTestSuite {
         assertEquals(-1, bin.labelOffsets[1])
     }
 
-    /** Builds a raw header + 1 instruction + 1 label for DC/GC (468) or PC (920). */
-    private fun rawHeaderBin(pc: Boolean, languageBytes: ByteArray, questIdBytes: ByteArray): Buffer {
-        val bytecodeOffset = if (pc) 920 else 468
+    /** Builds a raw header + 1 instruction + 1 label for DC/GC (468) or PC (916, newserv PSOQuestHeaderPC = 0x394). */
+    private fun rawHeaderBin(
+        pc: Boolean,
+        languageBytes: ByteArray,
+        questIdBytes: ByteArray,
+        padPcTo: Int = 916,
+    ): Buffer {
+        val bytecodeOffset = if (pc) padPcTo else 468
         val fileSize = bytecodeOffset + 2 + 4
         val buf = Buffer.withSize(fileSize)
         val cursor = buf.cursor()
@@ -229,7 +234,63 @@ class BinTests : LibTestSuite {
         assertEquals(BinFormat.PC, bin.format)
         assertEquals(0x8001, bin.questId)
         assertEquals(0x80FF, bin.language)
-        // (writeBin for the PC layout is not exercised: it already fails the header-size check.)
+    }
+
+    @Test
+    fun pc_header_round_trips_byte_identical() {
+        val raw = rawHeaderBin(
+            true,
+            byteArrayOf(0x02, 0x01),
+            byteArrayOf(0x34, 0x12),
+        )
+        val bin = parseBin(raw.cursor())
+        assertEquals(BinFormat.PC, bin.format)
+        assertEquals(null, bin.bytecodeOffset)
+
+        val written = writeBin(bin)
+        assertEquals(916, written.getInt(0))
+        assertDeepEquals(raw, written)
+    }
+
+    @Test
+    fun legacy_pc_header_920_round_trips_byte_identical() {
+        // Legacy PC bins (e.g. "lost havoc vulcan") have 4 zero pad bytes after the 916-byte header.
+        val raw = rawHeaderBin(true, byteArrayOf(0x02, 0x01), byteArrayOf(0x34, 0x12), padPcTo = 920)
+        val bin = parseBin(raw.cursor())
+        assertEquals(BinFormat.PC, bin.format)
+        assertEquals(920, bin.bytecodeOffset)
+        assertDeepEquals(raw, writeBin(bin))
+
+        // Default PC write stays 916.
+        bin.bytecodeOffset = null
+        assertEquals(916, writeBin(bin).getInt(0))
+    }
+
+    @Test
+    fun legacy_pc_header_920_with_nonzero_padding_falls_back_to_916() {
+        // The model cannot carry non-zero padding, so it is not preserved.
+        val raw = rawHeaderBin(true, byteArrayOf(0x02, 0x01), byteArrayOf(0x34, 0x12), padPcTo = 920)
+        raw.cursor().seekStart(917).writeByte(0x7)
+        val bin = parseBin(raw.cursor())
+        assertEquals(null, bin.bytecodeOffset)
+        assertEquals(916, writeBin(bin).getInt(0))
+    }
+
+    @Test
+    fun pc_header_924_with_zero_padding_round_trips_byte_identical() {
+        val raw = rawHeaderBin(true, byteArrayOf(0x02, 0x01), byteArrayOf(0x34, 0x12), padPcTo = 924)
+        val bin = parseBin(raw.cursor())
+        assertEquals(924, bin.bytecodeOffset)
+        assertDeepEquals(raw, writeBin(bin))
+    }
+
+    @Test
+    fun pc_header_924_with_nonzero_padding_falls_back_to_916() {
+        val raw = rawHeaderBin(true, byteArrayOf(0x02, 0x01), byteArrayOf(0x34, 0x12), padPcTo = 924)
+        raw.cursor().seekStart(922).writeByte(0x7)
+        val bin = parseBin(raw.cursor())
+        assertEquals(null, bin.bytecodeOffset)
+        assertEquals(916, writeBin(bin).getInt(0))
     }
 
     private fun parseAndWriteQuest(file: String) = testAsync {

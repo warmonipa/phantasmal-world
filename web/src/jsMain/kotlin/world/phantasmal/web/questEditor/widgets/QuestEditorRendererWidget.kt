@@ -394,9 +394,9 @@ class QuestEditorRendererWidget(
                                 textContent = "#$globalIdx"
                             }
 
-                            val secSpan = span {}
-                            disposer.add(npc.roomId.observeNow { secSpan.textContent = roomLabel(it) })
-                            secSpan.className = "pw-quest-editor-overlay-entity-detail"
+                            val roomSpan = span {}
+                            disposer.add(npc.roomId.observeNow { roomSpan.textContent = roomLabel(it) })
+                            roomSpan.className = "pw-quest-editor-overlay-entity-detail"
 
                             val waveSpan = span {}
                             disposer.add(npc.wave.observeNow { waveSpan.textContent = waveNumberLabel(it.id) })
@@ -417,7 +417,7 @@ class QuestEditorRendererWidget(
                                         textContent = npc.type.displayName(ult)
                                     })
                                 }
-                                appendChild(secSpan)
+                                appendChild(roomSpan)
                                 appendChild(waveSpan)
                             }
 
@@ -464,9 +464,9 @@ class QuestEditorRendererWidget(
                                 textContent = "#$globalIdx"
                             }
 
-                            val secSpan = span {}
-                            disposer.add(obj.roomId.observeNow { secSpan.textContent = roomLabel(it) })
-                            secSpan.className = "pw-quest-editor-overlay-entity-detail"
+                            val roomSpan = span {}
+                            disposer.add(obj.roomId.observeNow { roomSpan.textContent = roomLabel(it) })
+                            roomSpan.className = "pw-quest-editor-overlay-entity-detail"
 
                             val row = div {
                                 className = "pw-quest-editor-overlay-entity-row"
@@ -483,7 +483,7 @@ class QuestEditorRendererWidget(
                                         textContent = obj.type.displayName(ult)
                                     })
                                 }
-                                appendChild(secSpan)
+                                appendChild(roomSpan)
                             }
 
                             disposer.add(areaObjectListCtrl.isSelected(obj).observeNow { selected ->
