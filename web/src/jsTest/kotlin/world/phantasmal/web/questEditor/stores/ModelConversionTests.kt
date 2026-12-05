@@ -25,6 +25,24 @@ class ModelConversionTests : WebTestSuite {
     }
 
     @Test
+    fun high_bit_quest_id_and_language_survive_the_model_round_trip() = testAsync {
+        // DC/GC/PC headers store quest_number as u16 and language as u8 (newserv), e.g. 0xFFF5 / 0xFF.
+        val quest = convertQuestFromModel(createQuestModel())
+        quest.id = 0xFFF5
+        quest.language = 0xFF
+
+        val model = convertQuestToModel(
+            quest, components.areaStore::getVariant, components.npcPlacementPolicy,
+        )
+
+        assertEquals(0xFFF5, model.id.value)
+        assertEquals(0xFF, model.language.value)
+        val back = convertQuestFromModel(model)
+        assertEquals(0xFFF5, back.id)
+        assertEquals(0xFF, back.language)
+    }
+
+    @Test
     fun actions_without_an_editor_model_survive_the_model_round_trip() = testAsync {
         val unrecognized = DatEventAction.Unrecognized(byteArrayOf(0x7F, 1, 2))
         val event = DatEvent(

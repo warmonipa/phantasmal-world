@@ -112,7 +112,11 @@ class IdleState(
                         } else {
                             ctx.selectViewportEntity(pick.entity)
 
-                            if (entityManipulationEnabled && pick.entity.isEditable) {
+                            if (
+                                entityManipulationEnabled &&
+                                pick.entity.isEditable &&
+                                pick.entity.hasRotation
+                            ) {
                                 return RotationState(
                                     ctx,
                                     pick.entity,

@@ -139,6 +139,13 @@ byte-for-byte:
   restored verbatim as long as no other section on the same floor has events (otherwise it is
   merged away, see above).
 
+The editor keeps these guarantees: loading a quest and re-assigning entities to rooms never rewrites
+an angle whose stored value already produces the same rotation (out-of-range and float-bit-pattern
+angles keep their bytes), dragging an entity within its room leaves its rotation bytes untouched, and
+the count-down timer's angle fields are parameters, not a rotation. Moving an entity to another room
+re-derives its rotation from the world transform, so those bytes may change. The optional
+editor-layer corpus test (see the root README) checks the load/save path against a local library.
+
 Dock layouts use GoldenLayout 1.5.9 with popouts disabled. `DockWidget` suppresses that version's
 legacy window `unload`/`beforeunload` binding before initialization; widget size cells and explicit
 disposal remain the owners of resize and teardown behavior.

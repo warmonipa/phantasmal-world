@@ -17,7 +17,11 @@ import world.phantasmal.psolib.fileFormats.quest.Dialect
 class InspectQuest58 : LibTestSuite {
     @Test
     fun decompressNewservGcJ() = testAsync {
-        val src = File("/Users/wangzhen/study/newserv/system/quests/retrieval/q058-gc-j.bin")
+        // Set NEWSERV_DIR to a newserv checkout; the probe is skipped otherwise.
+        val newservDir = System.getenv("NEWSERV_DIR") ?: run {
+            println("Skipping: NEWSERV_DIR unset"); return@testAsync
+        }
+        val src = File(newservDir, "system/quests/retrieval/q058-gc-j.bin")
         if (!src.exists()) { println("Skipping: $src not found"); return@testAsync }
         val buf = Buffer.fromByteArray(src.readBytes())
         val r = world.phantasmal.psolib.compression.prs.prsDecompress(buf.cursor())

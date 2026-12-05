@@ -132,11 +132,12 @@ class EntityInfoWidget(private val ctrl: EntityInfoController) : Widget(enabled 
                 createCoordRow("Y:", ctrl.worldPosY, ctrl::setWorldPosY)
                 createCoordRow("Z:", ctrl.worldPosZ, ctrl::setWorldPosZ)
                 tr {
+                    hidden(ctrl.rotationHidden)
                     th { colSpan = 2; textContent = "Rotation:" }
                 }
-                createCoordRow("X:", ctrl.rotX, ctrl::setRotX)
-                createCoordRow("Y:", ctrl.rotY, ctrl::setRotY)
-                createCoordRow("Z:", ctrl.rotZ, ctrl::setRotZ)
+                createCoordRow("X:", ctrl.rotX, ctrl::setRotX, ctrl.rotationHidden)
+                createCoordRow("Y:", ctrl.rotY, ctrl::setRotY, ctrl.rotationHidden)
+                createCoordRow("Z:", ctrl.rotZ, ctrl::setRotZ, ctrl.rotationHidden)
             }
             table {
                 className = "pw-quest-editor-entity-info-specific-props"
@@ -162,9 +163,11 @@ class EntityInfoWidget(private val ctrl: EntityInfoController) : Widget(enabled 
         label: String,
         value: Cell<Double>,
         onChange: (Double) -> Unit,
+        hidden: Cell<Boolean>? = null,
     ) {
         tr {
             className = COORD_CLASS
+            if (hidden != null) hidden(hidden)
 
             val inputValue = mutableCell(value.value)
             var timeout = -1
@@ -242,8 +245,8 @@ class EntityInfoWidget(private val ctrl: EntityInfoController) : Widget(enabled 
                 is EntityInfoPropModel.I32 -> IntInput(
                     enabled = ctrl.editingEnabled,
                     label = prop.label,
-                    min = Int.MIN_VALUE,
-                    max = Int.MAX_VALUE,
+                    min = prop.min,
+                    max = prop.max,
                     step = 1,
                     value = prop.value,
                     onChange = prop::setValue,

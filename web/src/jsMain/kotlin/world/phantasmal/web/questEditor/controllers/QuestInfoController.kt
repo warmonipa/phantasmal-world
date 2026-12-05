@@ -6,6 +6,7 @@ import world.phantasmal.cell.emptyStringCell
 import world.phantasmal.cell.flatMap
 import world.phantasmal.cell.isNull
 import world.phantasmal.cell.map
+import world.phantasmal.psolib.fileFormats.quest.Version
 import world.phantasmal.web.questEditor.commands.EditQuestPropertyCommand
 import world.phantasmal.web.questEditor.models.QuestModel
 import world.phantasmal.web.questEditor.stores.QuestEditorStore
@@ -17,6 +18,11 @@ class QuestInfoController(private val store: QuestEditorStore) : Controller() {
 
     val episode: Cell<String> = store.currentQuest.map { it?.episode?.name ?: "" }
     val id: Cell<Int> = store.currentQuest.flatMap { it?.id ?: cell(0) }
+    /**
+     * Largest ID the quest's format can store: DC/GC/PC quest numbers are u16, BB's ID is wider.
+     */
+    val maxId: Cell<Int?> =
+        store.currentQuest.map { if (it == null || it.version == Version.BB_V4) null else 0xFFFF }
     val name: Cell<String> = store.currentQuest.flatMap { it?.name ?: emptyStringCell() }
     val shortDescription: Cell<String> =
         store.currentQuest.flatMap { it?.shortDescription ?: emptyStringCell() }

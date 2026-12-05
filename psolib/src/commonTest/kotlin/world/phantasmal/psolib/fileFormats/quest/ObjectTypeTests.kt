@@ -182,4 +182,106 @@ class ObjectTypeTests : LibTestSuite {
             }
         }
     }
+
+    @Test
+    fun count_down_object_exposes_timer_fields_and_unpacked_switch_flags() {
+        val props = ObjectType.CountDownObject.properties.associateBy { it.name }
+
+        // angle.x / angle.y / angle.z hold the trigger mode, tick sound and duration (frames).
+        assertEquals(28, props.getValue("Trigger mode").offset)
+        assertEquals(32, props.getValue("Tick sound").offset)
+        assertEquals(36, props.getValue("Timer duration (frames)").offset)
+        for (name in listOf("Trigger mode", "Tick sound", "Timer duration (frames)")) {
+            assertEquals(EntityPropType.I32, props.getValue(name).type, name)
+        }
+
+        // The switch flags are the 16-bit halves of param4 to param6; the low half of param5 and
+        // param6 is unused and must stay untouched.
+        val flagOffsets = mapOf(
+            "Trigger switch flag" to 52,
+            "Output switch flag 1" to 54,
+            "Output switch flag 2" to 58,
+            "Output switch flag 3" to 62,
+        )
+        for ((name, offset) in flagOffsets) {
+            assertEquals(offset, props.getValue(name).offset, name)
+            assertEquals(EntityPropType.U16, props.getValue(name).type, name)
+        }
+        assertTrue(ObjectType.CountDownObject.properties.none { it.offset == 56 || it.offset == 60 })
+    }
+
+    @Test
+    fun forest_door_exposes_unlock_cutscene_parameters() {
+        val props = ObjectType.ForestDoor.properties.associateBy { it.name }
+
+        assertEquals(40, props.getValue("Cutscene camera X").offset)
+        assertEquals(44, props.getValue("Cutscene camera Y").offset)
+        assertEquals(48, props.getValue("Cutscene camera Z").offset)
+        for (name in listOf("Cutscene camera X", "Cutscene camera Y", "Cutscene camera Z")) {
+            assertEquals(EntityPropType.F32, props.getValue(name).type, name)
+        }
+        assertEquals(60, props.getValue("Unlock cutscene").offset)
+        assertEquals(EntityPropType.I32, props.getValue("Unlock cutscene").type)
+        // The packed door value is still split into the two code-coupled properties.
+        assertEquals(52, props.getValue(EntityPropNames.FOREST_DOOR_SWITCH_FLAG).offset)
+        assertEquals(52, props.getValue(EntityPropNames.FOREST_DOOR_NUMBER).offset)
+    }
+
+    @Test
+    fun light_collision_exposes_color_and_light_parameters() {
+        val props = ObjectType.LightCollision.properties.associateBy { it.name }
+
+        assertEquals(40, props.getValue("Red").offset)
+        assertEquals(44, props.getValue("Green").offset)
+        assertEquals(48, props.getValue("Blue").offset)
+        assertEquals(54, props.getValue("Influence radius factor").offset)
+        assertEquals(52, props.getValue("Angular step per frame").offset)
+        assertEquals(58, props.getValue("Blend strength delta").offset)
+        assertEquals(56, props.getValue("Initial angle Y").offset)
+        assertEquals(60, props.getValue("Initial angle Z").offset)
+    }
+
+    @Test
+    fun wall_objects_expose_wall_type_and_flags() {
+        val wallTypes = listOf(
+            ObjectType.MapCollision,
+            ObjectType.GreyWallLow,
+            ObjectType.GreyWallHigh,
+            ObjectType.BreakableWallWallButUnbreakable,
+            ObjectType.BrokenCylinderAndRubble,
+            ObjectType.ThreeBrokenWallPiecesOnFloor,
+            ObjectType.HighBrickCylinder,
+            ObjectType.LyingCylinder,
+            ObjectType.BrickConeWithFlatTop,
+            ObjectType.Medium3StoneWall,
+        )
+        for (type in wallTypes) {
+            assertEquals(52, type.properties.single { it.name == "Wall type" }.offset, type.uniqueName)
+            assertEquals(56, type.properties.single { it.name == "Flags" }.offset, type.uniqueName)
+        }
+
+        // The jungle rocks reuse their switch flag (param4) as the wall type.
+        for (type in listOf(ObjectType.LittleRock, ObjectType.Little3StoneWall)) {
+            assertEquals(52, type.properties.single { it.name == "Switch flag" }.offset, type.uniqueName)
+            assertEquals(56, type.properties.single { it.name == "Flags" }.offset, type.uniqueName)
+        }
+
+        val size = ObjectType.MapCollision.properties.associateBy { it.name }
+        assertEquals(40, size.getValue("Size X").offset)
+        assertEquals(44, size.getValue("Size Y").offset)
+        assertEquals(48, size.getValue("Size Z").offset)
+    }
+
+    @Test
+    fun radar_icon_labels_match_the_game_parameters() {
+        val props = ObjectType.RadarIcon.properties.associateBy { it.offset }
+
+        assertEquals("Scale", props.getValue(40).name)
+        // param2 is not read by TObjRaderIcon.
+        assertEquals("Unused (param2)", props.getValue(44).name)
+        assertEquals("Use custom color", props.getValue(52).name)
+        assertEquals("Switch flag range", props.getValue(56).name)
+        assertEquals("Custom color (ARGB)", props.getValue(60).name)
+        assertTrue(ObjectType.RadarIcon.properties.none { it.name.contains("Depth", ignoreCase = true) })
+    }
 }

@@ -2,10 +2,15 @@ package world.phantasmal.psolib.fileFormats.quest
 
 import world.phantasmal.psolib.Episode
 
+/** newserv `clamp(param6, 0, 2)`: Booma, Shark, Dimenian, Boota and Goran families. */
+private fun variantClamped(param6: Int): Int = param6.coerceIn(0, 2)
+
 // TODO: detect Mothmant, St. Rappy, Hallo Rappy, Egg Rappy, Death Gunner, Bulk and Recon.
 fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
     val episode = npc.episode
     val special = npc.special
+    // param6 (offset 64), the variant selector. The client reads it differently per enemy; see the
+    // helpers below (rules from newserv Map.cc enemy definitions).
     val skin = npc.skin
     // NPC types depend on the actual selected map area, not the logical DAT floor.
     // This ensures correct type identification for quests using map_designate instructions
@@ -55,11 +60,13 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
         }
         0x045 -> NpcType.NpcLappy
         0x046 -> NpcType.NpcMoja
-        0x040 -> when (skin % 2) {
+        0x040 -> when (if (skin >= 1) 1 else 0) {
             0 -> if (episode == Episode.II) NpcType.Hildebear2 else NpcType.Hildebear
             else -> if (episode == Episode.II) NpcType.Hildeblue2 else NpcType.Hildeblue
         }
-        0x041 -> when (skin % 2) {
+        // newserv Map.cc: Blue Burst reads only the lowest bit in every episode; other versions
+        // treat any nonzero value as rare. Quests of unknown version are assumed to be Blue Burst.
+        0x041 -> when (if ((if (npc.version == Version.BB_V4) skin and 1 else skin) != 0) 1 else 0) {
             0 -> when (episode) {
                 Episode.I -> NpcType.RagRappy
                 Episode.II -> NpcType.RagRappy2
@@ -76,7 +83,7 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
             true -> if (episode == Episode.II) NpcType.BarbarousWolf2 else NpcType.BarbarousWolf
             false -> if (episode == Episode.II) NpcType.SavageWolf2 else NpcType.SavageWolf
         }
-        0x044 -> when (skin % 3) {
+        0x044 -> when (variantClamped(skin)) {
             0 -> NpcType.Booma
             1 -> NpcType.Gobooma
             else -> NpcType.Gigobooma
@@ -88,14 +95,14 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
             else -> if (episode == Episode.II) NpcType.PoisonLily2 else NpcType.PoisonLily
         }
         0x062 -> NpcType.NanoDragon
-        0x063 -> when (skin % 3) {
+        0x063 -> when (variantClamped(skin)) {
             0 -> NpcType.EvilShark
             1 -> NpcType.PalShark
             else -> NpcType.GuilShark
         }
         0x064 -> if (special) NpcType.PouillySlime else NpcType.PofuillySlime
         0x065 -> if (episode == Episode.II) NpcType.PanArms2 else NpcType.PanArms
-        0x080 -> when (skin % 2) {
+        0x080 -> when (if (skin != 0) 1 else 0) {
             0 -> if (episode == Episode.II) NpcType.Dubchic2 else NpcType.Dubchic
             else -> if (episode == Episode.II) NpcType.Gilchic2 else NpcType.Gilchic
         }
@@ -110,7 +117,7 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
         0x0A3 -> NpcType.DarkGunnerCenter
         0x0A4 -> NpcType.ChaosBringer
         0x0A5 -> if (episode == Episode.II) NpcType.DarkBelra2 else NpcType.DarkBelra
-        0x0A6 -> when (skin % 3) {
+        0x0A6 -> when (variantClamped(skin)) {
             0 -> if (episode == Episode.II) NpcType.Dimenian2 else NpcType.Dimenian
             1 -> if (episode == Episode.II) NpcType.LaDimenian2 else NpcType.LaDimenian
             else -> if (episode == Episode.II) NpcType.SoDimenian2 else NpcType.SoDimenian
@@ -134,20 +141,21 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
         0x0D1 -> NpcType.Soutokufu
         0x0D2 -> NpcType.Hosa
         0x0D3 -> NpcType.KenkyuFemale
-        0x0D4 -> when (skin % 2) {
+        0x0D4 -> when (if (skin > 0) 1 else 0) {
             0 -> NpcType.SinowBerill
             else -> NpcType.SinowSpigell
         }
-        0x0D5 -> when (skin % 2) {
+        0x0D5 -> when (if (skin > 0) 1 else 0) {
             0 -> NpcType.Merillia
             else -> NpcType.Meriltas
         }
-        0x0D6 -> when (skin % 3) {
-            0 -> NpcType.Mericarol
+        0x0D6 -> when (skin) {
             1 -> NpcType.Merikle
-            else -> NpcType.Mericus
+            2 -> NpcType.Mericus
+            // 0, and the "Mericarand" values (negative or > 2) that the client randomizes.
+            else -> NpcType.Mericarol
         }
-        0x0D7 -> when (skin % 2) {
+        0x0D7 -> when (if (skin > 0) 1 else 0) {
             0 -> NpcType.UlGibbon
             else -> NpcType.ZolGibbon
         }
@@ -156,7 +164,7 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
         0x0DA -> NpcType.GiGue
         0x0DB -> NpcType.Deldepth
         0x0DC -> NpcType.Delbiter
-        0x0DD -> when (skin % 2) {
+        0x0DD -> when (if (skin > 0) 1 else 0) {
             0 -> NpcType.Dolmolm
             else -> NpcType.Dolmdarl
         }
@@ -164,7 +172,7 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
         0x0DF -> NpcType.Recobox
         0x0E0 -> when {
             areaId == 17 -> NpcType.Epsilon  // Tower (EP2 area 17)
-            skin % 2 == 0 -> NpcType.SinowZoa
+            skin <= 0 -> NpcType.SinowZoa
             else -> NpcType.SinowZele
         }
         0x0E1 -> NpcType.IllGill
@@ -193,25 +201,25 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
         0x100 -> NpcType.Momoka
         0x110 -> NpcType.Astark
         0x111 -> if (special) NpcType.Yowie else NpcType.SatelliteLizard
-        0x112 -> when (skin % 2) {
+        0x112 -> when (skin and 1) {
             0 -> NpcType.MerissaA
             else -> NpcType.MerissaAA
         }
         0x113 -> NpcType.Girtablulu
-        0x114 -> when (skin % 2) {
+        0x114 -> when (skin and 1) {
             0 -> NpcType.Zu
             else -> NpcType.Pazuzu
         }
-        0x115 -> when (skin % 3) {
+        0x115 -> when (variantClamped(skin)) {
             0 -> NpcType.Boota
             1 -> NpcType.ZeBoota
             else -> NpcType.BaBoota
         }
-        0x116 -> when (skin % 2) {
+        0x116 -> when (skin and 1) {
             0 -> NpcType.Dorphon
             else -> NpcType.DorphonEclair
         }
-        0x117 -> when (skin % 3) {
+        0x117 -> when (variantClamped(skin)) {
             0 -> NpcType.Goran
             1 -> NpcType.PyroGoran
             else -> NpcType.GoranDetonator
@@ -219,7 +227,7 @@ fun npcTypeFromQuestNpc(npc: QuestNpc): NpcType {
         0x118 -> NpcType.Rupika
         0x119 -> when {
             special -> NpcType.Kondrieu
-            skin % 2 == 0 -> NpcType.SaintMilion
+            (skin and 1) == 0 -> NpcType.SaintMilion
             else -> NpcType.Shambertin
         }
         else -> NpcType.Unknown

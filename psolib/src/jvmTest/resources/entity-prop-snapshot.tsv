@@ -1,0 +1,1568 @@
+Object	PlayerSet	40	F32	Player slot	Player slot 0 to 3 (newserv client_id).
+Object	PlayerSet	52	I32	Arrival type	0 = arrive from the lower floor, 1 = return from the higher floor. Larger values are only used by quest area warps. Not a boolean.
+Object	Particle	40	F32	Particle type	
+Object	Particle	44	F32	Param 2	
+Object	Particle	48	F32	Particle flags	Negative = 2, 2 = 8, 3 = 4, anything else = 0 (newserv TObjParticle).
+Object	Particle	52	I32	Long range	1 = visible from up to 1500 units away instead of 400. Together with Extra long range = 1, up to 10000 units.
+Object	Particle	56	I32	Particle layer	1 = created under the particle model layer instead of the default layer.
+Object	Particle	60	I32	Extra long range	1 together with Long range = 1 extends the draw distance to 10000 units.
+Object	Teleporter	52	I32	Destination floor	
+Object	Teleporter	60	I32	Color	0 = blue, 1 = red.
+Object	Warp	40	F32	Destination X	
+Object	Warp	44	F32	Destination Y	
+Object	Warp	48	F32	Destination Z	
+Object	Warp	52	Angle	Destination angle	
+Object	LightCollision	40	F32	Red	Red part of the light color. Adding 10000 makes the light rotate around the Z axis (the value above 10000 is the color).
+Object	LightCollision	44	F32	Green	Green part of the light color. Adding 10000 makes the light angle oscillate by up to 70 degrees; rotation takes precedence if Red also has 10000 added.
+Object	LightCollision	48	F32	Blue	
+Object	LightCollision	52	U16	Angular step per frame	Low half of param4. Rotation or oscillation speed; only used when Red or Green has 10000 added.
+Object	LightCollision	54	U16	Influence radius factor	High half of param4. Actual influence radius = value * 5.
+Object	LightCollision	56	U16	Initial angle Y	Low half of param5. Initial light angle around the Y axis.
+Object	LightCollision	58	U16	Blend strength delta	High half of param5. Radial blend strength = value / 10 + 1.
+Object	LightCollision	60	I32	Initial angle Z	Initial light angle around the Z axis.
+Object	EnvSound	48	F32	Radius	
+Object	EnvSound	52	I32	Sound ID	
+Object	EnvSound	56	I32	Volume	
+Object	FogCollision	40	F32	Radius	
+Object	FogCollision	52	I32	Fog entry index	0x1000 or more: subtract 0x1000 and override the later fog entry.
+Object	FogCollision	56	I32	Transition type	0 = fade in, 1 = switch instantly.
+Object	EventCollision	40	F32	Radius	
+Object	EventCollision	52	I32	Event ID	
+Object	ElementalTrap	40	F32	Trigger radius delta	Actual trigger radius = value / 2 + 30.
+Object	ElementalTrap	44	F32	Explosion radius delta	Actual explosion radius = value / 2 + 60.
+Object	ElementalTrap	48	F32	Trap group	Negative = alone, 0 = follows the player (online), positive = traps with the same group trigger together.
+Object	ElementalTrap	52	I32	Trap power	
+Object	ElementalTrap	56	I32	Damage type	
+Object	ElementalTrap	60	I32	Explosion delay (frames)	
+Object	StatusTrap	40	F32	Trigger radius delta	Actual trigger radius = value / 2 + 30.
+Object	StatusTrap	44	F32	Explosion radius delta	Actual explosion radius = value / 2 + 60.
+Object	StatusTrap	48	F32	Trap group	Negative = alone, 0 = follows the player (online), positive = traps with the same group trigger together.
+Object	StatusTrap	56	I32	Damage type	Clamped to 15-18: 15 = poison, 16 = paralysis, 17 = slow, 18 = confuse.
+Object	StatusTrap	60	I32	Explosion delay (frames)	
+Object	HealTrap	40	F32	Trigger radius delta	Actual trigger radius = value / 2 + 30.
+Object	HealTrap	44	F32	Explosion radius delta	Actual explosion radius = value / 2 + 60.
+Object	HealTrap	48	F32	Trap group	Negative = alone, 0 = follows the player (online), positive = traps with the same group trigger together.
+Object	HealTrap	52	I32	Trap power	
+Object	HealTrap	56	I32	Damage type	Clamped to 6-8: 6 = heal HP (amount = Trap power), 7 = clear negative status effects, 8 = no known effect.
+Object	HealTrap	60	I32	Explosion delay (frames)	
+Object	LargeElementalTrap	40	F32	Trigger radius delta	Actual trigger radius = value / 2 + 60.
+Object	LargeElementalTrap	44	F32	Explosion radius delta	Actual explosion radius = value / 2 + 120.
+Object	LargeElementalTrap	48	F32	Trap group	Negative = alone, 0 = follows the player (online), positive = traps with the same group trigger together.
+Object	LargeElementalTrap	52	I32	Trap power	
+Object	LargeElementalTrap	56	I32	Damage type	
+Object	LargeElementalTrap	60	I32	Explosion delay (frames)	
+Object	ObjRoomID	40	F32	Radius factor (x10)	Formerly SCL_TAMA. Effective radius = value * 10. Updates the player's current room ID when their XZ distance from this object is strictly less than that radius.
+Object	ObjRoomID	44	F32	Forward room	Player's current room ID when the XZ vector from this object to the player has a positive dot product with the direction vector. Does not mean the next room in a sequence.
+Object	ObjRoomID	48	F32	Reverse room	Player's current room ID when the XZ vector from this object to the player has a zero or negative dot product with the direction vector. Includes the dividing line; does not record the previously visited room.
+Object	ObjRoomID	56	Angle	Direction angle	Rotates (0, 0, -1) around Y to choose the room ID from the player's position, not facing direction. Independent of the object's Rotation Y.
+Object	ObjRoomID	60	I32	Room update mode	Ignored in v2 and earlier. In v3 and later, 65536 (0x00010000) writes only the first player room field and sets flag 0x02000000. In BB, this skips one automatic room update, then clears. Other values use the normal setter, also updating the second room field on special maps such as Forest and the CCA family.
+Object	Sensor	40	F32	Radius delta	Actual activation radius = value + 50 (minimum 0).
+Object	Sensor	52	I32	Switch flag	
+Object	LensFlare	40	F32	Visibility radius factor	Actual visibility radius = value * 10. Negative = visible everywhere.
+Object	ScriptCollision	40	F32	Radius	
+Object	ScriptCollision	52	I32	Script label	
+Object	MapCollision	40	F32	Size X	Box width. The box is rotated by the object's Y rotation.
+Object	MapCollision	44	F32	Size Y	Box height.
+Object	MapCollision	48	F32	Size Z	Box depth.
+Object	MapCollision	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	MapCollision	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	ScriptCollisionA	40	F32	Radius	
+Object	ScriptCollisionA	52	I32	Script label	
+Object	ItemLight	40	F32	Radius	Negative = 30.
+Object	RadarCollision	40	F32	Radius	
+Object	FogCollisionSW	40	F32	Radius	
+Object	FogCollisionSW	48	F32	Fog on with switch	1 or more: the fog is on while the switch flag is on. Otherwise it's on while the flag is off.
+Object	FogCollisionSW	52	I32	Fog entry index	0x1000 or more: subtract 0x1000 and override the later fog entry.
+Object	FogCollisionSW	56	I32	Transition type	0 = fade in, 1 = switch instantly.
+Object	FogCollisionSW	60	I32	Switch flag	
+Object	BossTeleporter	56	I32	Switch flag	
+Object	ImageBoard	40	F32	Scale X	
+Object	ImageBoard	44	F32	Scale Y	
+Object	ImageBoard	48	F32	Scale Z	
+Object	QuestWarp	40	F32	Player set ID	
+Object	QuestWarp	52	I32	Destination floor	
+Object	QuestWarp	60	I32	Color	0 = blue, 1 = red.
+Object	Epilogue	60	I32	Color	
+Object	RadarHideCollision	40	F32	Radius	
+Object	BoxDetectObject	40	F32	Radius	
+Object	BoxDetectObject	52	I32	Switch flag	
+Object	BoxDetectObject	56	I32	Item type	0 or other = any, 1 weapon, 2 armor, 3 shield, 4 unit, 5 mag, 6 tool, 7 meseta.
+Object	BoxDetectObject	60	I32	Item count minus 1	Required item count minus 1.
+Object	SymbolChatObject	40	F32	Radius	
+Object	SymbolChatObject	52	U16	Symbol chat 1	Entry index of the symbol chat shown (low half of the packed value).
+Object	SymbolChatObject	54	U16	Symbol chat 1 switch flag	Switch flag that triggers the symbol chat (high half of the packed value).
+Object	SymbolChatObject	56	U16	Symbol chat 2	Entry index of the symbol chat shown (low half of the packed value).
+Object	SymbolChatObject	58	U16	Symbol chat 2 switch flag	Switch flag that triggers the symbol chat (high half of the packed value).
+Object	SymbolChatObject	60	U16	Symbol chat 3	Entry index of the symbol chat shown (low half of the packed value).
+Object	SymbolChatObject	62	U16	Symbol chat 3 switch flag	Switch flag that triggers the symbol chat (high half of the packed value).
+Object	TouchPlateObject	40	F32	Radius delta	Actual activation radius = value + 10.
+Object	TouchPlateObject	52	I32	Switch flag	
+Object	TouchPlateObject	56	I32	Sticky	Negative: the switch flag turns off when the player leaves. Zero or more: it stays on.
+Object	TargetableObject	40	F32	Enable switch flag	Attackable only while this switch flag is on. Outside 0 to 255 = always attackable.
+Object	TargetableObject	44	F32	Show target reticle	Below 0 = no reticle.
+Object	TargetableObject	48	F32	Destroyed switch flag	Switch flag set when the required hits are taken.
+Object	TargetableObject	52	I32	Hits required minus 1	Number of hits needed minus 1.
+Object	TargetableObject	60	I32	Script label	
+Object	EffectObject	40	F32	Damage radius	
+Object	EffectObject	44	F32	Damage	
+Object	EffectObject	48	F32	Visual size	
+Object	EffectObject	52	I32	Enable switch flag	
+Object	EffectObject	56	I32	Disable switch flag	
+Object	EffectObject	60	I32	Repeat damage	Nonzero: the effect can cause damage again later.
+Object	CountDownObject	28	I32	Trigger mode	Stored in the angle X field (not a rotation for this object). 0 = the timer switches off the trigger switch flag when it expires. Nonzero = it switches on the output switch flags instead and leaves the trigger switch flag on.
+Object	CountDownObject	32	I32	Tick sound	Stored in the angle Y field (not a rotation). 1 = play a tick sound every second after the timer starts; any other value is silent.
+Object	CountDownObject	36	I32	Timer duration (frames)	Stored in the angle Z field (not a rotation). Timer length in frames (30 frames = 1 second); 0 or less = 0.
+Object	CountDownObject	52	U16	Trigger switch flag	Switch flag that starts the timer when it is switched on (low half of param4).
+Object	CountDownObject	54	U16	Output switch flag 1	Switch flag switched on when the timer expires (high half of param4). Only used when Trigger mode is nonzero; 0x100 or more = none.
+Object	CountDownObject	58	U16	Output switch flag 2	Switch flag switched on when the timer expires (high half of param5; the low half is unused). Only used when Trigger mode is nonzero; 0x100 or more = none.
+Object	CountDownObject	62	U16	Output switch flag 3	Switch flag switched on when the timer expires (high half of param6; the low half is unused). Only used when Trigger mode is nonzero; 0x100 or more = none.
+Object	ChatSensor	40	F32	Radius	
+Object	ChatSensor	52	I32	Label or switch flag	The switch flag to set or the quest label to call; angle x selects which.
+Object	ChatSensor	56	I32	Trigger string	
+Object	RadarIcon	40	F32	Scale	
+Object	RadarIcon	44	F32	Unused (param2)	Not read by the game. The icon is scaled uniformly by Scale.
+Object	RadarIcon	52	I32	Use custom color	More than 0 = always use Custom color (ARGB). 0 or less = red while any switch flag in Switch flag range is off, green when all are on.
+Object	RadarIcon	56	I32	Switch flag range	Packed value. High 16 bits: number of switch flags (up to 12). Low 16 bits: first switch flag.
+Object	RadarIcon	60	I32	Custom color (ARGB)	
+Object	EnvSoundEx	52	I32	Sound ID	
+Object	EnvSoundGlobal	52	I32	Sound ID	
+Object	MenuActivation	52	I32	Shop type	Which counter this is: shop, bank, Hunter's Guild and so on (newserv shop_type).
+Object	TelepipeLocation	52	I32	Player slot	Owner slot 0 to 3 (newserv client_id), 4 for the extra owner.
+Object	BGMCollision	40	F32	Radius	
+Object	BGMCollision	52	I32	Music	0 = shop, 1 = guild, 2 = medical center, 3 = government, 4 = city (or its holiday variant), 5 = lab. Other values wrap around modulo 6.
+Object	MainRagolTeleporter	56	I32	Main warp type	
+Object	PrincipalWarp	40	F32	Destination X	
+Object	PrincipalWarp	44	F32	Destination Y	
+Object	PrincipalWarp	48	F32	Destination Z	
+Object	PrincipalWarp	52	Angle	Destination angle	
+Object	PrincipalWarp	60	I32	Destination text	0 = Principal, 1 = Pioneer 2, 2 = Lab.
+Object	Sonic	52	I32	Model number	
+Object	Firework	40	F32	Spawn area half-width X	Fireworks launch within this distance of the object along x.
+Object	Firework	44	F32	Rise height	Each firework rises this high plus a random 0 to 50.
+Object	Firework	48	F32	Spawn area half-width Z	Fireworks launch within this distance of the object along z.
+Object	Firework	52	I32	Launch period scale	Wait between launches in frames: (value + 60) * 3 * a random fraction.
+Object	MainRagolTeleporterBattleInNextArea	52	I32	Destination floor	
+Object	MainRagolTeleporterBattleInNextArea	56	I32	Switch flag	
+Object	LabTeleporterDoor	52	I32	Switch flag	Negative: always unlocked. 0 to 0x100: unlocked by this switch flag. Above 0x100: always locked.
+Object	LabTeleporterDoor	56	I32	Model	
+Object	LabTeleporterDoor	60	I32	Permanent unlock	Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off.
+Object	Pioneer2InvisibleTouchplate	40	F32	Radius	
+Object	ForestDoor	40	F32	Cutscene camera X	Camera position X of the unlock cutscene. Only used when Unlock cutscene is 1.
+Object	ForestDoor	44	F32	Cutscene camera Y	Camera position Y of the unlock cutscene. Only used when Unlock cutscene is 1.
+Object	ForestDoor	48	F32	Cutscene camera Z	Camera position Z of the unlock cutscene. Only used when Unlock cutscene is 1.
+Object	ForestDoor	52	I32	Switch flag	Low byte of the packed door value.
+Object	ForestDoor	52	I32	Door number	Second byte of the packed door value, shown as the door number (modulo 10).
+Object	ForestDoor	56	I32	Unknown (param5)	
+Object	ForestDoor	60	I32	Unlock cutscene	1 = when the door unlocks, the camera snaps to the Cutscene camera position, pointing toward the door, for 2 seconds.
+Object	ForestSwitch	52	I32	Switch flag	
+Object	ForestSwitch	60	I32	Color	
+Object	LaserFence	40	F32	Color	
+Object	LaserFence	52	I32	Switch flag	
+Object	LaserFence	60	I32	Model	
+Object	LaserSquareFence	40	F32	Color	
+Object	LaserSquareFence	52	I32	Switch flag	
+Object	LaserSquareFence	60	I32	Model	
+Object	ForestLaserFenceSwitch	52	I32	Switch flag	
+Object	ForestLaserFenceSwitch	60	I32	Color	
+Object	LightRays	40	F32	Vertical scroll speed	
+Object	LightRays	44	F32	Vertical scale	
+Object	LightRays	48	F32	Horizontal scale	
+Object	Probe	40	F32	Model (even = crashed)	Even = crashed, odd = intact.
+Object	ForestConsole	52	I32	Script label	
+Object	ForestConsole	56	I32	Model	
+Object	BlackSlidingDoor	40	F32	Total distance	Total distance, divided evenly among the switch flags.
+Object	BlackSlidingDoor	44	F32	Speed	
+Object	BlackSlidingDoor	52	I32	First switch flag	Base switch flag: the door uses this flag and the ones after it.
+Object	BlackSlidingDoor	56	I32	Switch flag count	Number of switch flags (1 to 4).
+Object	BlackSlidingDoor	60	I32	Movement effect	0 = sparks and thud, 1 = grinding sound.
+Object	RicoMessagePod	52	I32	Enable condition	Negative = enabled within 70 units, 0 to 255 = switch flag, 256 or more = never.
+Object	RicoMessagePod	56	I32	Message number	
+Object	RicoMessagePod	60	I32	Script label	
+Object	EnergyBarrier	52	I32	Switch flag	
+Object	ForestRisingBridge	52	I32	Switch flag	
+Object	SwitchNoneDoor	52	I32	Switch flag	
+Object	EnemyBoxGrey	52	I32	Event ID	The wave event triggered when the box is opened.
+Object	FixedTypeBox	40	F32	Random drop	Greater than 0: drops any item (including this floor's box rares) or nothing, and the item fields are ignored. 0 or less: drops the item the item fields define.
+Object	FixedTypeBox	48	F32	Exact item	0: generate a random item within the configured category; the game chooses its type and attributes. Nonzero: use the specified item and encodable attributes. Ignored during ordinary random drops.
+Object	FixedTypeBox	52	I32	Item data 1	Item definition, part 1: item class and kind, plus weapon flags (untekked, present) and special.
+Object	FixedTypeBox	56	I32	Item data 2	Item definition, part 2: weapon grind and first attribute, armor or unit flags, or meseta amount (in tens).
+Object	FixedTypeBox	60	I32	Item data 3	Item definition, part 3: weapon attributes.
+Object	EnemyBoxBrown	52	I32	Event ID	The wave event triggered when the box is opened.
+Object	LaserFenceEx	40	F32	Color	
+Object	LaserFenceEx	44	F32	Collision half-depth	Half of the collision depth, transverse to the lasers (newserv doubles it).
+Object	LaserFenceEx	48	F32	Collision half-length	Half of the collision length, parallel to the lasers (newserv doubles it).
+Object	LaserFenceEx	52	I32	Switch flag	
+Object	LaserFenceEx	60	I32	Model number	
+Object	LaserSquareFenceEx	40	F32	Color	
+Object	LaserSquareFenceEx	44	F32	Collision half-depth	Half of the collision depth, transverse to the lasers (newserv doubles it).
+Object	LaserSquareFenceEx	48	F32	Collision half-length	Half of the collision length, parallel to the lasers (newserv doubles it).
+Object	LaserSquareFenceEx	52	I32	Switch flag	
+Object	LaserSquareFenceEx	60	I32	Model	
+Object	FloorPanel1	40	F32	Scale X	
+Object	FloorPanel1	44	F32	Scale Y	
+Object	FloorPanel1	48	F32	Scale Z	
+Object	FloorPanel1	52	I32	Switch flag	
+Object	FloorPanel1	56	I32	Sticky	Negative: temporary, the switch flag turns off when the player steps off. Zero or more: permanent. Offline single player is always permanent.
+Object	Caves4ButtonDoor	52	I32	First switch flag	Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.
+Object	Caves4ButtonDoor	56	I32	Unused switch flags	4 minus the number of switch flags the door needs: 0 = 4 switches, 1 = 3 switches, and so on.
+Object	Caves4ButtonDoor	60	I32	Permanent unlock	Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).
+Object	CavesNormalDoor	52	I32	Switch flag	
+Object	CavesSmashingPillar	40	F32	Crush interval delta	
+Object	CavesSmashingPillar	48	F32	Base damage	
+Object	CavesSmashingPillar	52	I32	Switch flag	
+Object	CavesSmashingPillar	56	I32	Global sync	
+Object	CavesSmashingPillar	60	I32	Behavior	
+Object	WarningLightObject	40	F32	Rotation speed	Degrees per frame.
+Object	Rainbow	40	F32	Scale X	
+Object	Rainbow	44	F32	Scale Y	
+Object	Rainbow	48	F32	Scale Z	
+Object	FloatingJellyfish	40	F32	Retreat radius	The jellyfish retreats when any player comes within this distance.
+Object	FloatingJellyfish	44	F32	Movement radius	
+Object	FloatingJellyfish	48	F32	Rebirth radius	
+Object	FloatingDragonfly	48	F32	Step size	How far it moves per step, and how close it must get for a waypoint to count as reached.
+Object	CavesSwitchDoor	52	I32	Switch flag	
+Object	RobotRechargeStation	52	I32	Quest register	
+Object	FloorPanel2	40	F32	Scale X	
+Object	FloorPanel2	44	F32	Scale Y	
+Object	FloorPanel2	48	F32	Scale Z	
+Object	FloorPanel2	52	I32	Switch flag	
+Object	FloorPanel2	56	I32	Model number	Low 16 bits, in VR Temple and VR Spaceship: 0 = Caves button, otherwise Mines button.
+Object	FloorPanel2	60	I32	Sound mode and index	Low 16 bits: the sound to play (0 = none). High 16 bits: 1 = only when the switch turns on, otherwise when it turns on and off.
+Object	DestructableRockCaves1	52	I32	Switch flag	
+Object	MinesDoor	52	I32	First switch flag	Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.
+Object	MinesDoor	56	I32	Unused switch flags	4 minus the number of switch flags the door needs: 0 = 4 switches, 1 = 3 switches, and so on.
+Object	FloorPanel3	40	F32	Scale X	
+Object	FloorPanel3	44	F32	Scale Y	
+Object	FloorPanel3	48	F32	Scale Z	
+Object	FloorPanel3	52	I32	Switch flag	
+Object	FloorPanel3	56	I32	Sticky	Negative: temporary, the switch flag turns off when the player steps off. Zero or more: permanent. Offline single player is always permanent.
+Object	MinesSwitchDoor	52	I32	Switch flag	Switch flag that unlocks the door. Negative: always unlocked. Above 0x100: always locked.
+Object	ComputerLikeCalus	60	I32	Script label	
+Object	GreenScreenOpeningAndClosing	52	I32	Initial state	0 to 3.
+Object	FloatingBlueLight	52	I32	Float frequency	Cycles per second = value * 0.1 + 1.0.
+Object	FloatingBlueLight	56	I32	Float distance	Maximum float distance = value * 0.1 + 0.5.
+Object	FloatingBlueLight	60	I32	Rotation speed	Angle units per frame (0x10000 = one full turn).
+Object	SelfDestructingObject1	40	F32	Radius delta	
+Object	SparkMachine	40	F32	State change rate	
+Object	SparkMachine	44	F32	Single column mode	0 or less = only the second column (column 1, counting from 0) flickers.
+Object	SparkMachine	48	F32	Scale Z	
+Object	MinesLargeFlashingCrate	44	F32	Gray box	Greater than 0: a gray box sits in the left half of the stall.
+Object	RuinsTeleporter	52	I32	Destination floor	
+Object	RuinsTeleporter	60	I32	Color	Negative = red, 0 or more = blue (reversed compared with the forest warps).
+Object	RuinsWarpSiteToSite	40	F32	Destination X	
+Object	RuinsWarpSiteToSite	44	F32	Destination Y	
+Object	RuinsWarpSiteToSite	48	F32	Destination Z	
+Object	RuinsWarpSiteToSite	52	Angle	Destination angle	
+Object	RuinsSwitch	52	I32	Switch flag	
+Object	FloorPanel4	40	F32	Scale X	
+Object	FloorPanel4	44	F32	Scale Y	
+Object	FloorPanel4	48	F32	Scale Z	
+Object	FloorPanel4	52	I32	Switch flag	
+Object	FloorPanel4	56	I32	Sticky	Negative: temporary, the switch flag turns off when the player steps off. Zero or more: permanent. Offline single player is always permanent.
+Object	Ruins1Door	52	I32	Switch flag	
+Object	Ruins3Door	52	I32	Switch flag	
+Object	Ruins2Door	52	I32	Switch flag	
+Object	Ruins11ButtonDoor	52	I32	Switch flag	
+Object	Ruins21ButtonDoor	52	I32	Switch flag	
+Object	Ruins31ButtonDoor	52	I32	Switch flag	
+Object	Ruins4ButtonDoor	52	I32	First switch flag	Base switch flag: the door needs this flag and the 3 after it.
+Object	Ruins4ButtonDoor	60	I32	Permanent unlock	Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).
+Object	Ruins2ButtonDoor	52	I32	First switch flag	Base switch flag: the door needs this flag and the one after it.
+Object	Ruins2ButtonDoor	60	I32	Permanent unlock	Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).
+Object	RuinsSensor	40	F32	Activation radius delta	
+Object	RuinsSensor	52	I32	Switch flag	
+Object	RuinsSensor	56	I32	Activation condition	Negative: needs a nearby player and a local client ID check. Zero or more: needs a nearby player and game flag 0x00400000.
+Object	RuinsSensor	60	I32	Texture index	
+Object	RuinsFenceSwitch	52	I32	Switch flag	
+Object	RuinsFenceSwitch	56	I32	Color	
+Object	RuinsLaserFence4x2	52	I32	Switch flag	
+Object	RuinsLaserFence4x2	56	I32	Color	
+Object	RuinsLaserFence6x2	52	I32	Switch flag	
+Object	RuinsLaserFence6x2	56	I32	Color	
+Object	RuinsLaserFence4x4	52	I32	Switch flag	
+Object	RuinsLaserFence4x4	56	I32	Color	
+Object	RuinsLaserFence6x4	52	I32	Switch flag	
+Object	RuinsLaserFence6x4	56	I32	Color	
+Object	RuinsPoisonBlob	40	F32	Max idle duration (frames)	Maximum idle time in frames = value + 299; ends early when a player comes within 80 units.
+Object	RuinsPoisonBlob	44	F32	Spew duration (frames)	Poison-spewing time in frames = value + 209.
+Object	RuinsPoisonBlob	48	F32	Poison radius squared	Squared poison radius = value + 399.
+Object	RuinsPoisonBlob	60	I32	Particle interval (frames)	Frames between particle bursts while spewing = value + 4.
+Object	RuinsPillarTrap	40	F32	Trigger radius delta	Actual trigger radius = value / 2 + 30.
+Object	PopupTrapNoTech	40	F32	Trigger radius delta	Actual trigger radius = value / 2 + 30.
+Object	RuinsCrystal	60	I32	Script label	
+Object	Poison	40	F32	Radius	
+Object	Poison	44	F32	Poison power	Scaled by difficulty: Normal x1, Hard x2, Very Hard x3, Ultimate x6.
+Object	Poison	48	F32	Fog on with switch	1 or more: the fog is on while the switch flag is on. Otherwise it's on while the flag is off.
+Object	Poison	52	I32	Fog entry index	0x1000 or more: subtract 0x1000 and override the later fog entry.
+Object	Poison	56	I32	Transition type	0 = fade in, 1 = switch instantly.
+Object	Poison	60	I32	Switch flag	
+Object	FixedBoxTypeRuins	40	F32	Random drop	Greater than 0: drops any item (including this floor's box rares) or nothing, and the item fields are ignored. 0 or less: drops the item the item fields define.
+Object	FixedBoxTypeRuins	48	F32	Exact item	0: generate a random item within the configured category; the game chooses its type and attributes. Nonzero: use the specified item and encodable attributes. Ignored during ordinary random drops.
+Object	FixedBoxTypeRuins	52	I32	Item data 1	Item definition, part 1: item class and kind, plus weapon flags (untekked, present) and special.
+Object	FixedBoxTypeRuins	56	I32	Item data 2	Item definition, part 2: weapon grind and first attribute, armor or unit flags, or meseta amount (in tens).
+Object	FixedBoxTypeRuins	60	I32	Item data 3	Item definition, part 3: weapon attributes.
+Object	EnemyTypeBoxYellow	52	I32	Event ID	The wave event triggered when the box is opened.
+Object	EnemyTypeBoxBlue	52	I32	Event ID	The wave event triggered when the box is opened.
+Object	DestructableRock	52	I32	Switch flag	
+Object	PopupTrapsTechs	40	F32	Trigger radius delta	Actual trigger radius = value / 2 + 30.
+Object	PopupTrapsTechs	44	F32	Hits required	
+Object	PopupTrapsTechs	56	I32	Switch flag	
+Object	PopupTrapsTechs	60	I32	Technique	
+Object	FlyingWhiteBird	52	I32	Bird count delta	The flock has value + 3 birds, clamped to 1 to 6; -3 gives none.
+Object	FloatingRocks	40	F32	Spawn range delta	Horizontal spawn range = value + 50.
+Object	FloatingRocks	52	I32	Rock count	Clamped to 1 to 8.
+Object	Butterfly	60	I32	Model number	
+Object	LobbyGameMenuCollision	40	F32	Radius	
+Object	LobbyWarpObject	56	I32	Hide beams	
+Object	Lobby1EventObjectDefaultTree	52	I32	Default decoration	The decoration shown when no lobby event is active.
+Object	LobbyPigeon	52	I32	Path pattern	Which movement path the pigeon follows (0 to 2).
+Object	LobbyPigeon	56	I32	Season	
+Object	LobbyPigeon	60	I32	Model number	
+Object	ButterflyLobby	52	I32	Model number	
+Object	LobbyEventObject3ChristmasWindows	52	I32	Christmas only	More than 0 = visible only during the Christmas event, 0 or less = only when no seasonal event is active.
+Object	LobbyEventObjectButterflies	40	F32	Particle type	Same as the Particle object's particle type.
+Object	LobbyEventObjectButterflies	48	F32	Particle flags	Same as the Particle object's param 3.
+Object	LobbyEventObjectButterflies	52	I32	Season	The lobby event during which the particles show: 1 = Christmas, 2 = Halloween, 3 = New Year, 4 = Valentine's Day, 5 = White Day, 6 = summer, 7 = Easter, 8 = wedding, 9 = fall. Other values: no event.
+Object	LobbyEventObjectButterflies	56	I32	Long range	Same as the Particle object's long range.
+Object	LobbyEventObjectButterflies	60	I32	Particle layer	Same as the Particle object's param 5.
+Object	GreyWallLow	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	GreyWallLow	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	SpaceshipDoor	52	I32	Switch flag	
+Object	GreyWallHigh	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	GreyWallHigh	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	TempleNormalDoor	52	I32	Switch flag	
+Object	BreakableWallWallButUnbreakable	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	BreakableWallWallButUnbreakable	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	BrokenCylinderAndRubble	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	BrokenCylinderAndRubble	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	ThreeBrokenWallPiecesOnFloor	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	ThreeBrokenWallPiecesOnFloor	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	HighBrickCylinder	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	HighBrickCylinder	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	LyingCylinder	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	LyingCylinder	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	BrickConeWithFlatTop	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	BrickConeWithFlatTop	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	BreakableTempleWall	52	I32	Hits required	
+Object	TempleMapDetect	40	F32	Enable lens flare	When a player comes within 20 units: greater than 0 turns lens flares on, 0 or less turns them off.
+Object	SmallBrownBrickRisingBridge	40	F32	Extra depth when lowered	
+Object	SmallBrownBrickRisingBridge	44	F32	Rise speed	Units per frame.
+Object	SmallBrownBrickRisingBridge	52	I32	Switch flag	
+Object	LongRisingBridgeWithPinkHighEdges	44	F32	Rise speed	
+Object	LongRisingBridgeWithPinkHighEdges	52	I32	Switch flag	
+Object	FourSwitchTempleDoor	52	I32	First switch flag	Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.
+Object	FourSwitchTempleDoor	56	I32	Switch flag count	Number of switch flags the door needs (0 to 4).
+Object	FourSwitchTempleDoor	60	I32	Permanent unlock	Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).
+Object	FourButtonSpaceshipDoor	52	I32	First switch flag	Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.
+Object	FourButtonSpaceshipDoor	56	I32	Switch flag count	Number of switch flags the door needs (0 to 4).
+Object	FourButtonSpaceshipDoor	60	I32	Permanent unlock	Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).
+Object	TeleporterEp2	52	I32	Destination floor	
+Object	TeleporterEp2	60	I32	Color	0 = blue, 1 = red.
+Object	CcaDoor	40	F32	Scale X	
+Object	CcaDoor	44	F32	Scale Y	
+Object	CcaDoor	48	F32	Scale Z	
+Object	CcaDoor	52	I32	First switch flag	Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.
+Object	CcaDoor	56	I32	Switch flag count	Number of switch flags the door needs (0 to 4).
+Object	SpecialBoxCca	40	F32	Random drop	Greater than 0: drops any item (including this floor's box rares) or nothing, and the item fields are ignored. 0 or less: drops the item the item fields define.
+Object	SpecialBoxCca	48	F32	Exact item	0: generate a random item within the configured category; the game chooses its type and attributes. Nonzero: use the specified item and encodable attributes. Ignored during ordinary random drops.
+Object	SpecialBoxCca	52	I32	Item data 1	Item definition, part 1: item class and kind, plus weapon flags (untekked, present) and special.
+Object	SpecialBoxCca	56	I32	Item data 2	Item definition, part 2: weapon grind and first attribute, armor or unit flags, or meseta amount (in tens).
+Object	SpecialBoxCca	60	I32	Item data 3	Item definition, part 3: weapon attributes.
+Object	BigCcaDoorSwitch	52	I32	Quest flag index	
+Object	LittleRock	52	I32	Switch flag	Also used as the wall type of the collision (see Map Collision), so keep it a valid wall type.
+Object	LittleRock	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	Little3StoneWall	52	I32	Switch flag	Also used as the wall type of the collision (see Map Collision), so keep it a valid wall type.
+Object	Little3StoneWall	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	Medium3StoneWall	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).
+Object	Medium3StoneWall	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
+Object	SpiderPlant	52	I32	Model number	0 or 1.
+Object	CcaAreaTeleporter	60	I32	Color	On GameCube, 0 = red and 1 = blue.
+Object	LightningController	40	F32	Strike distance	How far from the player lightning strikes.
+Object	LightningController	44	F32	Lightning height	
+Object	LightningController	52	I32	Min strike delay (frames)	Minimum frames between strikes.
+Object	LightningController	56	I32	Interval randomness	
+Object	WhiteBird	52	I32	Path pattern	Which movement path the bird follows (0 to 2).
+Object	ContainerJungEnemy	52	I32	Event ID	The wave event triggered when the box is opened.
+Object	ContainerJungEnemy	56	I32	Model number	
+Object	Saw	44	F32	Base damage	
+Object	Saw	48	F32	Large model	
+Object	Saw	52	I32	Disable switch flag	
+Object	Saw	56	I32	Rotation range and speed	Packed value. High 16 bits: rotation range (16-bit angle). Low 16 bits: rotation speed.
+Object	Saw	60	I32	Sweep mode and delay	Packed value. High 16 bits non-zero = full circle. Low 16 bits: delay in seconds between cycles.
+Object	LaserDetect	48	F32	Large model	
+Object	LaserDetect	52	I32	Switch flag	
+Object	LaserDetect	56	I32	Rotation range and speed	Packed value. High 16 bits: rotation range (16-bit angle). Low 16 bits: rotation speed.
+Object	Seagull	52	I32	Path pattern	Which movement path the seagull follows (0 to 2).
+Object	JungleDesign	52	I32	Model number	
+Object	SeabedDoorWithBlueEdges	40	F32	Scale X	
+Object	SeabedDoorWithBlueEdges	44	F32	Scale Y	
+Object	SeabedDoorWithBlueEdges	48	F32	Scale Z	
+Object	SeabedDoorWithBlueEdges	52	I32	First switch flag	Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.
+Object	SeabedDoorWithBlueEdges	56	I32	Switch flag count	Number of switch flags the door needs (0 to 4).
+Object	SeabedDoorWithBlueEdges	60	I32	Permanent unlock	Negative: once all switch flags are on, the door stays unlocked for good. Zero or more: it locks again when any switch flag turns off (offline single player always behaves as negative).
+Object	LittleCryotube	52	I32	Model number	
+Object	WideGlassWallBreakable	52	I32	Switch flag	
+Object	WideGlassWallBreakable	56	I32	Model number	
+Object	Dolphin	52	I32	Path pattern	Which movement path the dolphin follows (0 to 4).
+Object	CaptureTrap	40	F32	Animation speed	
+Object	CaptureTrap	44	F32	Base damage	
+Object	CaptureTrap	52	I32	Hold time (seconds)	Clamped to 1 to 60 seconds.
+Object	CaptureTrap	56	I32	Hide when inactive	More than 0 = invisible while inactive, otherwise visible.
+Object	CaptureTrap	60	I32	Damage type	
+Object	VRLink	52	I32	Enable condition	Negative = enabled within 70 units, 0 to 255 = switch flag, 256 or more = never.
+Object	VRLink	60	I32	Script label	
+Object	Ep2Particle	40	F32	Particle type	
+Object	Ep2Particle	44	F32	Param 2	
+Object	Ep2Particle	48	F32	Particle flags	Negative = 2, 2 = 8, 3 = 4, anything else = 0 (newserv TObjParticle).
+Object	Ep2Particle	52	I32	Long range	1 = visible from up to 1500 units away instead of 400. Together with Extra long range = 1, up to 10000 units.
+Object	Ep2Particle	56	I32	Particle layer	1 = created under the particle model layer instead of the default layer.
+Object	Ep2Particle	60	I32	Extra long range	1 together with Long range = 1 extends the draw distance to 10000 units.
+Object	WarpInBarbaRayRoom	52	I32	Destination floor	
+Object	WarpInBarbaRayRoom	60	I32	Color	0 = blue, 1 = red.
+Object	GeeNest	40	F32	Max idle duration (frames)	Maximum idle time in frames = value + 299; ends early when a player comes within 80 units.
+Object	GeeNest	44	F32	Spew duration (frames)	Poison-spewing time in frames = value + 209.
+Object	GeeNest	48	F32	Poison radius squared	Squared poison radius = value + 399.
+Object	GeeNest	60	I32	Particle interval (frames)	Frames between particle bursts while spewing = value + 4.
+Object	GBAStation	52	I32	Script label	
+Object	TalkLinkToSupport	40	F32	Radius	
+Object	TalkLinkToSupport	52	I32	Script label	
+Object	TalkLinkToSupport	56	I32	Script manager	0 or less = quest script manager, more than 0 = free play script.
+Object	InstaWarp	40	F32	Destination X	
+Object	InstaWarp	44	F32	Destination Y	
+Object	InstaWarp	48	F32	Destination Z	
+Object	InstaWarp	52	Angle	Destination angle	
+Object	InstaWarp	56	I32	Displayed floor number	
+Object	InstaWarp	60	I32	Hide floor number	0 or less: show the floor number after warping. Greater than 0: hide it.
+Object	QuestCollision2	40	F32	Radius	
+Object	QuestCollision2	52	I32	Script label	
+Object	QuestCollision2	56	I32	Script manager	0 or less = quest script manager, more than 0 = free play script.
+Object	LabMapWarp	40	F32	Destination X	
+Object	LabMapWarp	44	F32	Destination Y	
+Object	LabMapWarp	48	F32	Destination Z	
+Object	LabMapWarp	52	Angle	Destination angle	
+Object	LabMapWarp	60	I32	Destination text	
+Object	Cactus	40	F32	Horizontal scale	
+Object	Cactus	44	F32	Vertical scale	
+Object	Cactus	48	F32	Scale Z	
+Object	Cactus	52	I32	Model number	
+Object	Cactus	56	I32	Base damage	
+Object	BigBrownRock	52	I32	Model number	
+Object	BreakableBrownRock	52	I32	Switch flag	
+Object	UnknownItem832	52	I32	Platform group	
+Object	UnknownItem833	52	I32	Platform group	
+Object	UnknownItem833	56	I32	Trigger ID	
+Object	UnknownItem897	52	I32	Model number	
+Object	OozingDesertPlant	40	F32	Animation speed	
+Object	OozingDesertPlant	44	F32	Scale	
+Object	OozingDesertPlant	52	I32	Model number	
+Object	UnknownItem901	40	F32	Animation speed	
+Object	BigBlackRocks	52	I32	Model number	
+Object	UnknownItem903	40	F32	Area radius	
+Object	UnknownItem903	44	F32	Area power	
+Object	UnknownItem903	52	I32	Hole radius	
+Object	UnknownItem903	56	I32	Hole power	
+Object	UnknownItem904	40	F32	Hitbox width	
+Object	UnknownItem904	44	F32	Hitbox radius	
+Object	UnknownItem904	48	F32	Hitbox depth	
+Object	UnknownItem904	60	I32	Hitbox type	
+Object	UnknownItem905	52	I32	Game flags to set	
+Object	UnknownItem905	56	I32	Game flags to clear	
+Object	UnknownItem905	60	I32	Hitbox type	0 = rectangular, otherwise cylindrical.
+Object	UnknownItem906	56	I32	Damage interval (frames)	
+Object	UnknownItem906	60	I32	Hitbox type	0 = rectangular, otherwise cylindrical.
+Object	DesertPlantHasCollision	40	F32	Horizontal scale	
+Object	DesertPlantHasCollision	44	F32	Vertical scale	
+Object	DesertFixedTypeBoxBreakableCrystals	40	F32	Contents type	Less than 1: empty. 1 to less than 2: ordinary random item. 2 to less than 3: specialized item definition. 3 or greater: triggers an event.
+Object	DesertFixedTypeBoxBreakableCrystals	48	F32	Exact item	Contents type 2 to less than 3 only: 0 generates a random item within the configured category; nonzero uses the specified item and encodable attributes.
+Object	DesertFixedTypeBoxBreakableCrystals	52	I32	Event ID	Contents type 3 or greater: the wave event triggered when the box is opened. Contents type 2 to less than 3: item definition, part 1 (item class and kind, plus weapon flags and special).
+Object	DesertFixedTypeBoxBreakableCrystals	56	I32	Item data 2	Contents type 2 to less than 3: item definition, part 2.
+Object	DesertFixedTypeBoxBreakableCrystals	60	I32	Item data 3	Contents type 2 to less than 3: item definition, part 3.
+Object	BeeHive	52	I32	Model number	
+Object	Ep4TestParticle	40	F32	Initial speed	
+Object	Ep4TestParticle	52	I32	Launch interval (frames)	
+Object	Heat	40	F32	Radius	
+Object	Heat	44	F32	Poison power	Scaled by difficulty: Normal x1, Hard x2, Very Hard x3, Ultimate x6.
+Object	Heat	48	F32	Fog on with switch	1 or more: the fog is on while the switch flag is on. Otherwise it's on while the flag is off.
+Object	Heat	52	I32	Fog entry index	0x1000 or more: subtract 0x1000 and override the later fog entry.
+Object	Heat	56	I32	Transition type	0 = fade in, 1 = switch instantly.
+Object	Heat	60	I32	Switch flag	
+Object	Ep4BossRockSpawner	52	I32	Type	
+Npc	FemaleBase	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	FemaleBase	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	FemaleBase	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	FemaleBase	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	FemaleBase	60	F32	Script label	
+Npc	FemaleBase	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	FemaleChild	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	FemaleChild	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	FemaleChild	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	FemaleChild	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	FemaleChild	60	F32	Script label	
+Npc	FemaleChild	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	FemaleDwarf	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	FemaleDwarf	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	FemaleDwarf	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	FemaleDwarf	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	FemaleDwarf	60	F32	Script label	
+Npc	FemaleDwarf	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	FemaleFat	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	FemaleFat	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	FemaleFat	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	FemaleFat	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	FemaleFat	60	F32	Script label	
+Npc	FemaleFat	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	FemaleMacho	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	FemaleMacho	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	FemaleMacho	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	FemaleMacho	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	FemaleMacho	60	F32	Script label	
+Npc	FemaleMacho	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	FemaleOld	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	FemaleOld	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	FemaleOld	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	FemaleOld	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	FemaleOld	60	F32	Script label	
+Npc	FemaleOld	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	FemaleTall	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	FemaleTall	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	FemaleTall	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	FemaleTall	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	FemaleTall	60	F32	Script label	
+Npc	FemaleTall	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	MaleBase	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	MaleBase	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	MaleBase	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	MaleBase	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	MaleBase	60	F32	Script label	
+Npc	MaleBase	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	MaleChild	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	MaleChild	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	MaleChild	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	MaleChild	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	MaleChild	60	F32	Script label	
+Npc	MaleChild	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	MaleDwarf	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	MaleDwarf	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	MaleDwarf	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	MaleDwarf	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	MaleDwarf	60	F32	Script label	
+Npc	MaleDwarf	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	MaleFat	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	MaleFat	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	MaleFat	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	MaleFat	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	MaleFat	60	F32	Script label	
+Npc	MaleFat	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	MaleMacho	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	MaleMacho	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	MaleMacho	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	MaleMacho	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	MaleMacho	60	F32	Script label	
+Npc	MaleMacho	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	MaleOld	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	MaleOld	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	MaleOld	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	MaleOld	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	MaleOld	60	F32	Script label	
+Npc	MaleOld	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	MaleTall	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	MaleTall	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	MaleTall	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	MaleTall	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	MaleTall	60	F32	Script label	
+Npc	MaleTall	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	BlueSoldier	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	BlueSoldier	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	BlueSoldier	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	BlueSoldier	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	BlueSoldier	60	F32	Script label	
+Npc	BlueSoldier	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	RedSoldier	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	RedSoldier	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	RedSoldier	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	RedSoldier	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	RedSoldier	60	F32	Script label	
+Npc	RedSoldier	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Principal	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Principal	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Principal	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Principal	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Principal	60	F32	Script label	
+Npc	Principal	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Tekker	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Tekker	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Tekker	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Tekker	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Tekker	60	F32	Script label	
+Npc	Tekker	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	GuildLady	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	GuildLady	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	GuildLady	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	GuildLady	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	GuildLady	60	F32	Script label	
+Npc	GuildLady	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Scientist	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Scientist	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Scientist	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Scientist	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Scientist	60	F32	Script label	
+Npc	Scientist	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Nurse	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Nurse	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Nurse	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Nurse	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Nurse	60	F32	Script label	
+Npc	Nurse	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Irene	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Irene	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Irene	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Irene	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Irene	60	F32	Script label	
+Npc	Irene	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcHUmar	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcHUmar	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcHUmar	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcHUmar	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcHUmar	60	F32	Script label	
+Npc	NpcHUmar	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcHUnewearl	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcHUnewearl	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcHUnewearl	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcHUnewearl	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcHUnewearl	60	F32	Script label	
+Npc	NpcHUnewearl	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcRAmar	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcRAmar	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcRAmar	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcRAmar	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcRAmar	60	F32	Script label	
+Npc	NpcRAmar	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcRAcast	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcRAcast	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcRAcast	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcRAcast	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcRAcast	60	F32	Script label	
+Npc	NpcRAcast	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcRAcaseal	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcRAcaseal	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcRAcaseal	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcRAcaseal	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcRAcaseal	60	F32	Script label	
+Npc	NpcRAcaseal	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcFOmarl	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcFOmarl	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcFOmarl	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcFOmarl	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcFOmarl	60	F32	Script label	
+Npc	NpcFOmarl	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcFOnewm	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcFOnewm	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcFOnewm	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcFOnewm	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcFOnewm	60	F32	Script label	
+Npc	NpcFOnewm	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcFOnewearl	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcFOnewearl	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcFOnewearl	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcFOnewearl	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcFOnewearl	60	F32	Script label	
+Npc	NpcFOnewearl	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcHUnewearl2	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcHUnewearl2	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcHUnewearl2	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcHUnewearl2	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcHUnewearl2	60	F32	Script label	
+Npc	NpcHUnewearl2	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcHUcast	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcHUcast	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcHUcast	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcHUcast	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcHUcast	60	F32	Script label	
+Npc	NpcHUcast	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcRAmar2	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcRAmar2	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcRAmar2	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcRAmar2	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcRAmar2	60	F32	Script label	
+Npc	NpcRAmar2	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcFOmarl2	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcFOmarl2	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcFOmarl2	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcFOmarl2	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcFOmarl2	60	F32	Script label	
+Npc	NpcFOmarl2	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcFOnewm2	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcFOnewm2	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcFOnewm2	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcFOnewm2	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcFOnewm2	60	F32	Script label	
+Npc	NpcFOnewm2	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcFOnewearl2	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcFOnewearl2	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcFOnewearl2	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcFOnewearl2	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcFOnewearl2	60	F32	Script label	
+Npc	NpcFOnewearl2	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcEnemy	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcEnemy	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcEnemy	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcEnemy	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcEnemy	60	F32	Script label	
+Npc	NpcEnemy	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcLappy	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcLappy	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcLappy	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcLappy	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcLappy	60	F32	Script label	
+Npc	NpcLappy	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcMoja	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcMoja	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcMoja	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcMoja	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcMoja	60	F32	Script label	
+Npc	NpcMoja	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	NpcBringer	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	NpcBringer	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	NpcBringer	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	NpcBringer	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	NpcBringer	60	F32	Script label	
+Npc	NpcBringer	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Kenkyu	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Kenkyu	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Kenkyu	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Kenkyu	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Kenkyu	60	F32	Script label	
+Npc	Kenkyu	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Soutokufu	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Soutokufu	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Soutokufu	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Soutokufu	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Soutokufu	60	F32	Script label	
+Npc	Soutokufu	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Hosa	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Hosa	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Hosa	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Hosa	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Hosa	60	F32	Script label	
+Npc	Hosa	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	KenkyuFemale	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	KenkyuFemale	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	KenkyuFemale	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	KenkyuFemale	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	KenkyuFemale	60	F32	Script label	
+Npc	KenkyuFemale	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Hosa2	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Hosa2	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Hosa2	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Hosa2	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Hosa2	60	F32	Script label	
+Npc	Hosa2	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	ItemShop	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	ItemShop	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	ItemShop	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	ItemShop	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	ItemShop	60	F32	Script label	
+Npc	ItemShop	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	DefaultFomar	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	DefaultFomar	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	DefaultFomar	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	DefaultFomar	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	DefaultFomar	60	F32	Script label	
+Npc	DefaultFomar	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Karen	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Karen	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Karen	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Karen	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Karen	60	F32	Script label	
+Npc	Karen	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Leo	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Leo	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Leo	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Leo	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Leo	60	F32	Script label	
+Npc	Leo	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Pagini	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Pagini	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Pagini	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Pagini	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Pagini	60	F32	Script label	
+Npc	Pagini	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Unknown246	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Unknown246	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Unknown246	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Unknown246	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Unknown246	60	F32	Script label	
+Npc	Unknown246	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Nol	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Nol	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Nol	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Nol	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Nol	60	F32	Script label	
+Npc	Nol	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Elly	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Elly	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Elly	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Elly	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Elly	60	F32	Script label	
+Npc	Elly	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Unknown249	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Unknown249	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Unknown249	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Unknown249	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Unknown249	60	F32	Script label	
+Npc	Unknown249	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	ItemShop2	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	ItemShop2	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	ItemShop2	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	ItemShop2	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	ItemShop2	60	F32	Script label	
+Npc	ItemShop2	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	WeaponShop	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	WeaponShop	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	WeaponShop	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	WeaponShop	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	WeaponShop	60	F32	Script label	
+Npc	WeaponShop	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	SecurityGuard	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	SecurityGuard	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	SecurityGuard	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	SecurityGuard	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	SecurityGuard	60	F32	Script label	
+Npc	SecurityGuard	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	HuntersGuild	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	HuntersGuild	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	HuntersGuild	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	HuntersGuild	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	HuntersGuild	60	F32	Script label	
+Npc	HuntersGuild	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Nurse2	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Nurse2	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Nurse2	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Nurse2	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Nurse2	60	F32	Script label	
+Npc	Nurse2	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Unknown255	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Unknown255	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Unknown255	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Unknown255	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Unknown255	60	F32	Script label	
+Npc	Unknown255	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Momoka	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Momoka	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Momoka	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Momoka	56	F32	Object number	NPC object number (newserv object_number, "character ID" in qedit). 100 to 999: the label in Script label runs in the quest script. Above 999: free play script. Below 100: no label. Below 1 also reduces the draw distance from 400 to 250.
+Npc	Momoka	60	F32	Script label	
+Npc	Momoka	64	I16	Idle behavior	0 = stand still, 1 = walk around randomly within Max walk distance.
+Npc	Rupika	44	F32	Max walk distance	Only used while Idle behavior is 1.
+Npc	Rupika	48	F32	Visibility register	If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.
+Npc	Rupika	52	F32	Hide register	If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.
+Npc	Rupika	56	F32	Object number	NPC object number, same meaning as for the other NPCs: 100 to 999 runs the label in Script label in the quest script; above 999 is the free play script; below 100 has no label.
+Npc	Rupika	60	F32	Script label	
+Npc	Rupika	64	I16	NPC flags and template	Packed value. Bit 0: walk around, bit 4: alternate animations, bits 8 to 15: npcplayerchar.dat index.
+Npc	Hildebear	44	F32	Spawn type	Less than 1 = spot spawn on the ground, 1 or more = jump in.
+Npc	Hildebear	48	F32	Technique chance	
+Npc	Hildebear	52	F32	Jump chance	
+Npc	Hildebear	56	F32	Param 4	
+Npc	Hildebear	60	F32	Param 5	
+Npc	Hildebear	64	I16	Force rare	1 or more makes the enemy spawn as its rare variant.
+Npc	Hildebear	66	I16	Param 7	
+Npc	Hildeblue	44	F32	Spawn type	Less than 1 = spot spawn on the ground, 1 or more = jump in.
+Npc	Hildeblue	48	F32	Technique chance	
+Npc	Hildeblue	52	F32	Jump chance	
+Npc	Hildeblue	56	F32	Param 4	
+Npc	Hildeblue	60	F32	Param 5	
+Npc	Hildeblue	64	I16	Force rare	1 or more makes the enemy spawn as its rare variant.
+Npc	Hildeblue	66	I16	Param 7	
+Npc	RagRappy	44	F32	Idle behavior	0 = wander around, non-zero = stand still.
+Npc	RagRappy	48	F32	Param 2	
+Npc	RagRappy	52	F32	Param 3	
+Npc	RagRappy	56	F32	Param 4	
+Npc	RagRappy	60	F32	Param 5	
+Npc	RagRappy	64	I16	Force rare	Blue Burst: the lowest bit set makes the enemy spawn as its rare variant. Earlier versions: any non-zero value does.
+Npc	RagRappy	66	I16	Param 7	
+Npc	AlRappy	44	F32	Idle behavior	0 = wander around, non-zero = stand still.
+Npc	AlRappy	48	F32	Param 2	
+Npc	AlRappy	52	F32	Param 3	
+Npc	AlRappy	56	F32	Param 4	
+Npc	AlRappy	60	F32	Param 5	
+Npc	AlRappy	64	I16	Force rare	Blue Burst: the lowest bit set makes the enemy spawn as its rare variant. Earlier versions: any non-zero value does.
+Npc	AlRappy	66	I16	Param 7	
+Npc	Monest	44	F32	State	
+Npc	Monest	48	F32	Initial Mothmants	Mothmants released at the start, 0 to 6 (newserv param2; the client calls it "START NUM").
+Npc	Monest	52	F32	Total Mothmants	Total Mothmants, 0 to 30 (newserv param3; the client calls it "TOTAL NUM").
+Npc	SavageWolf	44	F32	Group ID	
+Npc	SavageWolf	48	F32	Barbarous variant	0 = Savage Wolf, 1 or more = Barbarous Wolf (howls and buffs its group when it dies).
+Npc	BarbarousWolf	44	F32	Group ID	
+Npc	BarbarousWolf	48	F32	Barbarous variant	0 = Savage Wolf, 1 or more = Barbarous Wolf (howls and buffs its group when it dies).
+Npc	Booma	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	Booma	48	F32	Idle walk radius	0 = stand still.
+Npc	Booma	64	I16	Subtype	
+Npc	Booma	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	Gobooma	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	Gobooma	48	F32	Idle walk radius	0 = stand still.
+Npc	Gobooma	64	I16	Subtype	
+Npc	Gobooma	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	Gigobooma	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	Gigobooma	48	F32	Idle walk radius	0 = stand still.
+Npc	Gigobooma	64	I16	Subtype	
+Npc	Gigobooma	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	Dragon	44	F32	Param 1	
+Npc	Dragon	48	F32	Param 2	
+Npc	Dragon	52	F32	Param 3	
+Npc	Dragon	56	F32	Param 4	
+Npc	Dragon	60	F32	Param 5	
+Npc	Dragon	64	I16	Param 6	
+Npc	Dragon	66	I16	Param 7	
+Npc	GrassAssassin	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	GrassAssassin	48	F32	Initial walk distance	
+Npc	GrassAssassin	52	F32	Model Y offset	
+Npc	GrassAssassin	56	F32	Baby count delta	
+Npc	GrassAssassin	60	F32	Param 5	
+Npc	GrassAssassin	64	I16	Param 6	
+Npc	GrassAssassin	66	I16	Param 7	
+Npc	NanoDragon	44	F32	Spawn type	1 = fly in from behind, anything else = spawn on the ground.
+Npc	NanoDragon	48	F32	Idle wander radius	
+Npc	NanoDragon	52	F32	Param 3	
+Npc	NanoDragon	56	F32	Param 4	
+Npc	NanoDragon	60	F32	Param 5	
+Npc	NanoDragon	64	I16	Spawn flag	
+Npc	NanoDragon	66	I16	Param 7	
+Npc	EvilShark	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	EvilShark	48	F32	Idle walk radius	0 = stand still.
+Npc	EvilShark	64	I16	Subtype	
+Npc	EvilShark	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	PalShark	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	PalShark	48	F32	Idle walk radius	0 = stand still.
+Npc	PalShark	64	I16	Subtype	
+Npc	PalShark	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	GuilShark	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	GuilShark	48	F32	Idle walk radius	0 = stand still.
+Npc	GuilShark	64	I16	Subtype	
+Npc	GuilShark	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	PofuillySlime	44	F32	Param 1	
+Npc	PofuillySlime	48	F32	Param 2	
+Npc	PofuillySlime	52	F32	Param 3	
+Npc	PofuillySlime	56	F32	Param 4	
+Npc	PofuillySlime	60	F32	Param 5	
+Npc	PofuillySlime	64	I16	Param 6	
+Npc	PofuillySlime	66	I16	Force rare	Not Blue Burst: the lowest bit set makes the enemy spawn as Pouilly Slime. Ignored on Blue Burst.
+Npc	PouillySlime	44	F32	Param 1	
+Npc	PouillySlime	48	F32	Param 2	
+Npc	PouillySlime	52	F32	Param 3	
+Npc	PouillySlime	56	F32	Param 4	
+Npc	PouillySlime	60	F32	Param 5	
+Npc	PouillySlime	64	I16	Param 6	
+Npc	PouillySlime	66	I16	Force rare	Not Blue Burst: the lowest bit set makes the enemy spawn as Pouilly Slime. Ignored on Blue Burst.
+Npc	PanArms	44	F32	Param 1	
+Npc	PanArms	48	F32	Param 2	
+Npc	PanArms	52	F32	Param 3	
+Npc	PanArms	56	F32	Param 4	
+Npc	PanArms	60	F32	Param 5	
+Npc	PanArms	64	I16	Param 6	
+Npc	PanArms	66	I16	Param 7	
+Npc	DeRolLe	44	F32	Param 1	
+Npc	DeRolLe	48	F32	Param 2	
+Npc	DeRolLe	52	F32	Param 3	
+Npc	DeRolLe	56	F32	Param 4	
+Npc	DeRolLe	60	F32	Param 5	
+Npc	DeRolLe	64	I16	Param 6	
+Npc	DeRolLe	66	I16	Param 7	
+Npc	Dubchic	44	F32	Rapid fire count	Below 0 = no laser, 0 = default of 2. The lowest bit chooses the scan radius (170 or 220).
+Npc	Dubchic	48	F32	Param 2	
+Npc	Dubchic	52	F32	Param 3	
+Npc	Dubchic	56	F32	Param 4	
+Npc	Dubchic	60	F32	Param 5	
+Npc	Dubchic	64	I16	Subtype	
+Npc	Dubchic	66	I16	Param 7	
+Npc	Gilchic	44	F32	Rapid fire count	Below 0 = no laser, 0 = default of 2. The lowest bit chooses the scan radius (170 or 220).
+Npc	Gilchic	48	F32	Param 2	
+Npc	Gilchic	52	F32	Param 3	
+Npc	Gilchic	56	F32	Param 4	
+Npc	Gilchic	60	F32	Param 5	
+Npc	Gilchic	64	I16	Subtype	
+Npc	Gilchic	66	I16	Param 7	
+Npc	Garanz	44	F32	Param 1	
+Npc	Garanz	48	F32	Param 2	
+Npc	Garanz	52	F32	Param 3	
+Npc	Garanz	56	F32	Param 4	
+Npc	Garanz	60	F32	Param 5	
+Npc	Garanz	64	I16	Param 6	
+Npc	Garanz	66	I16	Param 7	
+Npc	SinowBeat	44	F32	Disable mirage	1 or more disables the mirage effect (the enemy stays visible).
+Npc	SinowBeat	48	F32	Sinow Gold	1 or more = Sinow Gold, 0 = Sinow Beat.
+Npc	SinowBeat	52	F32	Param 3	
+Npc	SinowBeat	56	F32	Param 4	
+Npc	SinowBeat	60	F32	Param 5	
+Npc	SinowBeat	64	I16	Param 6	
+Npc	SinowBeat	66	I16	Param 7	
+Npc	SinowGold	44	F32	Disable mirage	1 or more disables the mirage effect (the enemy stays visible).
+Npc	SinowGold	48	F32	Sinow Gold	1 or more = Sinow Gold, 0 = Sinow Beat.
+Npc	SinowGold	52	F32	Param 3	
+Npc	SinowGold	56	F32	Param 4	
+Npc	SinowGold	60	F32	Param 5	
+Npc	SinowGold	64	I16	Param 6	
+Npc	SinowGold	66	I16	Param 7	
+Npc	Canadine	44	F32	Fighter type	0 = in fighter (attacks directly), anything else = out fighter (stays high).
+Npc	Canadine	48	F32	Param 2	
+Npc	Canadine	52	F32	Param 3	
+Npc	Canadine	56	F32	Param 4	
+Npc	Canadine	60	F32	Param 5	
+Npc	Canadine	64	I16	Param 6	
+Npc	Canadine	66	I16	Param 7	
+Npc	Canane	44	F32	Param 1	
+Npc	Canane	48	F32	Param 2	
+Npc	Canane	52	F32	Param 3	
+Npc	Canane	56	F32	Param 4	
+Npc	Canane	60	F32	Param 5	
+Npc	Canane	64	I16	Param 6	
+Npc	Canane	66	I16	Param 7	
+Npc	Dubswitch	44	F32	Param 1	
+Npc	Dubswitch	48	F32	Param 2	
+Npc	Dubswitch	52	F32	Param 3	
+Npc	Dubswitch	56	F32	Param 4	
+Npc	Dubswitch	60	F32	Param 5	
+Npc	Dubswitch	64	I16	Param 6	
+Npc	Dubswitch	66	I16	Param 7	
+Npc	VolOptPart1	44	F32	Param 1	
+Npc	VolOptPart1	48	F32	Param 2	
+Npc	VolOptPart1	52	F32	Param 3	
+Npc	VolOptPart1	56	F32	Param 4	
+Npc	VolOptPart1	60	F32	Param 5	
+Npc	VolOptPart1	64	I16	Param 6	
+Npc	VolOptPart1	66	I16	Param 7	
+Npc	VolOptPart2	44	F32	Param 1	
+Npc	VolOptPart2	48	F32	Param 2	
+Npc	VolOptPart2	52	F32	Param 3	
+Npc	VolOptPart2	56	F32	Param 4	
+Npc	VolOptPart2	60	F32	Param 5	
+Npc	VolOptPart2	64	I16	Param 6	
+Npc	VolOptPart2	66	I16	Param 7	
+Npc	Delsaber	44	F32	Shield max HP delta	
+Npc	Delsaber	48	F32	Target preference	Class the enemy prefers to attack (the client calls this "prejudice"): 0 male, 1 female, 2 human, 3 newman, 4 android, 5 hunter, 6 ranger, 7 force, 8 no preference.
+Npc	ChaosSorcerer	44	F32	Param 1	
+Npc	ChaosSorcerer	48	F32	Param 2	
+Npc	ChaosSorcerer	52	F32	Param 3	
+Npc	ChaosSorcerer	56	F32	Param 4	
+Npc	ChaosSorcerer	60	F32	Param 5	
+Npc	ChaosSorcerer	64	I16	Param 6	
+Npc	ChaosSorcerer	66	I16	Param 7	
+Npc	DarkGunner	44	F32	Group ID	
+Npc	DarkGunner	48	F32	Leader order	
+Npc	DarkGunner	52	F32	Param 3	
+Npc	DarkGunner	56	F32	Param 4	
+Npc	DarkGunner	60	F32	Param 5	
+Npc	DarkGunner	64	I16	Param 6	
+Npc	DarkGunner	66	I16	Param 7	
+Npc	ChaosBringer	44	F32	Param 1	
+Npc	ChaosBringer	48	F32	Param 2	
+Npc	ChaosBringer	52	F32	Param 3	
+Npc	ChaosBringer	56	F32	Param 4	
+Npc	ChaosBringer	60	F32	Param 5	
+Npc	ChaosBringer	64	I16	Param 6	
+Npc	ChaosBringer	66	I16	Param 7	
+Npc	DarkBelra	44	F32	Param 1	
+Npc	DarkBelra	48	F32	Param 2	
+Npc	DarkBelra	52	F32	Param 3	
+Npc	DarkBelra	56	F32	Param 4	
+Npc	DarkBelra	60	F32	Param 5	
+Npc	DarkBelra	64	I16	Param 6	
+Npc	DarkBelra	66	I16	Param 7	
+Npc	Dimenian	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	Dimenian	48	F32	Idle walk radius	0 = stand still.
+Npc	Dimenian	52	F32	Param 2	
+Npc	Dimenian	56	F32	Param 3	
+Npc	Dimenian	60	F32	Param 4	
+Npc	Dimenian	64	I16	Subtype	
+Npc	Dimenian	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	LaDimenian	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	LaDimenian	48	F32	Idle walk radius	0 = stand still.
+Npc	LaDimenian	52	F32	Param 2	
+Npc	LaDimenian	56	F32	Param 3	
+Npc	LaDimenian	60	F32	Param 4	
+Npc	LaDimenian	64	I16	Subtype	
+Npc	LaDimenian	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	SoDimenian	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	SoDimenian	48	F32	Idle walk radius	0 = stand still.
+Npc	SoDimenian	52	F32	Param 2	
+Npc	SoDimenian	56	F32	Param 3	
+Npc	SoDimenian	60	F32	Param 4	
+Npc	SoDimenian	64	I16	Subtype	
+Npc	SoDimenian	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	Bulclaw	44	F32	Param 1	
+Npc	Bulclaw	48	F32	Param 2	
+Npc	Bulclaw	52	F32	Param 3	
+Npc	Bulclaw	56	F32	Param 4	
+Npc	Bulclaw	60	F32	Param 5	
+Npc	Bulclaw	64	I16	Param 6	
+Npc	Bulclaw	66	I16	Param 7	
+Npc	Claw	44	F32	Param 1	
+Npc	Claw	48	F32	Param 2	
+Npc	Claw	52	F32	Param 3	
+Npc	Claw	56	F32	Param 4	
+Npc	Claw	60	F32	Param 5	
+Npc	Claw	64	I16	Param 6	
+Npc	Claw	66	I16	Param 7	
+Npc	DarkFalz	44	F32	Param 1	
+Npc	DarkFalz	48	F32	Param 2	
+Npc	DarkFalz	52	F32	Param 3	
+Npc	DarkFalz	56	F32	Param 4	
+Npc	DarkFalz	60	F32	Param 5	
+Npc	DarkFalz	64	I16	Param 6	
+Npc	DarkFalz	66	I16	Param 7	
+Npc	Hildebear2	44	F32	Spawn type	Less than 1 = spot spawn on the ground, 1 or more = jump in.
+Npc	Hildebear2	48	F32	Technique chance	
+Npc	Hildebear2	52	F32	Jump chance	
+Npc	Hildebear2	56	F32	Param 4	
+Npc	Hildebear2	60	F32	Param 5	
+Npc	Hildebear2	64	I16	Force rare	1 or more makes the enemy spawn as its rare variant.
+Npc	Hildebear2	66	I16	Param 7	
+Npc	Hildeblue2	44	F32	Spawn type	Less than 1 = spot spawn on the ground, 1 or more = jump in.
+Npc	Hildeblue2	48	F32	Technique chance	
+Npc	Hildeblue2	52	F32	Jump chance	
+Npc	Hildeblue2	56	F32	Param 4	
+Npc	Hildeblue2	60	F32	Param 5	
+Npc	Hildeblue2	64	I16	Force rare	1 or more makes the enemy spawn as its rare variant.
+Npc	Hildeblue2	66	I16	Param 7	
+Npc	RagRappy2	44	F32	Idle behavior	0 = wander around, non-zero = stand still.
+Npc	RagRappy2	48	F32	Param 2	
+Npc	RagRappy2	52	F32	Param 3	
+Npc	RagRappy2	56	F32	Param 4	
+Npc	RagRappy2	60	F32	Param 5	
+Npc	RagRappy2	64	I16	Force rare	Blue Burst: the lowest bit set makes the enemy spawn as its rare variant. Earlier versions: any non-zero value does.
+Npc	RagRappy2	66	I16	Param 7	
+Npc	LoveRappy	44	F32	Idle behavior	0 = wander around, non-zero = stand still.
+Npc	LoveRappy	48	F32	Param 2	
+Npc	LoveRappy	52	F32	Param 3	
+Npc	LoveRappy	56	F32	Param 4	
+Npc	LoveRappy	60	F32	Param 5	
+Npc	LoveRappy	64	I16	Force rare	Blue Burst: the lowest bit set makes the enemy spawn as its rare variant. Earlier versions: any non-zero value does.
+Npc	LoveRappy	66	I16	Param 7	
+Npc	Monest2	44	F32	State	
+Npc	Monest2	48	F32	Initial Mothmants	Mothmants released at the start, 0 to 6 (newserv param2; the client calls it "START NUM").
+Npc	Monest2	52	F32	Total Mothmants	Total Mothmants, 0 to 30 (newserv param3; the client calls it "TOTAL NUM").
+Npc	GrassAssassin2	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	GrassAssassin2	48	F32	Initial walk distance	
+Npc	GrassAssassin2	52	F32	Model Y offset	
+Npc	GrassAssassin2	56	F32	Baby count delta	
+Npc	GrassAssassin2	60	F32	Param 5	
+Npc	GrassAssassin2	64	I16	Param 6	
+Npc	GrassAssassin2	66	I16	Param 7	
+Npc	Dimenian2	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	Dimenian2	48	F32	Idle walk radius	0 = stand still.
+Npc	Dimenian2	52	F32	Param 2	
+Npc	Dimenian2	56	F32	Param 3	
+Npc	Dimenian2	60	F32	Param 4	
+Npc	Dimenian2	64	I16	Subtype	
+Npc	Dimenian2	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	LaDimenian2	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	LaDimenian2	48	F32	Idle walk radius	0 = stand still.
+Npc	LaDimenian2	52	F32	Param 2	
+Npc	LaDimenian2	56	F32	Param 3	
+Npc	LaDimenian2	60	F32	Param 4	
+Npc	LaDimenian2	64	I16	Subtype	
+Npc	LaDimenian2	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	SoDimenian2	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	SoDimenian2	48	F32	Idle walk radius	0 = stand still.
+Npc	SoDimenian2	52	F32	Param 2	
+Npc	SoDimenian2	56	F32	Param 3	
+Npc	SoDimenian2	60	F32	Param 4	
+Npc	SoDimenian2	64	I16	Subtype	
+Npc	SoDimenian2	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	DarkBelra2	44	F32	Param 1	
+Npc	DarkBelra2	48	F32	Param 2	
+Npc	DarkBelra2	52	F32	Param 3	
+Npc	DarkBelra2	56	F32	Param 4	
+Npc	DarkBelra2	60	F32	Param 5	
+Npc	DarkBelra2	64	I16	Param 6	
+Npc	DarkBelra2	66	I16	Param 7	
+Npc	BarbaRay	44	F32	Param 1	
+Npc	BarbaRay	48	F32	Param 2	
+Npc	BarbaRay	52	F32	Param 3	
+Npc	BarbaRay	56	F32	Param 4	
+Npc	BarbaRay	60	F32	Param 5	
+Npc	BarbaRay	64	I16	Param 6	
+Npc	BarbaRay	66	I16	Param 7	
+Npc	SavageWolf2	44	F32	Group ID	
+Npc	SavageWolf2	48	F32	Barbarous variant	0 = Savage Wolf, 1 or more = Barbarous Wolf (howls and buffs its group when it dies).
+Npc	BarbarousWolf2	44	F32	Group ID	
+Npc	BarbarousWolf2	48	F32	Barbarous variant	0 = Savage Wolf, 1 or more = Barbarous Wolf (howls and buffs its group when it dies).
+Npc	PanArms2	44	F32	Param 1	
+Npc	PanArms2	48	F32	Param 2	
+Npc	PanArms2	52	F32	Param 3	
+Npc	PanArms2	56	F32	Param 4	
+Npc	PanArms2	60	F32	Param 5	
+Npc	PanArms2	64	I16	Param 6	
+Npc	PanArms2	66	I16	Param 7	
+Npc	Dubchic2	44	F32	Rapid fire count	Below 0 = no laser, 0 = default of 2. The lowest bit chooses the scan radius (170 or 220).
+Npc	Dubchic2	48	F32	Param 2	
+Npc	Dubchic2	52	F32	Param 3	
+Npc	Dubchic2	56	F32	Param 4	
+Npc	Dubchic2	60	F32	Param 5	
+Npc	Dubchic2	64	I16	Subtype	
+Npc	Dubchic2	66	I16	Param 7	
+Npc	Gilchic2	44	F32	Rapid fire count	Below 0 = no laser, 0 = default of 2. The lowest bit chooses the scan radius (170 or 220).
+Npc	Gilchic2	48	F32	Param 2	
+Npc	Gilchic2	52	F32	Param 3	
+Npc	Gilchic2	56	F32	Param 4	
+Npc	Gilchic2	60	F32	Param 5	
+Npc	Gilchic2	64	I16	Subtype	
+Npc	Gilchic2	66	I16	Param 7	
+Npc	Garanz2	44	F32	Param 1	
+Npc	Garanz2	48	F32	Param 2	
+Npc	Garanz2	52	F32	Param 3	
+Npc	Garanz2	56	F32	Param 4	
+Npc	Garanz2	60	F32	Param 5	
+Npc	Garanz2	64	I16	Param 6	
+Npc	Garanz2	66	I16	Param 7	
+Npc	Dubswitch2	44	F32	Param 1	
+Npc	Dubswitch2	48	F32	Param 2	
+Npc	Dubswitch2	52	F32	Param 3	
+Npc	Dubswitch2	56	F32	Param 4	
+Npc	Dubswitch2	60	F32	Param 5	
+Npc	Dubswitch2	64	I16	Param 6	
+Npc	Dubswitch2	66	I16	Param 7	
+Npc	Delsaber2	44	F32	Shield max HP delta	
+Npc	Delsaber2	48	F32	Target preference	Class the enemy prefers to attack (the client calls this "prejudice"): 0 male, 1 female, 2 human, 3 newman, 4 android, 5 hunter, 6 ranger, 7 force, 8 no preference.
+Npc	ChaosSorcerer2	44	F32	Param 1	
+Npc	ChaosSorcerer2	48	F32	Param 2	
+Npc	ChaosSorcerer2	52	F32	Param 3	
+Npc	ChaosSorcerer2	56	F32	Param 4	
+Npc	ChaosSorcerer2	60	F32	Param 5	
+Npc	ChaosSorcerer2	64	I16	Param 6	
+Npc	ChaosSorcerer2	66	I16	Param 7	
+Npc	GolDragon	44	F32	Param 1	
+Npc	GolDragon	48	F32	Param 2	
+Npc	GolDragon	52	F32	Param 3	
+Npc	GolDragon	56	F32	Param 4	
+Npc	GolDragon	60	F32	Param 5	
+Npc	GolDragon	64	I16	Param 6	
+Npc	GolDragon	66	I16	Param 7	
+Npc	SinowBerill	44	F32	Spawn type	0 = invisible on the ground, 1 = invisible on the ceiling, 2 = visible on the ground, 3 = visible on the ceiling.
+Npc	SinowBerill	48	F32	Stealth-on chance	
+Npc	SinowBerill	52	F32	Technique chance	
+Npc	SinowBerill	56	F32	Teleport chance	
+Npc	SinowBerill	60	F32	Stealth-off chance	
+Npc	SinowBerill	64	I16	Subtype	
+Npc	SinowBerill	66	I16	Param 7	
+Npc	SinowSpigell	44	F32	Spawn type	0 = invisible on the ground, 1 = invisible on the ceiling, 2 = visible on the ground, 3 = visible on the ceiling.
+Npc	SinowSpigell	48	F32	Stealth-on chance	
+Npc	SinowSpigell	52	F32	Technique chance	
+Npc	SinowSpigell	56	F32	Teleport chance	
+Npc	SinowSpigell	60	F32	Stealth-off chance	
+Npc	SinowSpigell	64	I16	Subtype	
+Npc	SinowSpigell	66	I16	Param 7	
+Npc	Merillia	44	F32	Run-away chance	
+Npc	Merillia	48	F32	Idle wander radius	More than 0 = wander, 0 or less = burrow (Merillia family only).
+Npc	Merillia	52	F32	Poison attack chance	
+Npc	Merillia	56	F32	Retreat duration (frames)	
+Npc	Merillia	60	F32	Wake-up radius delta	Added to 100 (minimum 15).
+Npc	Merillia	64	I16	Subtype	
+Npc	Merillia	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	Meriltas	44	F32	Run-away chance	
+Npc	Meriltas	48	F32	Idle wander radius	More than 0 = wander, 0 or less = burrow (Merillia family only).
+Npc	Meriltas	52	F32	Poison attack chance	
+Npc	Meriltas	56	F32	Retreat duration (frames)	
+Npc	Meriltas	60	F32	Wake-up radius delta	Added to 100 (minimum 15).
+Npc	Meriltas	64	I16	Subtype	
+Npc	Meriltas	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	Mericarol	44	F32	Run attack chance	
+Npc	Mericarol	48	F32	Run attack speed	
+Npc	Mericarol	52	F32	Spit attack chance	
+Npc	Mericarol	56	F32	Param 4	
+Npc	Mericarol	60	F32	Param 5	
+Npc	Mericarol	64	I16	Subtype	
+Npc	Mericarol	66	I16	Param 7	
+Npc	Merikle	44	F32	Run attack chance	
+Npc	Merikle	48	F32	Run attack speed	
+Npc	Merikle	52	F32	Spit attack chance	
+Npc	Merikle	56	F32	Param 4	
+Npc	Merikle	60	F32	Param 5	
+Npc	Merikle	64	I16	Subtype	
+Npc	Merikle	66	I16	Param 7	
+Npc	Mericus	44	F32	Run attack chance	
+Npc	Mericus	48	F32	Run attack speed	
+Npc	Mericus	52	F32	Spit attack chance	
+Npc	Mericus	56	F32	Param 4	
+Npc	Mericus	60	F32	Param 5	
+Npc	Mericus	64	I16	Subtype	
+Npc	Mericus	66	I16	Param 7	
+Npc	UlGibbon	44	F32	Group ID	Gibbons in the same group wake each other and share the Zol Gibbon leader effects.
+Npc	UlGibbon	48	F32	Spawn type	Less than 1 = spot appear, 1 or more = jump appear.
+Npc	UlGibbon	52	F32	Back jump chance	Chance to jump backward instead of forward (added to 0.4).
+Npc	UlGibbon	56	F32	Run tech chance	Chance to cast a technique when not near a player, checked every 50 units (added to 0.3).
+Npc	UlGibbon	60	F32	Back tech chance	Chance to cast a technique right after a backward jump (added to 0.3).
+Npc	UlGibbon	64	I16	Subtype	
+Npc	UlGibbon	66	I16	Param 7	
+Npc	ZolGibbon	44	F32	Group ID	
+Npc	ZolGibbon	48	F32	Spawn type	
+Npc	ZolGibbon	52	F32	Back jump chance	
+Npc	ZolGibbon	56	F32	Run tech chance	
+Npc	ZolGibbon	60	F32	Back tech chance	
+Npc	ZolGibbon	64	I16	Subtype	
+Npc	ZolGibbon	66	I16	Param 7	
+Npc	Gibbles	44	F32	Guard max HP delta	
+Npc	Gibbles	48	F32	Target preference	Class the enemy prefers to attack (the client calls this "prejudice"): 0 male, 1 female, 2 human, 3 newman, 4 android, 5 hunter, 6 ranger, 7 force, 8 no preference.
+Npc	Gibbles	52	F32	Jump chance	
+Npc	Gibbles	56	F32	Jump chance after hit	
+Npc	Gibbles	60	F32	Param 5	
+Npc	Gibbles	64	I16	Param 6	
+Npc	Gibbles	66	I16	Param 7	
+Npc	Gee	44	F32	Fighter type	0 = in fighter (attacks directly), anything else = out fighter (stays high).
+Npc	Gee	48	F32	Appear height	0 = low, 1 = high.
+Npc	Gee	52	F32	Appear speed	
+Npc	Gee	56	F32	Needle speed	
+Npc	Gee	60	F32	Param 5	
+Npc	Gee	64	I16	Param 6	
+Npc	Gee	66	I16	Param 7	
+Npc	GiGue	44	F32	Spawn type	Less than 1 = fade in on the ground, 1 or more = descend from above.
+Npc	GiGue	48	F32	Idle wander radius factor	
+Npc	GiGue	52	F32	Flight height delta	
+Npc	GiGue	56	F32	Barrier chance	
+Npc	GiGue	60	F32	Jellen/Zalure chance	
+Npc	GiGue	64	I16	Param 6	
+Npc	GiGue	66	I16	Param 7	
+Npc	IllGill	44	F32	Initial charge attack	Non-zero = starts with a charge attack.
+Npc	IllGill	48	F32	Scythe special type	0 = physical, other values apply a status effect.
+Npc	IllGill	52	F32	Param 3	
+Npc	IllGill	56	F32	Param 4	
+Npc	IllGill	60	F32	Param 5	
+Npc	IllGill	64	I16	Param 6	
+Npc	IllGill	66	I16	Param 7	
+Npc	Epsilon	44	F32	Movement speed	
+Npc	Epsilon	48	F32	Turn speed	
+Npc	Epsilon	52	F32	First attack period	
+Npc	Epsilon	56	F32	Second attack period	
+Npc	Epsilon	60	F32	Param 5	
+Npc	Epsilon	64	I16	Subtype	
+Npc	Epsilon	66	I16	Param 7	
+Npc	EpsilonOmni	44	F32	Param 1	
+Npc	EpsilonOmni	48	F32	Param 2	
+Npc	EpsilonOmni	52	F32	Param 3	
+Npc	EpsilonOmni	56	F32	Param 4	
+Npc	EpsilonOmni	60	F32	Param 5	
+Npc	EpsilonOmni	64	I16	Param 6	
+Npc	EpsilonOmni	66	I16	Param 7	
+Npc	GalGryphon	44	F32	Param 1	
+Npc	GalGryphon	48	F32	Param 2	
+Npc	GalGryphon	52	F32	Param 3	
+Npc	GalGryphon	56	F32	Param 4	
+Npc	GalGryphon	60	F32	Param 5	
+Npc	GalGryphon	64	I16	Param 6	
+Npc	GalGryphon	66	I16	Param 7	
+Npc	Deldepth	44	F32	Rabarta bomb speed	
+Npc	Deldepth	48	F32	Param 2	
+Npc	Deldepth	52	F32	Param 3	
+Npc	Deldepth	56	F32	Param 4	
+Npc	Deldepth	60	F32	Param 5	
+Npc	Deldepth	64	I16	Param 6	
+Npc	Deldepth	66	I16	Param 7	
+Npc	Delbiter	44	F32	Howl chance	
+Npc	Delbiter	48	F32	Howl confusion chance	
+Npc	Delbiter	52	F32	Howl confusion range	
+Npc	Delbiter	56	F32	Laser chance	
+Npc	Delbiter	60	F32	Charge chance	
+Npc	Delbiter	64	I16	Spawn type	0 or less = stands still, more than 0 = runs.
+Npc	Delbiter	66	I16	Param 7	
+Npc	Dolmolm	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	Dolmolm	48	F32	Idle walk radius	0 = stand still.
+Npc	Dolmolm	52	F32	Retreat chance	
+Npc	Dolmolm	56	F32	Jump attack chance	
+Npc	Dolmolm	60	F32	Param 5	
+Npc	Dolmolm	64	I16	Subtype	
+Npc	Dolmolm	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	Dolmdarl	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	Dolmdarl	48	F32	Idle walk radius	0 = stand still.
+Npc	Dolmdarl	52	F32	Retreat chance	
+Npc	Dolmdarl	56	F32	Jump attack chance	
+Npc	Dolmdarl	60	F32	Param 5	
+Npc	Dolmdarl	64	I16	Subtype	
+Npc	Dolmdarl	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	Morfos	44	F32	Movement speed	
+Npc	Morfos	48	F32	Movement leg distance	
+Npc	Morfos	52	F32	Low-HP shield chance	
+Npc	Morfos	56	F32	Low-HP laser volley chance	
+Npc	Morfos	60	F32	Param 5	
+Npc	Morfos	64	I16	Disable translation	1 or more disables x/z translation (non-Ultimate difficulties).
+Npc	Morfos	66	I16	Param 7	
+Npc	Recobox	44	F32	Recon float height	
+Npc	Recobox	48	F32	Recon target radius	
+Npc	Recobox	52	F32	Param 3	
+Npc	Recobox	56	F32	Max active Recons	
+Npc	Recobox	60	F32	Param 5	
+Npc	Recobox	64	I16	Recon exit direction	0 or less = floor (Recons exit upward), 1 = ceiling (Recons exit downward), 2 or more = wall (Recons exit horizontally).
+Npc	Recobox	66	I16	Param 7	
+Npc	SinowZoa	44	F32	Spawn type	0 = invisible on the ground, 1 = invisible on the ceiling, 2 = visible on the ground, 3 = visible on the ceiling.
+Npc	SinowZoa	48	F32	Stealth-on chance	
+Npc	SinowZoa	52	F32	Technique chance	
+Npc	SinowZoa	56	F32	Teleport chance	
+Npc	SinowZoa	60	F32	Stealth-off chance	
+Npc	SinowZoa	64	I16	Subtype	
+Npc	SinowZoa	66	I16	Param 7	
+Npc	SinowZele	44	F32	Spawn type	0 = invisible on the ground, 1 = invisible on the ceiling, 2 = visible on the ground, 3 = visible on the ceiling.
+Npc	SinowZele	48	F32	Stealth-on chance	
+Npc	SinowZele	52	F32	Technique chance	
+Npc	SinowZele	56	F32	Teleport chance	
+Npc	SinowZele	60	F32	Stealth-off chance	
+Npc	SinowZele	64	I16	Subtype	
+Npc	SinowZele	66	I16	Param 7	
+Npc	SinowZoaOmni	44	F32	Param 1	
+Npc	SinowZoaOmni	48	F32	Param 2	
+Npc	SinowZoaOmni	52	F32	Param 3	
+Npc	SinowZoaOmni	56	F32	Param 4	
+Npc	SinowZoaOmni	60	F32	Param 5	
+Npc	SinowZoaOmni	64	I16	Param 6	
+Npc	SinowZoaOmni	66	I16	Param 7	
+Npc	OlgaFlow	44	F32	Param 1	
+Npc	OlgaFlow	48	F32	Param 2	
+Npc	OlgaFlow	52	F32	Param 3	
+Npc	OlgaFlow	56	F32	Param 4	
+Npc	OlgaFlow	60	F32	Param 5	
+Npc	OlgaFlow	64	I16	Param 6	
+Npc	OlgaFlow	66	I16	Param 7	
+Npc	SandRappy	44	F32	Idle behavior	0 = wander around, non-zero = stand still.
+Npc	SandRappy	48	F32	Param 2	
+Npc	SandRappy	52	F32	Param 3	
+Npc	SandRappy	56	F32	Param 4	
+Npc	SandRappy	60	F32	Param 5	
+Npc	SandRappy	64	I16	Force rare	Blue Burst: the lowest bit set makes the enemy spawn as its rare variant. Earlier versions: any non-zero value does.
+Npc	SandRappy	66	I16	Param 7	
+Npc	DelRappy	44	F32	Idle behavior	0 = wander around, non-zero = stand still.
+Npc	DelRappy	48	F32	Param 2	
+Npc	DelRappy	52	F32	Param 3	
+Npc	DelRappy	56	F32	Param 4	
+Npc	DelRappy	60	F32	Param 5	
+Npc	DelRappy	64	I16	Force rare	Blue Burst: the lowest bit set makes the enemy spawn as its rare variant. Earlier versions: any non-zero value does.
+Npc	DelRappy	66	I16	Param 7	
+Npc	Astark	44	F32	Spawn type	1 = jump in, anything else = spawn on the ground.
+Npc	Astark	48	F32	Poison spray chance	
+Npc	Astark	52	F32	Jump slam chance	
+Npc	Astark	56	F32	Param 4	
+Npc	Astark	60	F32	Param 5	
+Npc	Astark	64	I16	Param 6	
+Npc	Astark	66	I16	Param 7	
+Npc	SatelliteLizard	44	F32	Group ID	
+Npc	SatelliteLizard	48	F32	Param 2	
+Npc	SatelliteLizard	52	F32	Param 3	
+Npc	SatelliteLizard	56	F32	Param 4	
+Npc	SatelliteLizard	60	F32	Param 5	
+Npc	SatelliteLizard	64	I16	Param 6	
+Npc	SatelliteLizard	66	I16	Param 7	
+Npc	Yowie	44	F32	Group ID	
+Npc	Yowie	48	F32	Param 2	
+Npc	Yowie	52	F32	Param 3	
+Npc	Yowie	56	F32	Param 4	
+Npc	Yowie	60	F32	Param 5	
+Npc	Yowie	64	I16	Param 6	
+Npc	Yowie	66	I16	Param 7	
+Npc	MerissaA	44	F32	Param 1	
+Npc	MerissaA	48	F32	Param 2	
+Npc	MerissaA	52	F32	Param 3	
+Npc	MerissaA	56	F32	Param 4	
+Npc	MerissaA	60	F32	Param 5	
+Npc	MerissaA	64	I16	Force rare	Blue Burst only: the lowest bit set makes the enemy spawn as its rare variant.
+Npc	MerissaA	66	I16	Param 7	
+Npc	MerissaAA	44	F32	Param 1	
+Npc	MerissaAA	48	F32	Param 2	
+Npc	MerissaAA	52	F32	Param 3	
+Npc	MerissaAA	56	F32	Param 4	
+Npc	MerissaAA	60	F32	Param 5	
+Npc	MerissaAA	64	I16	Force rare	Blue Burst only: the lowest bit set makes the enemy spawn as its rare variant.
+Npc	MerissaAA	66	I16	Param 7	
+Npc	Girtablulu	44	F32	Param 1	
+Npc	Girtablulu	48	F32	Param 2	
+Npc	Girtablulu	52	F32	Param 3	
+Npc	Girtablulu	56	F32	Param 4	
+Npc	Girtablulu	60	F32	Param 5	
+Npc	Girtablulu	64	I16	Param 6	
+Npc	Girtablulu	66	I16	Param 7	
+Npc	Zu	44	F32	Param 1	
+Npc	Zu	48	F32	Param 2	
+Npc	Zu	52	F32	Param 3	
+Npc	Zu	56	F32	Param 4	
+Npc	Zu	60	F32	Param 5	
+Npc	Zu	64	I16	Force rare	Blue Burst only: the lowest bit set makes the enemy spawn as its rare variant.
+Npc	Zu	66	I16	Param 7	
+Npc	Pazuzu	44	F32	Param 1	
+Npc	Pazuzu	48	F32	Param 2	
+Npc	Pazuzu	52	F32	Param 3	
+Npc	Pazuzu	56	F32	Param 4	
+Npc	Pazuzu	60	F32	Param 5	
+Npc	Pazuzu	64	I16	Force rare	Blue Burst only: the lowest bit set makes the enemy spawn as its rare variant.
+Npc	Pazuzu	66	I16	Param 7	
+Npc	Boota	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	Boota	48	F32	Idle walk radius	0 = stand still.
+Npc	Boota	52	F32	Foie chance delta	Ba Boota only: chance is (value + 10) * 0.01.
+Npc	Boota	56	F32	Param 4	
+Npc	Boota	60	F32	Param 5	
+Npc	Boota	64	I16	Subtype	
+Npc	Boota	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	ZeBoota	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	ZeBoota	48	F32	Idle walk radius	0 = stand still.
+Npc	ZeBoota	52	F32	Foie chance delta	Ba Boota only: chance is (value + 10) * 0.01.
+Npc	ZeBoota	56	F32	Param 4	
+Npc	ZeBoota	60	F32	Param 5	
+Npc	ZeBoota	64	I16	Subtype	
+Npc	ZeBoota	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	BaBoota	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	BaBoota	48	F32	Idle walk radius	0 = stand still.
+Npc	BaBoota	52	F32	Foie chance delta	Ba Boota only: chance is (value + 10) * 0.01.
+Npc	BaBoota	56	F32	Param 4	
+Npc	BaBoota	60	F32	Param 5	
+Npc	BaBoota	64	I16	Subtype	
+Npc	BaBoota	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	Dorphon	44	F32	Howl chance	
+Npc	Dorphon	48	F32	Howl confusion chance	
+Npc	Dorphon	52	F32	Howl confusion range	
+Npc	Dorphon	56	F32	Laser chance	
+Npc	Dorphon	60	F32	Charge chance	
+Npc	Dorphon	64	I16	Force rare	The lowest bit set makes the enemy spawn as its rare variant.
+Npc	Dorphon	66	I16	Param 7	
+Npc	DorphonEclair	44	F32	Howl chance	
+Npc	DorphonEclair	48	F32	Howl confusion chance	
+Npc	DorphonEclair	52	F32	Howl confusion range	
+Npc	DorphonEclair	56	F32	Laser chance	
+Npc	DorphonEclair	60	F32	Charge chance	
+Npc	DorphonEclair	64	I16	Force rare	The lowest bit set makes the enemy spawn as its rare variant.
+Npc	DorphonEclair	66	I16	Param 7	
+Npc	Goran	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	Goran	48	F32	Idle walk radius	0 = stand still.
+Npc	Goran	52	F32	Teleport chance	
+Npc	Goran	56	F32	Param 4	
+Npc	Goran	60	F32	Param 5	
+Npc	Goran	64	I16	Subtype	
+Npc	Goran	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	PyroGoran	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	PyroGoran	48	F32	Idle walk radius	0 = stand still.
+Npc	PyroGoran	52	F32	Teleport chance	
+Npc	PyroGoran	56	F32	Param 4	
+Npc	PyroGoran	60	F32	Param 5	
+Npc	PyroGoran	64	I16	Subtype	
+Npc	PyroGoran	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	GoranDetonator	44	F32	Low HP threshold	Fraction of maximum HP below which the enemy changes behavior.
+Npc	GoranDetonator	48	F32	Idle walk radius	0 = stand still.
+Npc	GoranDetonator	52	F32	Teleport chance	
+Npc	GoranDetonator	56	F32	Param 4	
+Npc	GoranDetonator	60	F32	Param 5	
+Npc	GoranDetonator	64	I16	Subtype	
+Npc	GoranDetonator	66	I16	Group ID	Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.
+Npc	SaintMilion	44	F32	Param 1	
+Npc	SaintMilion	48	F32	Param 2	
+Npc	SaintMilion	52	F32	Param 3	
+Npc	SaintMilion	56	F32	Param 4	
+Npc	SaintMilion	60	F32	Param 5	
+Npc	SaintMilion	64	I16	Subtype	
+Npc	SaintMilion	66	I16	Param 7	
+Npc	Shambertin	44	F32	Param 1	
+Npc	Shambertin	48	F32	Param 2	
+Npc	Shambertin	52	F32	Param 3	
+Npc	Shambertin	56	F32	Param 4	
+Npc	Shambertin	60	F32	Param 5	
+Npc	Shambertin	64	I16	Subtype	
+Npc	Shambertin	66	I16	Param 7	
+Npc	Kondrieu	44	F32	Param 1	
+Npc	Kondrieu	48	F32	Param 2	
+Npc	Kondrieu	52	F32	Param 3	
+Npc	Kondrieu	56	F32	Param 4	
+Npc	Kondrieu	60	F32	Param 5	
+Npc	Kondrieu	64	I16	Subtype	
+Npc	Kondrieu	66	I16	Param 7	

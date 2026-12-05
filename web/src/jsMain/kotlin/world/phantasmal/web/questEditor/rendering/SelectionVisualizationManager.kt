@@ -4,6 +4,7 @@ import mu.KotlinLogging
 import world.phantasmal.cell.observeNow
 import world.phantasmal.core.disposable.Disposer
 import world.phantasmal.psolib.fileFormats.quest.EntityPropNames
+import world.phantasmal.psolib.fileFormats.quest.ObjectRangeRadius
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.web.core.rendering.disposeObject3DResources
 import world.phantasmal.web.externals.three.Object3D
@@ -41,14 +42,10 @@ class SelectionVisualizationManager(
 
         if (entity !is QuestObjectModel || entity !in visibleObjects) return
 
-        if (entity.type == ObjectType.EventCollision ||
-            entity.type == ObjectType.ScriptCollision
-        ) {
-            createRangeCircleForEntity(entity)
-        }
-
         if (entity.type == ObjectType.ObjRoomID) {
             createRoomIdRangeForSelectedEntity(entity)
+        } else if (ObjectRangeRadius.supports(entity.type)) {
+            createRangeCircleForEntity(entity)
         }
 
         if (entity.type == ObjectType.LaserFenceEx ||
@@ -82,41 +79,49 @@ class SelectionVisualizationManager(
         rangeCircleObserverDisposer.disposeAll()
     }
 
-    // ---- Range circle (EventCollision / ScriptCollision) ----
+    // ---- Range circle (collision, trap and sensor objects) ----
+
+    /** The effective radius of [entity] for the raw radius parameter [raw] (param1). */
+    private fun effectiveRadius(entity: QuestObjectModel, raw: Any?): Float? =
+        (raw as? Float)?.let { ObjectRangeRadius.radius(entity.type, it) }
 
     private fun createRangeCircleForEntity(entity: QuestObjectModel) {
-        val radiusProp = entity.properties.value.find { it.name == "Radius" }
-        if (radiusProp != null) {
-            val radius = radiusProp.value.value as? Float ?: return
-            if (radius > 0) {
-                createAndDisplayRangeCircle(entity, radius)
+        // Every supported object keeps its radius parameter (param1) at offset 40.
+        val radiusProp = entity.properties.value.find { it.offset == 40 } ?: return
 
-                rangeCircleObserverDisposer.add(radiusProp.value.observeNow { newRadius ->
-                    val newRadiusFloat = newRadius as? Float ?: return@observeNow
-                    if (questEditorStore.selectedEntity.value == entity) {
-                        if (newRadiusFloat > 0) {
-                            recreateRangeCircle(entity, newRadiusFloat)
-                        } else {
-                            clearAll()
-                        }
-                    }
-                })
+        effectiveRadius(entity, radiusProp.value.value)?.let { createAndDisplayRangeCircle(entity, it) }
 
-                rangeCircleObserverDisposer.add(entity.worldPosition.observeNow { newPosition ->
-                    if (questEditorStore.selectedEntity.value == entity && selectedEntityRangeCircle != null) {
-                        val currentRadius = radiusProp.value.value as? Float ?: return@observeNow
-                        if (currentRadius > 0) {
-                            rangeCircleRenderer.updateRangeCircle(
-                                selectedEntityRangeCircle!!,
-                                newPosition.x.toFloat(),
-                                newPosition.y.toFloat(),
-                                newPosition.z.toFloat()
-                            )
-                        }
-                    }
-                })
+        rangeCircleObserverDisposer.add(radiusProp.value.observeNow { newRaw ->
+            if (questEditorStore.selectedEntity.value == entity) {
+                val radius = effectiveRadius(entity, newRaw)
+                if (radius != null) {
+                    recreateRangeCircle(entity, radius)
+                } else {
+                    clearCircle()
+                }
             }
+        })
+
+        rangeCircleObserverDisposer.add(entity.worldPosition.observeNow { newPosition ->
+            if (questEditorStore.selectedEntity.value == entity) {
+                selectedEntityRangeCircle?.let { circle ->
+                    rangeCircleRenderer.updateRangeCircle(
+                        circle,
+                        newPosition.x.toFloat(),
+                        newPosition.y.toFloat(),
+                        newPosition.z.toFloat()
+                    )
+                }
+            }
+        })
+    }
+
+    private fun clearCircle() {
+        selectedEntityRangeCircle?.let { circle ->
+            renderContext.helpers.remove(circle)
+            disposeObject3DResources(circle)
         }
+        selectedEntityRangeCircle = null
     }
 
     private fun createAndDisplayRangeCircle(entity: QuestObjectModel, radius: Float) {
@@ -134,39 +139,32 @@ class SelectionVisualizationManager(
     }
 
     private fun recreateRangeCircle(entity: QuestObjectModel, radius: Float) {
-        selectedEntityRangeCircle?.let { circle ->
-            renderContext.helpers.remove(circle)
-            disposeObject3DResources(circle)
-        }
-        selectedEntityRangeCircle = null
-
-        if (radius > 0) {
-            createAndDisplayRangeCircle(entity, radius)
-        }
+        clearCircle()
+        createAndDisplayRangeCircle(entity, radius)
     }
 
     // ---- Collision rectangle (LaserFenceEx / LaserSquareFenceEx) ----
 
     private fun createCollisionRectForEntity(entity: QuestObjectModel) {
-        val depthProp = entity.properties.value.find { it.name == EntityPropNames.COLLISION_HALF_DEPTH }
-        val widthProp = entity.properties.value.find { it.name == EntityPropNames.COLLISION_HALF_LENGTH }
-        if (widthProp == null || depthProp == null) return
+        val halfDepthProp = entity.properties.value.find { it.name == EntityPropNames.COLLISION_HALF_DEPTH }
+        val halfLengthProp = entity.properties.value.find { it.name == EntityPropNames.COLLISION_HALF_LENGTH }
+        if (halfLengthProp == null || halfDepthProp == null) return
 
-        val width = widthProp.value.value as? Float ?: return
-        val depth = depthProp.value.value as? Float ?: return
+        val halfLength = halfLengthProp.value.value as? Float ?: return
+        val halfDepth = halfDepthProp.value.value as? Float ?: return
 
-        if (width > 0 && depth > 0) {
-            createAndDisplayCollisionRect(entity, width, depth)
+        if (halfLength > 0 && halfDepth > 0) {
+            createAndDisplayCollisionRect(entity, halfDepth, halfLength)
         }
 
-        rangeCircleObserverDisposer.add(widthProp.value.observeNow { _ ->
+        rangeCircleObserverDisposer.add(halfLengthProp.value.observeNow { _ ->
             if (questEditorStore.selectedEntity.value == entity) {
-                recreateCollisionRect(entity, widthProp, depthProp)
+                recreateCollisionRect(entity, halfDepthProp, halfLengthProp)
             }
         })
-        rangeCircleObserverDisposer.add(depthProp.value.observeNow { _ ->
+        rangeCircleObserverDisposer.add(halfDepthProp.value.observeNow { _ ->
             if (questEditorStore.selectedEntity.value == entity) {
-                recreateCollisionRect(entity, widthProp, depthProp)
+                recreateCollisionRect(entity, halfDepthProp, halfLengthProp)
             }
         })
 
@@ -192,10 +190,14 @@ class SelectionVisualizationManager(
         })
     }
 
+    /**
+     * [halfDepth] is transverse to the lasers (local X); [halfLength] is parallel to them
+     * (local Z), matching the walkthrough planner's assumption that fences span local Z.
+     */
     private fun createAndDisplayCollisionRect(
         entity: QuestObjectModel,
-        width: Float,
-        depth: Float,
+        halfDepth: Float,
+        halfLength: Float,
     ) {
         val position = entity.worldPosition.value
         val rotation = entity.rotation.value
@@ -203,8 +205,8 @@ class SelectionVisualizationManager(
             position.x.toFloat(),
             position.y.toFloat(),
             position.z.toFloat(),
-            depth,
-            width,
+            halfDepth,
+            halfLength,
             rotation.y.toFloat(),
         )
         renderContext.helpers.add(rect)
@@ -213,8 +215,8 @@ class SelectionVisualizationManager(
 
     private fun recreateCollisionRect(
         entity: QuestObjectModel,
-        widthProp: QuestEntityPropModel,
-        depthProp: QuestEntityPropModel,
+        halfDepthProp: QuestEntityPropModel,
+        halfLengthProp: QuestEntityPropModel,
     ) {
         selectedEntityCollisionRect?.let { rect ->
             renderContext.helpers.remove(rect)
@@ -222,10 +224,10 @@ class SelectionVisualizationManager(
         }
         selectedEntityCollisionRect = null
 
-        val width = widthProp.value.value as? Float ?: return
-        val depth = depthProp.value.value as? Float ?: return
-        if (width > 0 && depth > 0) {
-            createAndDisplayCollisionRect(entity, width, depth)
+        val halfLength = halfLengthProp.value.value as? Float ?: return
+        val halfDepth = halfDepthProp.value.value as? Float ?: return
+        if (halfLength > 0 && halfDepth > 0) {
+            createAndDisplayCollisionRect(entity, halfDepth, halfLength)
         }
     }
 

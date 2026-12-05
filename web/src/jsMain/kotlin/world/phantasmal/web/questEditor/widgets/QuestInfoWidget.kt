@@ -32,6 +32,7 @@ class QuestInfoWidget(private val ctrl: QuestInfoController) : Widget(enabled = 
                         onChange = ctrl::setId,
                         min = 0,
                         step = 1,
+                        maxCell = ctrl.maxId,
                     )
                     th { addChild(idInput.label!!) }
                     td { addChild(idInput) }

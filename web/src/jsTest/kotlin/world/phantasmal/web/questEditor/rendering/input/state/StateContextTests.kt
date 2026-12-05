@@ -186,6 +186,30 @@ class StateContextTests : WebTestSuite {
         assertEquals(scriptNpc, components.questEditorStore.selectedEntity.value)
     }
 
+    @Test
+    fun right_drag_rotates_entities_with_a_rotation_but_not_a_count_down_object() = testAsync {
+        for ((type, rotates) in listOf(ObjectType.EventCollision to true, ObjectType.CountDownObject to false)) {
+            val obj = createQuestObjectModel(type).apply {
+                setWorldPosition(Vector3(0.0, 0.0, 0.0))
+            }
+            components.questEditorStore.setCurrentQuest(createQuestModel(objects = listOf(obj)))
+            val context = createStateContext()
+            val mesh = InstancedMesh(SphereGeometry(1.0), MeshBasicMaterial(), 1).apply {
+                count = 0
+            }
+            val container = disposer.add(EntityInstanceContainer(mesh) {})
+            container.addInstance(obj)
+            context.renderContext.entities.add(mesh)
+            context.renderContext.entities.updateMatrixWorld(true)
+            val state = IdleState(context, entityManipulationEnabled = true)
+
+            val next = state.processEvent(PointerDownEvt(2, false, false, Vector2(0.0, 0.0), false))
+
+            assertEquals(obj, components.questEditorStore.selectedEntity.value, "$type selected")
+            assertEquals(rotates, next is RotationState, "$type rotation state")
+        }
+    }
+
     private fun WebTestContext.createStateContext(
         onNavigateToScriptLabel: (Int) -> Unit = {},
         onActivateEventsWidget: () -> Unit = {},

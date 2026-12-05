@@ -147,7 +147,8 @@ class QuestLoader(private val assetLoader: AssetLoader) : DisposableContainer() 
             ).unwrap()
 
             q.episode = episode
-            // Free roam bin files may have invalid language values; clamp to 0.
+            // DC/GC/PC languages are unsigned now, but a BB bin's int32 "language" (packed
+            // episode/max players flags) can still be negative; QuestModel requires >= 0.
             if (q.language < 0) q.language = 0
             for (npc in q.npcs) { npc.episode = episode }
 

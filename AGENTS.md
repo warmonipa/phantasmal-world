@@ -22,4 +22,4 @@ deployment. Do not create a PR merely to run tests; local validation is the
 primary pre-push check for this project.
 
 Always prefix shell commands with `rtk`, as required by
-`/Users/wangzhen/.codex/RTK.md`.
+`~/.codex/RTK.md`.

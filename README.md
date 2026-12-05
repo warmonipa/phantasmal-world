@@ -122,6 +122,21 @@ Kotlin/JS tests, use a matching wildcard such as `--tests '*AsmDocumentTests*'` 
 the XML reports under each project's `build/test-results` contain the intended cases; a successful
 task with zero matching tests is not validation.
 
+Optional slow checks run against a local quest library and are skipped when it is not configured:
+
+- DAT round trip: `PSO_QUEST_LIBRARY=<library> ./gradlew :psolib:jvmTest --tests '*DatCorpusRoundTripTests*' --rerun`
+  opens and saves every quest's DAT (also simulating the editor's load-time rotation write) and
+  asserts byte-identical output. `DAT_ROUNDTRIP_REPORT=<file.tsv>` writes a per-file report that can
+  be diffed between runs.
+- Editor-layer round trip: `PSO_QUEST_LIBRARY=<library> ./gradlew :web:jsBrowserTest --tests '*QuestCorpusEditorRoundTripTests*' --rerun`
+  loads quests through the editor model and saves them back. Narrow the set with
+  `PSO_QUEST_LIBRARY_FILTER=<regex>` (e.g. `'^EP4/'`); `PSO_QUEST_LIBRARY_PROGRESS=<file>` appends
+  one line per quest, so a stall is the last line.
+
+The entity property snapshot (`psolib/src/jvmTest/resources/entity-prop-snapshot.tsv`) pins every
+object and NPC parameter name and description. After an intentional label change, regenerate it with
+`UPDATE_PROP_SNAPSHOT=1 ./gradlew :psolib:jvmTest --tests '*EntityPropSnapshotTests*' --rerun`.
+
 Regression coverage includes document/save/undo state, asynchronous loader and worker ownership,
 binary cursor boundaries on JVM and JS, and proxy framing/lifecycle with loopback sockets.
 Browser tests use controlled file-system boundaries and rendering doubles where appropriate;

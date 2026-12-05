@@ -6,6 +6,7 @@ import world.phantasmal.cell.list.mutableListCell
 import world.phantasmal.cell.mutableCell
 import world.phantasmal.cell.mutate
 import world.phantasmal.psolib.fileFormats.quest.EntityType
+import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.fileFormats.quest.QuestEntity
 import world.phantasmal.web.core.minus
 import world.phantasmal.web.core.rendering.conversion.vec3ToEuler
@@ -29,7 +30,10 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
     private val _roomInitialized = mutableCell(false)
     private val _position = mutableCell(vec3ToThree(entity.position))
     private val _worldPosition = mutableCell(_position.value)
-    private val _rotation = mutableCell(vec3ToEuler(entity.rotation))
+    private val _rotation = mutableCell(
+        if (entity.type.anglesAreParameters()) Euler(0.0, 0.0, 0.0, "ZXY")
+        else vec3ToEuler(entity.rotation)
+    )
     private val _worldRotation = mutableCell(_rotation.value)
 
     val type: Type get() = entity.type
@@ -101,15 +105,22 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
     /**
      * @param keepRelativeTransform If true, keep the entity's relative transform and update its
      * world transform. Otherwise, keep its world transform and update its relative transform.
+     * Setting the room the entity is already in is a pure no-op for the transform, so that e.g.
+     * finishing a drag inside the same room cannot rewrite the stored rotation bytes through a
+     * world-to-relative round trip.
      */
     fun setRoom(room: RoomModel, keepRelativeTransform: Boolean = false) {
         mutate {
+            val sameRoom = _room.value === room
+
             entity.roomId = room.id.toShort()
             _roomId.value = room.id
 
             _room.value = room
 
-            if (keepRelativeTransform) {
+            if (sameRoom && !keepRelativeTransform) {
+                // World and relative transform are already consistent for this room.
+            } else if (keepRelativeTransform) {
                 // Update world position and rotation by calling setPosition and setRotation with the
                 // current position and rotation.
                 setPosition(position.value)
@@ -154,27 +165,67 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
         }
     }
 
+    /**
+     * False when the entity's angle fields are parameters (see
+     * [ObjectType.anglesAreParameters]); it then has no rotation and rotation edits are no-ops.
+     */
+    val hasRotation: Boolean get() = !type.anglesAreParameters()
+
     fun setRotation(rot: Euler) {
+        if (!hasRotation) {
+            mutate { updateRotationCells(Euler(0.0, 0.0, 0.0, "ZXY")) }
+            return
+        }
+
         mutate {
             floorModEuler(rot)
 
             entity.setRotation(rot.x.toFloat(), rot.y.toFloat(), rot.z.toFloat())
-            _rotation.value = rot
+            updateRotationCells(rot)
+            refreshAnglePropertyValues()
+        }
+    }
 
-            val room = room.value
+    /**
+     * Re-reads the rotation from the entity's data without writing back to it. For properties that
+     * live in the angle fields (+0x1C to +0x24) and were edited directly.
+     */
+    fun syncRotationFromData() {
+        if (!hasRotation) return
 
-            if (room == null) {
-                _worldRotation.value = rot
-            } else {
-                q1.setFromEuler(rot)
-                q2.setFromEuler(room.rotation)
-                q1 *= q2
-                _worldRotation.value = floorModEuler(q1.toEuler())
-            }
+        mutate {
+            updateRotationCells(vec3ToEuler(entity.rotation))
+        }
+    }
+
+    private fun updateRotationCells(rot: Euler) {
+        _rotation.value = rot
+
+        val room = room.value
+
+        if (room == null) {
+            _worldRotation.value = rot
+        } else {
+            q1.setFromEuler(rot)
+            q2.setFromEuler(room.rotation)
+            q1 *= q2
+            _worldRotation.value = floorModEuler(q1.toEuler())
+        }
+    }
+
+    /** Properties that overlap the rotation (angle) fields follow rotation edits. */
+    private fun refreshAnglePropertyValues() {
+        for (prop in _properties.value) {
+            if (prop.overlaps(ANGLE_FIELDS_OFFSET, ANGLE_FIELDS_SIZE)) prop.updateValue()
         }
     }
 
     fun setWorldRotation(rot: Euler) {
+        if (!hasRotation) {
+            mutate { updateRotationCells(Euler(0.0, 0.0, 0.0, "ZXY")) }
+            return
+        }
+
         mutate {
             floorModEuler(rot)
 
@@ -193,10 +244,18 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
             entity.setRotation(relRot.x.toFloat(), relRot.y.toFloat(), relRot.z.toFloat())
             _worldRotation.value = rot
             _rotation.value = relRot
+            refreshAnglePropertyValues()
         }
     }
 
     companion object {
+        private fun EntityType.anglesAreParameters(): Boolean =
+            this is ObjectType && anglesAreParameters
+
+        /** The entity's three angle fields: +0x1C (x), +0x20 (y) and +0x24 (z). */
+        const val ANGLE_FIELDS_OFFSET = 28
+        const val ANGLE_FIELDS_SIZE = 12
+
         // These quaternions are used as temporary variables to avoid memory allocation.
         private val q1 = Quaternion()
         private val q2 = Quaternion()

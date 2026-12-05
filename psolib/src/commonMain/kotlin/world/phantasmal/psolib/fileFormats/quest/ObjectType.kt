@@ -2,6 +2,20 @@ package world.phantasmal.psolib.fileFormats.quest
 
 import world.phantasmal.psolib.Episode
 
+private val WALL_TYPE_PROP = EntityProp(
+    name = "Wall type",
+    offset = 52,
+    type = EntityPropType.I32,
+    description = "0 = custom (see Flags), 1 = blocks enemies only, 2 = blocks enemies and players, 3 = blocks enemies and players but enemies can see through it, 4 = blocks players only. Anything else acts like 1 (5 is undefined behavior).",
+)
+
+private val WALL_FLAGS_PROP = EntityProp(
+    name = "Flags",
+    offset = 56,
+    type = EntityPropType.I32,
+    description = "Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).",
+)
+
 enum class ObjectType(
     override val uniqueName: String,
     /**
@@ -19,6 +33,12 @@ enum class ObjectType(
      * event is unknown so it is treated as always-visible.
      */
     val lobbyEvent: LobbyEvent? = null,
+    /**
+     * True when newserv documents the angle fields (+0x1C..+0x24) of this type as parameters
+     * instead of a rotation (Map.cc, TOSwitchTimer: angle.x/y/z). Editors must not rotate such
+     * objects or write those fields as angles.
+     */
+    val anglesAreParameters: Boolean = false,
 ) : EntityType {
     Unknown(
         uniqueName = "Unknown",
@@ -128,6 +148,51 @@ enum class ObjectType(
             Episode.IV to listOf(1, 2, 3, 4, 5, 6, 7, 8, 0),
         ),
         typeId = 4,
+        properties = listOf(
+            EntityProp(
+                name = "Red",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Red part of the light color. Adding 10000 makes the light rotate around the Z axis (the value above 10000 is the color).",
+            ),
+            EntityProp(
+                name = "Green",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Green part of the light color. Adding 10000 makes the light angle oscillate by up to 70 degrees; rotation takes precedence if Red also has 10000 added.",
+            ),
+            EntityProp(name = "Blue", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Angular step per frame",
+                offset = 52,
+                type = EntityPropType.U16,
+                description = "Low half of param4. Rotation or oscillation speed; only used when Red or Green has 10000 added.",
+            ),
+            EntityProp(
+                name = "Influence radius factor",
+                offset = 54,
+                type = EntityPropType.U16,
+                description = "High half of param4. Actual influence radius = value * 5.",
+            ),
+            EntityProp(
+                name = "Initial angle Y",
+                offset = 56,
+                type = EntityPropType.U16,
+                description = "Low half of param5. Initial light angle around the Y axis.",
+            ),
+            EntityProp(
+                name = "Blend strength delta",
+                offset = 58,
+                type = EntityPropType.U16,
+                description = "High half of param5. Radial blend strength = value / 10 + 1.",
+            ),
+            EntityProp(
+                name = "Initial angle Z",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "Initial light angle around the Z axis.",
+            ),
+        ),
     ),
     Item(
         uniqueName = "Item",
@@ -207,7 +272,13 @@ enum class ObjectType(
                 name = "Trigger radius delta",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+                description = "Actual trigger radius = value / 2 + 30.",
+            ),
+            EntityProp(
+                name = "Explosion radius delta",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Actual explosion radius = value / 2 + 60.",
             ),
             EntityProp(
                 name = "Trap group",
@@ -233,7 +304,13 @@ enum class ObjectType(
                 name = "Trigger radius delta",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+                description = "Actual trigger radius = value / 2 + 30.",
+            ),
+            EntityProp(
+                name = "Explosion radius delta",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Actual explosion radius = value / 2 + 60.",
             ),
             EntityProp(
                 name = "Trap group",
@@ -263,7 +340,13 @@ enum class ObjectType(
                 name = "Trigger radius delta",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+                description = "Actual trigger radius = value / 2 + 30.",
+            ),
+            EntityProp(
+                name = "Explosion radius delta",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Actual explosion radius = value / 2 + 60.",
             ),
             EntityProp(
                 name = "Trap group",
@@ -294,7 +377,13 @@ enum class ObjectType(
                 name = "Trigger radius delta",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+                description = "Actual trigger radius = value / 2 + 60.",
+            ),
+            EntityProp(
+                name = "Explosion radius delta",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Actual explosion radius = value / 2 + 120.",
             ),
             EntityProp(
                 name = "Trap group",
@@ -345,6 +434,12 @@ enum class ObjectType(
         ),
         typeId = 15,
         properties = listOf(
+            EntityProp(
+                name = "Radius delta",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Actual activation radius = value + 50 (minimum 0).",
+            ),
             EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
         ),
     ),
@@ -360,7 +455,12 @@ enum class ObjectType(
         ),
         typeId = 17,
         properties = listOf(
-            EntityProp(name = "Visibility radius", offset = 40, type = EntityPropType.F32),
+            EntityProp(
+                name = "Visibility radius factor",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Actual visibility radius = value * 10. Negative = visible everywhere.",
+            ),
         ),
     ),
     ScriptCollision(
@@ -394,8 +494,11 @@ enum class ObjectType(
         ),
         typeId = 20,
         properties = listOf(
-            EntityProp(name = "Wall type", offset = 52, type = EntityPropType.I32),
-            EntityProp(name = "Flags", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Size X", offset = 40, type = EntityPropType.F32, description = "Box width. The box is rotated by the object's Y rotation."),
+            EntityProp(name = "Size Y", offset = 44, type = EntityPropType.F32, description = "Box height."),
+            EntityProp(name = "Size Z", offset = 48, type = EntityPropType.F32, description = "Box depth."),
+            WALL_TYPE_PROP,
+            WALL_FLAGS_PROP,
         ),
     ),
     ScriptCollisionA(
@@ -641,10 +744,10 @@ enum class ObjectType(
         typeId = 34,
         properties = listOf(
             EntityProp(
-                name = "Radius",
+                name = "Radius delta",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Activation radius = value + 10.",
+                description = "Actual activation radius = value + 10.",
             ),
             EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
@@ -721,24 +824,49 @@ enum class ObjectType(
             Episode.IV to listOf(1, 2, 3, 4, 5, 6, 7, 8, 0),
         ),
         typeId = 37,
+        anglesAreParameters = true,
         properties = listOf(
+            EntityProp(
+                name = "Trigger mode",
+                offset = 28,
+                type = EntityPropType.I32,
+                description = "Stored in the angle X field (not a rotation for this object). 0 = the timer switches off the trigger switch flag when it expires. Nonzero = it switches on the output switch flags instead and leaves the trigger switch flag on.",
+            ),
+            EntityProp(
+                name = "Tick sound",
+                offset = 32,
+                type = EntityPropType.I32,
+                description = "Stored in the angle Y field (not a rotation). 1 = play a tick sound every second after the timer starts; any other value is silent.",
+            ),
+            EntityProp(
+                name = "Timer duration (frames)",
+                offset = 36,
+                type = EntityPropType.I32,
+                description = "Stored in the angle Z field (not a rotation). Timer length in frames (30 frames = 1 second); 0 or less = 0.",
+            ),
             EntityProp(
                 name = "Trigger switch flag",
                 offset = 52,
-                type = EntityPropType.I32,
-                description = "Packed value. Low 16 bits: the switch flag that starts the timer. High 16 bits: output switch flag 1, set when the timer expires.",
+                type = EntityPropType.U16,
+                description = "Switch flag that starts the timer when it is switched on (low half of param4).",
+            ),
+            EntityProp(
+                name = "Output switch flag 1",
+                offset = 54,
+                type = EntityPropType.U16,
+                description = "Switch flag switched on when the timer expires (high half of param4). Only used when Trigger mode is nonzero; 0x100 or more = none.",
             ),
             EntityProp(
                 name = "Output switch flag 2",
-                offset = 56,
-                type = EntityPropType.I32,
-                description = "Switch flag set when the timer expires. Stored in the high 16 bits (flag << 16); the low 16 bits are unused. Only used when the trigger mode (angle X) is nonzero; 0x100 or more = none.",
+                offset = 58,
+                type = EntityPropType.U16,
+                description = "Switch flag switched on when the timer expires (high half of param5; the low half is unused). Only used when Trigger mode is nonzero; 0x100 or more = none.",
             ),
             EntityProp(
                 name = "Output switch flag 3",
-                offset = 60,
-                type = EntityPropType.I32,
-                description = "Switch flag set when the timer expires. Stored in the high 16 bits (flag << 16); the low 16 bits are unused. Only used when the trigger mode (angle X) is nonzero; 0x100 or more = none.",
+                offset = 62,
+                type = EntityPropType.U16,
+                description = "Switch flag switched on when the timer expires (high half of param6; the low half is unused). Only used when Trigger mode is nonzero; 0x100 or more = none.",
             ),
         ),
     ),
@@ -770,12 +898,17 @@ enum class ObjectType(
         typeId = 39,
         properties = listOf(
             EntityProp(name = "Scale", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Depth scale", offset = 44, type = EntityPropType.F32),
+            EntityProp(
+                name = "Unused (param2)",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Not read by the game. The icon is scaled uniformly by Scale.",
+            ),
             EntityProp(
                 name = "Use custom color",
                 offset = 52,
                 type = EntityPropType.I32,
-                description = "More than 0 = use Custom color (ARGB).",
+                description = "More than 0 = always use Custom color (ARGB). 0 or less = red while any switch flag in Switch flag range is off, green when all are on.",
             ),
             EntityProp(
                 name = "Switch flag range",
@@ -1124,6 +1257,24 @@ enum class ObjectType(
         ),
         typeId = 128,
         properties = listOf(
+            EntityProp(
+                name = "Cutscene camera X",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Camera position X of the unlock cutscene. Only used when Unlock cutscene is 1.",
+            ),
+            EntityProp(
+                name = "Cutscene camera Y",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Camera position Y of the unlock cutscene. Only used when Unlock cutscene is 1.",
+            ),
+            EntityProp(
+                name = "Cutscene camera Z",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Camera position Z of the unlock cutscene. Only used when Unlock cutscene is 1.",
+            ),
             // param4 packs the switch flag in the low byte and the raw door display number in the
             // second-lowest byte. The renderer displays the latter modulo 10.
             EntityProp(
@@ -1139,6 +1290,12 @@ enum class ObjectType(
                 description = "Second byte of the packed door value, shown as the door number (modulo 10).",
             ),
             EntityProp(name = "Unknown (param5)", offset = 56, type = EntityPropType.I32),
+            EntityProp(
+                name = "Unlock cutscene",
+                offset = 60,
+                type = EntityPropType.I32,
+                description = "1 = when the door unlocks, the camera snaps to the Cutscene camera position, pointing toward the door, for 2 seconds.",
+            ),
         ),
     ),
     ForestSwitch(
@@ -2293,7 +2450,12 @@ enum class ObjectType(
         ),
         typeId = 339,
         properties = listOf(
-            EntityProp(name = "Trigger radius delta", offset = 40, type = EntityPropType.F32),
+            EntityProp(
+                name = "Trigger radius delta",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Actual trigger radius = value / 2 + 30.",
+            ),
         ),
     ),
     PopupTrapNoTech(
@@ -2307,7 +2469,7 @@ enum class ObjectType(
                 name = "Trigger radius delta",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+                description = "Actual trigger radius = value / 2 + 30.",
             ),
         ),
     ),
@@ -2524,7 +2686,7 @@ enum class ObjectType(
                 name = "Trigger radius delta",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Actual trigger radius = value / 2 + 30 (large trap: + 60).",
+                description = "Actual trigger radius = value / 2 + 30.",
             ),
             EntityProp(name = "Hits required", offset = 44, type = EntityPropType.F32),
             EntityProp(name = "Switch flag", offset = 56, type = EntityPropType.I32),
@@ -2765,6 +2927,7 @@ enum class ObjectType(
             Episode.II to listOf(3, 4, 17),
         ),
         typeId = 401,
+        properties = listOf(WALL_TYPE_PROP, WALL_FLAGS_PROP),
     ),
     SpaceshipDoor(
         uniqueName = "Spaceship Door",
@@ -2784,6 +2947,7 @@ enum class ObjectType(
             Episode.II to listOf(3, 4, 17),
         ),
         typeId = 403,
+        properties = listOf(WALL_TYPE_PROP, WALL_FLAGS_PROP),
     ),
     TempleNormalDoor(
         uniqueName = "Temple Normal Door",
@@ -2803,6 +2967,7 @@ enum class ObjectType(
             Episode.II to listOf(1, 2),
         ),
         typeId = 417,
+        properties = listOf(WALL_TYPE_PROP, WALL_FLAGS_PROP),
     ),
     BrokenCylinderAndRubble(
         uniqueName = "Broken cylinder and rubble",
@@ -2811,6 +2976,7 @@ enum class ObjectType(
             Episode.II to listOf(1, 2),
         ),
         typeId = 418,
+        properties = listOf(WALL_TYPE_PROP, WALL_FLAGS_PROP),
     ),
     ThreeBrokenWallPiecesOnFloor(
         uniqueName = "3 broken wall pieces on floor",
@@ -2819,6 +2985,7 @@ enum class ObjectType(
             Episode.II to listOf(1, 2),
         ),
         typeId = 419,
+        properties = listOf(WALL_TYPE_PROP, WALL_FLAGS_PROP),
     ),
     HighBrickCylinder(
         uniqueName = "high brick cylinder",
@@ -2827,6 +2994,7 @@ enum class ObjectType(
             Episode.II to listOf(1, 2),
         ),
         typeId = 420,
+        properties = listOf(WALL_TYPE_PROP, WALL_FLAGS_PROP),
     ),
     LyingCylinder(
         uniqueName = "lying cylinder",
@@ -2835,6 +3003,7 @@ enum class ObjectType(
             Episode.II to listOf(1, 2),
         ),
         typeId = 421,
+        properties = listOf(WALL_TYPE_PROP, WALL_FLAGS_PROP),
     ),
     BrickConeWithFlatTop(
         uniqueName = "brick cone with flat top",
@@ -2843,6 +3012,7 @@ enum class ObjectType(
             Episode.II to listOf(1, 2),
         ),
         typeId = 422,
+        properties = listOf(WALL_TYPE_PROP, WALL_FLAGS_PROP),
     ),
     BreakableTempleWall(
         uniqueName = "breakable temple wall",
@@ -3068,7 +3238,13 @@ enum class ObjectType(
         ),
         typeId = 518,
         properties = listOf(
-            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Switch flag",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Also used as the wall type of the collision (see Map Collision), so keep it a valid wall type.",
+            ),
+            WALL_FLAGS_PROP,
         ),
     ),
     Little3StoneWall(
@@ -3078,7 +3254,13 @@ enum class ObjectType(
         ),
         typeId = 519,
         properties = listOf(
-            EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
+            EntityProp(
+                name = "Switch flag",
+                offset = 52,
+                type = EntityPropType.I32,
+                description = "Also used as the wall type of the collision (see Map Collision), so keep it a valid wall type.",
+            ),
+            WALL_FLAGS_PROP,
         ),
     ),
     Medium3StoneWall(
@@ -3087,6 +3269,7 @@ enum class ObjectType(
             Episode.II to listOf(5, 6, 7, 8, 9, 16),
         ),
         typeId = 520,
+        properties = listOf(WALL_TYPE_PROP, WALL_FLAGS_PROP),
     ),
     SpiderPlant(
         uniqueName = "Spider Plant",

@@ -13,11 +13,29 @@ import struct
 import sys
 
 
+def make_label(path, root, client_data, item_map):
+    """Machine-independent name for a recorded input path.
+
+    Repo-relative inside `root`, `<client-data>/...` inside the client data dir,
+    `<item-map>/<name>` for the item map file, `<external>/<name>` otherwise.
+    """
+    path = Path(path).resolve()
+    for base, prefix in ((Path(root).resolve(), ""), (Path(client_data).resolve(), "<client-data>/")):
+        try:
+            return prefix + path.relative_to(base).as_posix()
+        except ValueError:
+            pass
+    if path == Path(item_map).resolve():
+        return "<item-map>/" + path.name
+    return "<external>/" + path.name
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--psoarc-tools", type=Path, required=True)
     parser.add_argument("--client-data", type=Path, required=True)
     parser.add_argument("--item-map", type=Path, required=True)
+    parser.add_argument("--out", type=Path, default=None, help="output directory (default: tmp/asset-audit/source in the repo)")
     args = parser.parse_args()
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(args.psoarc_tools))
@@ -28,13 +46,14 @@ def main():
 
     root = Path(__file__).resolve().parents[2]
     assets = root / "web/src/jsMain/resources/assets"
-    out = root / "tmp/asset-audit/source"
+    out = args.out or root / "tmp/asset-audit/source"
     out.mkdir(parents=True, exist_ok=True)
     sha = lambda data: hashlib.sha256(data).hexdigest()
     provenance = {"inputs": {}}
+    label = lambda path: make_label(path, root, args.client_data, args.item_map)
     def read(path):
         data = path.read_bytes()
-        provenance["inputs"][str(path)] = {"bytes": len(data), "sha256": sha(data)}
+        provenance["inputs"][label(path)] = {"bytes": len(data), "sha256": sha(data)}
         return data
     models = afs_unpack(read(assets / "items/ItemModelEp4.afs"))
     textures = afs_unpack(read(assets / "items/ItemTextureEp4.afs"))
@@ -59,7 +78,7 @@ def main():
     # Include loose files as the client does; record identical names' winning source.
     raw_sets = {name: (data, "data.gsl/" + name) for name, data in gsl.items() if name.startswith("map_") and name.endswith("o.dat")}
     for path in sorted(args.client_data.glob("map_*o.dat")):
-        raw_sets[path.name] = (read(path), str(path))
+        raw_sets[path.name] = (read(path), label(path))
     with (out / "free-object-occurrences.tsv").open("w") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(["source", "index", "type_id", "room", "param1", "param2", "param3", "param4", "param5", "param6"])

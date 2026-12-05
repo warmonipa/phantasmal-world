@@ -74,10 +74,11 @@ class LabelManager(
                 playbackVisualizationStore.playbackDoorIds,
                 playbackVisualizationStore.playbackLockDoorIds,
                 playbackVisualizationStore.playbackSpawnRoomIds,
-            ) { unlock, lock, spawn -> Triple(unlock, lock, spawn) }
-        ) { (_, _, spawnRoomIds) ->
+                playbackVisualizationStore.playbackObjectRoomIds,
+            ) { unlock, lock, spawn, objects -> PlaybackHighlights(unlock, lock, spawn, objects) }
+        ) { highlights ->
             updateDoorIdLabels()
-            updateSpawnLabels(spawnRoomIds)
+            updatePlaybackRoomLabels(highlights.spawnRoomIds, highlights.objectRoomIds)
         }
     }
 
@@ -295,10 +296,10 @@ class LabelManager(
 
     // ---- Spawn labels ----
 
-    private fun updateSpawnLabels(spawnRoomIds: Set<Int>) {
+    private fun updatePlaybackRoomLabels(spawnRoomIds: Set<Int>, objectRoomIds: Set<Int>) {
         clearPlaybackLabels()
 
-        if (spawnRoomIds.isEmpty()) return
+        if (spawnRoomIds.isEmpty() && objectRoomIds.isEmpty()) return
 
         val areaVariant = questEditorStore.currentAreaVariant.value
         val rooms = areaVariant
@@ -306,11 +307,12 @@ class LabelManager(
             ?: emptyList()
 
         for (room in rooms) {
-            if (room.id in spawnRoomIds) {
+            val text = playbackRoomLabelText(room.id, spawnRoomIds, objectRoomIds)
+            if (text != null) {
                 val pos = room.position
                 val label = roomIdRenderer.createPlaybackActionLabel(
                     pos.x.toFloat(), pos.y.toFloat(), pos.z.toFloat(),
-                    "Spawn", RoomIdRenderer.SPAWN_COLOR,
+                    text, RoomIdRenderer.SPAWN_COLOR,
                 )
                 renderContext.helpers.add(label)
                 playbackLabels.add(label)
@@ -326,4 +328,28 @@ class LabelManager(
         playbackLabels.clear()
     }
 
+}
+
+private data class PlaybackHighlights(
+    val unlockDoorIds: Set<Int>,
+    val lockDoorIds: Set<Int>,
+    val spawnRoomIds: Set<Int>,
+    val objectRoomIds: Set<Int>,
+)
+
+/**
+ * The playback label of room [roomId]: "Spawn" for rooms where the event constructs enemies
+ * (actions 0x09/0x0D), "Objects" for rooms where it constructs objects (action 0x08), or both.
+ * Null when the event does nothing in that room.
+ */
+internal fun playbackRoomLabelText(
+    roomId: Int,
+    spawnRoomIds: Set<Int>,
+    objectRoomIds: Set<Int>,
+): String? {
+    val parts = buildList {
+        if (roomId in spawnRoomIds) add("Spawn")
+        if (roomId in objectRoomIds) add("Objects")
+    }
+    return if (parts.isEmpty()) null else parts.joinToString(" + ")
 }

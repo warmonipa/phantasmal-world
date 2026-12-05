@@ -18,18 +18,20 @@ class CollisionRectRenderer {
 
     /**
      * Creates a flat rectangular outline on the ground representing the collision area.
+     * [halfExtentX] and [halfExtentZ] are half extents along the entity's local X and Z axes,
+     * so the outline spans -half..+half around the center on each axis.
      * The outline is built from 4 thin rectangular mesh strips (one per edge).
      */
     fun createCollisionRect(
         centerX: Float,
         centerY: Float,
         centerZ: Float,
-        width: Float,
-        depth: Float,
+        halfExtentX: Float,
+        halfExtentZ: Float,
         rotationY: Float,
     ): Object3D {
-        val hw = width / 2f
-        val hd = depth / 2f
+        val hw = halfExtentX
+        val hd = halfExtentZ
         val t = STRIP_HALF
         val h = STRIP_HEIGHT
 

@@ -167,6 +167,71 @@ class BinTests : LibTestSuite {
         assertEquals(-1, bin.labelOffsets[1])
     }
 
+    /** Builds a raw header + 1 instruction + 1 label for DC/GC (468) or PC (920). */
+    private fun rawHeaderBin(pc: Boolean, languageBytes: ByteArray, questIdBytes: ByteArray): Buffer {
+        val bytecodeOffset = if (pc) 920 else 468
+        val fileSize = bytecodeOffset + 2 + 4
+        val buf = Buffer.withSize(fileSize)
+        val cursor = buf.cursor()
+        cursor.writeInt(bytecodeOffset)
+        cursor.writeInt(bytecodeOffset + 2)
+        cursor.writeInt(fileSize)
+        cursor.writeInt(-1)
+        // newserv: language (u8 on DC/GC; u8 + unknown_a3 on PC) at 0x10, quest_number (u16) at 0x12.
+        for (b in languageBytes) cursor.writeByte(b)
+        for (b in questIdBytes) cursor.writeByte(b)
+        cursor.seekStart(bytecodeOffset)
+        cursor.writeByte(0x49)
+        cursor.writeByte(0x00)
+        cursor.writeInt(0)
+        return buf
+    }
+
+    @Test
+    fun dc_gc_quest_id_and_language_are_unsigned_and_round_trip() {
+        // quest_number 0xFFF5 (65525), language 0xFF (UNKNOWN), unknown_a3 = 0.
+        val raw = rawHeaderBin(false, byteArrayOf(0xFF.toByte(), 0), byteArrayOf(0xF5.toByte(), 0xFF.toByte()))
+        val bin = parseBin(raw.cursor())
+
+        assertEquals(BinFormat.DC_GC, bin.format)
+        assertEquals(65525, bin.questId)
+        assertEquals(255, bin.language)
+
+        val written = writeBin(bin)
+        assertEquals(0xFF, written.getByte(0x10).toInt() and 0xFF)
+        assertEquals(0xF5, written.getByte(0x12).toInt() and 0xFF)
+        assertEquals(0xFF, written.getByte(0x13).toInt() and 0xFF)
+        val reparsed = parseBin(written.cursor())
+        assertEquals(65525, reparsed.questId)
+        assertEquals(255, reparsed.language)
+    }
+
+    @Test
+    fun dc_gc_challenge_quest_id_0xffff() {
+        val raw = rawHeaderBin(false, byteArrayOf(1, 0), byteArrayOf(0xFF.toByte(), 0xFF.toByte()))
+        val bin = parseBin(raw.cursor())
+
+        assertEquals(65535, bin.questId)
+        assertEquals(1, bin.language)
+        assertEquals(65535, parseBin(writeBin(bin).cursor()).questId)
+    }
+
+    @Test
+    fun pc_quest_id_and_language_are_parsed_unsigned() {
+        // language short 0x80FF (u8 language + unknown_a3 high bit), quest_number 0x8001.
+        val raw = rawHeaderBin(
+            true,
+            byteArrayOf(0xFF.toByte(), 0x80.toByte()),
+            byteArrayOf(0x01, 0x80.toByte()),
+        )
+        val bin = parseBin(raw.cursor())
+
+        assertEquals(BinFormat.PC, bin.format)
+        assertEquals(0x8001, bin.questId)
+        assertEquals(0x80FF, bin.language)
+        // (writeBin for the PC layout is not exercised: it already fails the header-size check.)
+    }
+
     private fun parseAndWriteQuest(file: String) = testAsync {
         val origBin = readFile(file)
         val newBin = writeBin(parseBin(origBin)).cursor()

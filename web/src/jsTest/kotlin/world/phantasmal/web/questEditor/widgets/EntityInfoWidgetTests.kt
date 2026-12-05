@@ -70,6 +70,36 @@ class EntityInfoWidgetTests : WebTestSuite {
     }
 
     @Test
+    fun rotation_rows_are_hidden_for_entities_without_a_rotation() = testAsync {
+        val store = components.questEditorStore
+        val controller = disposer.add(EntityInfoController(
+            components.areaStore,
+            store,
+            components.questEditorUiStore,
+            components.asmStore,
+        ))
+        val widget = disposer.add(EntityInfoWidget(controller))
+        fun rotationRowsHidden(): List<Boolean> {
+            val headers = widget.element.querySelectorAll("th").asList()
+                .filter { it.textContent == "Rotation:" }
+            val header = headers.single().parentElement as HTMLElement
+            val rows = generateSequence(header.nextElementSibling) { it.nextElementSibling }
+                .take(3).map { it as HTMLElement }.toList()
+            return (listOf(header) + rows).map { it.hidden }
+        }
+
+        val rotating = createQuestObjectModel(ObjectType.EventCollision)
+        store.setCurrentQuest(createQuestModel(objects = listOf(rotating)))
+        store.setSelectedEntity(rotating)
+        assertEquals(listOf(false, false, false, false), rotationRowsHidden())
+
+        val countDown = createQuestObjectModel(ObjectType.CountDownObject)
+        store.setCurrentQuest(createQuestModel(objects = listOf(countDown)))
+        store.setSelectedEntity(countDown)
+        assertEquals(listOf(true, true, true, true), rotationRowsHidden())
+    }
+
+    @Test
     fun object_info_labels_the_dat_fields_group_room_and_explains_group() = testAsync {
         val obj = createQuestObjectModel(ObjectType.EventCollision)
         obj.entity.group = 3

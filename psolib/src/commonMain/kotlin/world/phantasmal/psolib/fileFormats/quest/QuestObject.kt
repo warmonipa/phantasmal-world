@@ -378,9 +378,9 @@ class QuestObject(override var floorId: Int, override val data: Buffer) : QuestE
     }
 
     override fun setRotation(x: Float, y: Float, z: Float) {
-        data.setInt(28, radToAngle(x))
-        data.setInt(32, radToAngle(y))
-        data.setInt(36, radToAngle(z))
+        data.setAngleKeepingCongruent(28, x)
+        data.setAngleKeepingCongruent(32, y)
+        data.setAngleKeepingCongruent(36, z)
     }
 
     fun setDestinationPosition(x: Float, y: Float, z: Float) {

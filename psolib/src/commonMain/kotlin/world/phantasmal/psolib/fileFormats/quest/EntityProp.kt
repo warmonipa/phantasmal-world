@@ -22,6 +22,12 @@ enum class EntityPropType {
     U16,
 
     /**
+     * Signed 16-bit integer. Used for the two 16-bit parameters of an enemy (param6 and param7)
+     * that share one 32-bit slot, so editing one cannot disturb the other.
+     */
+    I16,
+
+    /**
      * Signed 32-bit integer that represents an angle. 0x10000 is 360°.
      */
     Angle,

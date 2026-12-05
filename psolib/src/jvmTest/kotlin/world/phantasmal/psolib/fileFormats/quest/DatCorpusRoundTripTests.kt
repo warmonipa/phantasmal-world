@@ -1,6 +1,7 @@
 package world.phantasmal.psolib.fileFormats.quest
 
 import world.phantasmal.core.Success
+import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.buffer.Buffer
 import world.phantasmal.psolib.compression.prs.prsDecompress
 import world.phantasmal.psolib.cursor.cursor
@@ -17,8 +18,8 @@ import kotlin.test.assertTrue
  * Full-corpus DAT round trip: every .qst under the quest library is decoded to its DAT, then
  * parseDat -> writeDat must reproduce the DAT byte-for-byte.
  *
- * The library location comes from the PSO_QUEST_LIBRARY environment variable (defaults to the
- * maintainer's iCloud folder). The test is skipped when the folder does not exist. If
+ * The library location comes from the PSO_QUEST_LIBRARY environment variable. The test is
+ * skipped when the variable is unset; if it is set but is not a directory the test fails. If
  * DAT_ROUNDTRIP_REPORT is set, a TSV report (path, status, sha256 of the written DAT, first
  * differing offset, reason) is written there so two runs can be diffed.
  */
@@ -37,18 +38,12 @@ class DatCorpusRoundTripTests : LibTestSuite {
 
     @Test
     fun every_library_dat_round_trips_byte_for_byte() = testAsync(slow = true) {
-        val explicitLibrary = System.getenv("PSO_QUEST_LIBRARY")
-        val root = File(
-            explicitLibrary
-                ?: "/Users/wangzhen/Library/Mobile Documents/com~apple~CloudDocs/pso/Quests"
-        )
-        if (!root.isDirectory) {
-            // CI has no corpus, so the default location is skipped silently. An explicitly
-            // requested library that is missing is a configuration error, not a skip.
-            check(explicitLibrary == null) {
-                "PSO_QUEST_LIBRARY is set but is not a directory: $explicitLibrary"
-            }
-            return@testAsync
+        // CI has no corpus, so an unset variable is skipped silently. An explicitly requested
+        // library that is missing is a configuration error, not a skip.
+        val explicitLibrary = System.getenv("PSO_QUEST_LIBRARY") ?: return@testAsync
+        val root = File(explicitLibrary)
+        check(root.isDirectory) {
+            "PSO_QUEST_LIBRARY is set but is not a directory: $explicitLibrary"
         }
 
         val rows = mutableListOf<String>()
@@ -61,6 +56,8 @@ class DatCorpusRoundTripTests : LibTestSuite {
         val unexpected = mutableListOf<String>()
         // Whitelisted files that were found and really differ (and only by the room table order).
         val confirmedKnown = mutableSetOf<String>()
+        // Files whose DAT changed after the simulated load-time rotation write (must stay empty).
+        val rotationRewrites = mutableListOf<String>()
 
         for (file in root.walkTopDown().filter { it.isFile && it.extension.equals("qst", true) }
             .sortedBy { it.path }) {
@@ -80,6 +77,30 @@ class DatCorpusRoundTripTests : LibTestSuite {
                 rows += "$rel\tEXC\t-\t-\t${e::class.simpleName}: ${e.message?.take(80)}"
                 unexpected += "$rel: exception ${e::class.simpleName}"
                 continue
+            }
+            // Simulates the editor load: every entity's rotation is written back as the loader
+            // computes it (wrapped to one turn). With no user edit the DAT must stay identical to
+            // the plain round trip.
+            try {
+                val parsed = parseDat(Buffer.fromByteArray(dat).cursor())
+                for (o in parsed.objs) {
+                    val e = QuestObject(o.floorId, o.data)
+                    val r = e.rotation
+                    e.setRotation(wrapRadians(r.x), wrapRadians(r.y), wrapRadians(r.z))
+                    e.rotation = e.rotation
+                }
+                for (n in parsed.npcs) {
+                    val e = QuestNpc(Episode.I, n.floorId, n.data)
+                    val r = e.rotation
+                    e.setRotation(wrapRadians(r.x), wrapRadians(r.y), wrapRadians(r.z))
+                    e.rotation = e.rotation
+                }
+                val afterRotation = writeDat(parsed).let { it.cursor().byteArray(it.size) }
+                if (!afterRotation.contentEquals(written)) {
+                    rotationRewrites += "$rel: ${firstDiff(written, afterRotation)}"
+                }
+            } catch (e: Throwable) {
+                rotationRewrites += "$rel: exception ${e::class.simpleName}"
             }
             val sha = sha256(written)
             if (written.contentEquals(dat)) {
@@ -115,6 +136,12 @@ class DatCorpusRoundTripTests : LibTestSuite {
             emptyList(),
             unexpected,
             "DAT round trip mismatches (total=$total identical=$identical): $reasons",
+        )
+
+        assertEquals(
+            emptyList(),
+            rotationRewrites,
+            "Unedited load-time rotation write changed the DAT",
         )
 
         // A stale whitelist must not silently pass: every entry has to exist and really differ.

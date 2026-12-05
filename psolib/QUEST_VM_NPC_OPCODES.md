@@ -14,15 +14,15 @@ documentation.
 
 The client used for this analysis was:
 
-- Executable: `/Users/wangzhen/study/bb-psov4/clients/ephinea/psobb.exe`
+- Executable: Ephinea client `psobb.exe`
 - SHA-256: `f4d4bd463c07fec2542452735deb5237641634100d9223d2d0f0ae4000315cc0`
-- Ghidra archive: `/Users/wangzhen/study/bb-psov4/clients/ephinea/Psobb.exe-06-16-2026.gzf`
+- Ghidra archive: `Psobb.exe-06-16-2026.gzf` (of the same Ephinea client)
 
 Supporting sources:
 
-- `/Users/wangzhen/study/newserv/src/QuestScript.cc`
-- `/Users/wangzhen/study/newserv/src/CommandFormats.hh`
-- `/Users/wangzhen/study/original-psobb-client-source/src/Psobb.exe-05112026.c`
+- newserv `src/QuestScript.cc`
+- newserv `src/CommandFormats.hh`
+- original BB client decompilation `Psobb.exe-05112026.c`
 - [QEdit opcode index](https://qedit.info/index.php?title=OPCodes)
 - Exact V4 Side Story QST files under
   `web/assets-generation/src/main/resources/ephinea/ship-config/quest`

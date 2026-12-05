@@ -15,6 +15,8 @@ abstract class NumberInput<T : Number>(
     private val min: Int?,
     private val max: Int?,
     private val step: Int?,
+    /** Overrides [max] and follows the cell's value when set. */
+    private val maxCell: Cell<Int?>? = null,
 ) : Input<T>(
     visible,
     enabled,
@@ -33,6 +35,11 @@ abstract class NumberInput<T : Number>(
         input.classList.add("pw-number-input-inner")
         min?.let { input.min = it.toString() }
         max?.let { input.max = it.toString() }
+        maxCell?.let { cell ->
+            observeNow(cell) { value ->
+                if (value == null) input.removeAttribute("max") else input.max = value.toString()
+            }
+        }
         input.step = step?.toString() ?: "any"
     }
 

@@ -18,6 +18,7 @@ class IntInput(
     min: Int? = null,
     max: Int? = null,
     step: Int? = null,
+    maxCell: Cell<Int?>? = null,
 ) : NumberInput<Int>(
     visible,
     enabled,
@@ -30,6 +31,7 @@ class IntInput(
     min,
     max,
     step,
+    maxCell,
 ) {
     override fun getInputValue(input: HTMLInputElement): Int = input.valueAsNumber.toInt()
 

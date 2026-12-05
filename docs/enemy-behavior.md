@@ -261,8 +261,11 @@ are placed at the ceiling height, roughly 50 to 480 units above the lowest
 ground enemy in the same room, so the position's Y must be the ceiling point.
 
 The client stores param6 as an `i16` at offset `0x40` and param7 as an `i16` at
-`0x42`. The editor shows offset `0x40` as one `I32`, so a nonzero param7 appears
-in the upper 16 bits of `Subtype`/`Param 6`.
+`0x42`. The editor edits them as two separate 16-bit properties (`Subtype`,
+`Param 6`, `Force rare` and similar at `0x40`; `Group ID` or `Param 7` at
+`0x42`), so changing one never touches the bytes of the other. Booma, Gobooma,
+Gigobooma, the sharks, the Dimenian family, Merillia/Meriltas, Dolmolm/Dolmdarl,
+the Boota family and the Goran family use param7 as a group ID.
 
 The pso-quest-master knowledge base keeps the quest-authoring version with the
 measured coordinates: `knowledge/31-enemy-spawn-appearance.md`.

@@ -14,11 +14,15 @@ import kotlin.test.Test
  * operands (yml's current model) or pop pushed args from the stack (newserv's model).
  */
 class InspectOpcode60 : LibTestSuite {
-    private val dumpDir = File("C:/Users/wangz/IdeaProjects/newserv/tools/quest_dumps_ephinea")
+    // Set PSO_QUEST_DUMP_DIR to a directory of newserv quest dumps; the probe is skipped otherwise.
+    private val dumpDir: File? = System.getenv("PSO_QUEST_DUMP_DIR")?.let { File(it) }
 
     @Test
     fun scan() = testAsync {
-        if (!dumpDir.exists()) { println("Skipping: $dumpDir absent"); return@testAsync }
+        val dumpDir = dumpDir
+        if (dumpDir == null || !dumpDir.exists()) {
+            println("Skipping: PSO_QUEST_DUMP_DIR unset or absent"); return@testAsync
+        }
         val targets = setOf(0x60, 0xF94D)
         var totalQst = 0
         var hits60 = 0

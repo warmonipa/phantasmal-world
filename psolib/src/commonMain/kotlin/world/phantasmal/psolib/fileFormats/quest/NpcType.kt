@@ -8,7 +8,23 @@ private val ENEMY_PROPERTIES_6 = listOf(
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
+)
+
+private val SLIME_PROPERTIES = listOf(
+    EntityProp(name = "Param 1", offset = 44, type = EntityPropType.F32),
+    EntityProp(name = "Param 2", offset = 48, type = EntityPropType.F32),
+    EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
+    EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
+    EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(
+        name = "Force rare",
+        offset = 66,
+        type = EntityPropType.I16,
+        description = "Not Blue Burst: the lowest bit set makes the enemy spawn as Pouilly Slime. Ignored on Blue Burst.",
+    ),
 )
 
 private val ENEMY_PROPERTIES_SUBTYPE = listOf(
@@ -17,7 +33,8 @@ private val ENEMY_PROPERTIES_SUBTYPE = listOf(
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val FRIENDLY_NPC_PROPERTIES = listOf(
@@ -27,7 +44,18 @@ private val FRIENDLY_NPC_PROPERTIES = listOf(
         type = EntityPropType.F32,
         description = "Only used while Idle behavior is 1.",
     ),
-    EntityProp(name = "Hide register", offset = 52, type = EntityPropType.F32),
+    EntityProp(
+        name = "Visibility register",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.",
+    ),
+    EntityProp(
+        name = "Hide register",
+        offset = 52,
+        type = EntityPropType.F32,
+        description = "If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.",
+    ),
     EntityProp(
         name = "Object number",
         offset = 56,
@@ -38,7 +66,7 @@ private val FRIENDLY_NPC_PROPERTIES = listOf(
     EntityProp(
         name = "Idle behavior",
         offset = 64,
-        type = EntityPropType.I32,
+        type = EntityPropType.I16,
         description = "0 = stand still, 1 = walk around randomly within Max walk distance.",
     )
 )
@@ -50,7 +78,18 @@ private val RUPIKA_PROPERTIES = listOf(
         type = EntityPropType.F32,
         description = "Only used while Idle behavior is 1.",
     ),
-    EntityProp(name = "Hide register", offset = 52, type = EntityPropType.F32),
+    EntityProp(
+        name = "Visibility register",
+        offset = 48,
+        type = EntityPropType.F32,
+        description = "If above 0, the NPC is only visible while this quest register is nonzero. 1000 or more: register (value - 1000) is read from the free play script instead of the quest script.",
+    ),
+    EntityProp(
+        name = "Hide register",
+        offset = 52,
+        type = EntityPropType.F32,
+        description = "If above 0, the NPC is hidden while this quest register is nonzero, even if Visibility register would show it. 1000 or more: as for Visibility register.",
+    ),
     EntityProp(
         name = "Object number",
         offset = 56,
@@ -61,8 +100,8 @@ private val RUPIKA_PROPERTIES = listOf(
     EntityProp(
         name = "NPC flags and template",
         offset = 64,
-        type = EntityPropType.I32,
-        description = "Packed value. Bit 0: walk around, bit 4: alternate animations, high byte: npcplayerchar.dat index.",
+        type = EntityPropType.I16,
+        description = "Packed value. Bit 0: walk around, bit 4: alternate animations, bits 8 to 15: npcplayerchar.dat index.",
     )
 )
 
@@ -81,9 +120,10 @@ private val HILDEBEAR_PROPERTIES = listOf(
     EntityProp(
         name = "Force rare",
         offset = 64,
-        type = EntityPropType.I32,
-        description = "Non-zero (lowest bit) makes the enemy spawn as its rare variant.",
+        type = EntityPropType.I16,
+        description = "1 or more makes the enemy spawn as its rare variant.",
     ),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by RagRappy, AlRappy, RagRappy2, LoveRappy, SandRappy, DelRappy.
@@ -101,9 +141,10 @@ private val RAG_RAPPY_PROPERTIES = listOf(
     EntityProp(
         name = "Force rare",
         offset = 64,
-        type = EntityPropType.I32,
-        description = "Non-zero (lowest bit) makes the enemy spawn as its rare variant.",
+        type = EntityPropType.I16,
+        description = "Blue Burst: the lowest bit set makes the enemy spawn as its rare variant. Earlier versions: any non-zero value does.",
     ),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by GrassAssassin, GrassAssassin2.
@@ -118,7 +159,8 @@ private val GRASS_ASSASSIN_PROPERTIES = listOf(
     EntityProp(name = "Model Y offset", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Baby count delta", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by Dubchic, Gilchic, Dubchic2, Gilchic2.
@@ -133,7 +175,8 @@ private val DUBCHIC_PROPERTIES = listOf(
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val CANADINE_PROPERTIES = listOf(
@@ -147,7 +190,8 @@ private val CANADINE_PROPERTIES = listOf(
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val DARK_GUNNER_PROPERTIES = listOf(
@@ -156,7 +200,8 @@ private val DARK_GUNNER_PROPERTIES = listOf(
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by SinowBerill, SinowSpigell, SinowZoa, SinowZele.
@@ -171,7 +216,8 @@ private val SINOW_BERILL_PROPERTIES = listOf(
     EntityProp(name = "Technique chance", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Teleport chance", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Stealth-off chance", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by Merillia, Meriltas.
@@ -191,7 +237,13 @@ private val MERILLIA_PROPERTIES = listOf(
         type = EntityPropType.F32,
         description = "Added to 100 (minimum 15).",
     ),
-    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+    EntityProp(
+        name = "Group ID",
+        offset = 66,
+        type = EntityPropType.I16,
+        description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+    ),
 )
 
 // Shared by Mericarol, Merikle, Mericus.
@@ -201,7 +253,8 @@ private val MERICAROL_PROPERTIES = listOf(
     EntityProp(name = "Spit attack chance", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val GIBBLES_PROPERTIES = listOf(
@@ -215,7 +268,8 @@ private val GIBBLES_PROPERTIES = listOf(
     EntityProp(name = "Jump chance", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Jump chance after hit", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val GEE_PROPERTIES = listOf(
@@ -234,7 +288,8 @@ private val GEE_PROPERTIES = listOf(
     EntityProp(name = "Appear speed", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Needle speed", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val GI_GUE_PROPERTIES = listOf(
@@ -248,7 +303,8 @@ private val GI_GUE_PROPERTIES = listOf(
     EntityProp(name = "Flight height delta", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Barrier chance", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Jellen/Zalure chance", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val ILL_GILL_PROPERTIES = listOf(
@@ -267,7 +323,8 @@ private val ILL_GILL_PROPERTIES = listOf(
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val EPSILON_PROPERTIES = listOf(
@@ -276,7 +333,8 @@ private val EPSILON_PROPERTIES = listOf(
     EntityProp(name = "First attack period", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Second attack period", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val DELDEPTH_PROPERTIES = listOf(
@@ -285,7 +343,8 @@ private val DELDEPTH_PROPERTIES = listOf(
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by Dolmolm, Dolmdarl.
@@ -305,7 +364,13 @@ private val DOLMOLM_PROPERTIES = listOf(
     EntityProp(name = "Retreat chance", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Jump attack chance", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+    EntityProp(
+        name = "Group ID",
+        offset = 66,
+        type = EntityPropType.I16,
+        description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+    ),
 )
 
 private val MORFOS_PROPERTIES = listOf(
@@ -317,9 +382,10 @@ private val MORFOS_PROPERTIES = listOf(
     EntityProp(
         name = "Disable translation",
         offset = 64,
-        type = EntityPropType.I32,
+        type = EntityPropType.I16,
         description = "1 or more disables x/z translation (non-Ultimate difficulties).",
     ),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val RECOBOX_PROPERTIES = listOf(
@@ -331,9 +397,10 @@ private val RECOBOX_PROPERTIES = listOf(
     EntityProp(
         name = "Recon exit direction",
         offset = 64,
-        type = EntityPropType.I32,
+        type = EntityPropType.I16,
         description = "0 or less = floor (Recons exit upward), 1 = ceiling (Recons exit downward), 2 or more = wall (Recons exit horizontally).",
     ),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 private val ASTARK_PROPERTIES = listOf(
@@ -347,7 +414,8 @@ private val ASTARK_PROPERTIES = listOf(
     EntityProp(name = "Jump slam chance", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by SatelliteLizard, Yowie.
@@ -357,7 +425,8 @@ private val SATELLITE_LIZARD_PROPERTIES = listOf(
     EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by MerissaA, MerissaAA, Zu, Pazuzu.
@@ -370,9 +439,10 @@ private val MERISSA_A_PROPERTIES = listOf(
     EntityProp(
         name = "Force rare",
         offset = 64,
-        type = EntityPropType.I32,
-        description = "Non-zero (lowest bit) makes the enemy spawn as its rare variant.",
+        type = EntityPropType.I16,
+        description = "Blue Burst only: the lowest bit set makes the enemy spawn as its rare variant.",
     ),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by Boota, ZeBoota, BaBoota.
@@ -397,7 +467,13 @@ private val BOOTA_PROPERTIES = listOf(
     ),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+    EntityProp(
+        name = "Group ID",
+        offset = 66,
+        type = EntityPropType.I16,
+        description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+    ),
 )
 
 // Shared by Dorphon, DorphonEclair.
@@ -410,9 +486,10 @@ private val DORPHON_PROPERTIES = listOf(
     EntityProp(
         name = "Force rare",
         offset = 64,
-        type = EntityPropType.I32,
-        description = "Non-zero (lowest bit) makes the enemy spawn as its rare variant.",
+        type = EntityPropType.I16,
+        description = "The lowest bit set makes the enemy spawn as its rare variant.",
     ),
+    EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
 )
 
 // Shared by Goran, PyroGoran, GoranDetonator.
@@ -432,7 +509,13 @@ private val GORAN_PROPERTIES = listOf(
     EntityProp(name = "Teleport chance", offset = 52, type = EntityPropType.F32),
     EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
     EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+    EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+    EntityProp(
+        name = "Group ID",
+        offset = 66,
+        type = EntityPropType.I16,
+        description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+    ),
 )
 
 enum class NpcType(
@@ -1167,7 +1250,13 @@ enum class NpcType(
                 type = EntityPropType.F32,
                 description = "0 = stand still.",
             ),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     Gobooma(
@@ -1192,7 +1281,13 @@ enum class NpcType(
                 type = EntityPropType.F32,
                 description = "0 = stand still.",
             ),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     Gigobooma(
@@ -1217,7 +1312,13 @@ enum class NpcType(
                 type = EntityPropType.F32,
                 description = "0 = stand still.",
             ),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     Dragon(
@@ -1298,7 +1399,8 @@ enum class NpcType(
             EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Spawn flag", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Spawn flag", offset = 64, type = EntityPropType.I16),
+            EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
         ),
     ),
     EvilShark(
@@ -1323,7 +1425,13 @@ enum class NpcType(
                 type = EntityPropType.F32,
                 description = "0 = stand still.",
             ),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     PalShark(
@@ -1348,7 +1456,13 @@ enum class NpcType(
                 type = EntityPropType.F32,
                 description = "0 = stand still.",
             ),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     GuilShark(
@@ -1373,7 +1487,13 @@ enum class NpcType(
                 type = EntityPropType.F32,
                 description = "0 = stand still.",
             ),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     PofuillySlime(
@@ -1385,7 +1505,7 @@ enum class NpcType(
         typeId = 100,
         skin = 0,
         special = false,
-        properties = ENEMY_PROPERTIES_6,
+        properties = SLIME_PROPERTIES,
     ),
     PouillySlime(
         uniqueName = "Pouilly Slime",
@@ -1395,7 +1515,7 @@ enum class NpcType(
         typeId = 100,
         skin = 0,
         special = true,
-        properties = ENEMY_PROPERTIES_6,
+        properties = SLIME_PROPERTIES,
     ),
     PanArms(
         uniqueName = "Pan Arms",
@@ -1494,7 +1614,8 @@ enum class NpcType(
             EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+            EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
         ),
     ),
     SinowGold(
@@ -1522,7 +1643,8 @@ enum class NpcType(
             EntityProp(name = "Param 3", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 5", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Param 6", offset = 64, type = EntityPropType.I16),
+            EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
         ),
     ),
     Canadine(
@@ -1737,7 +1859,13 @@ enum class NpcType(
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     LaDimenian(
@@ -1765,7 +1893,13 @@ enum class NpcType(
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     SoDimenian(
@@ -1793,7 +1927,13 @@ enum class NpcType(
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     Bulclaw(
@@ -2001,7 +2141,13 @@ enum class NpcType(
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     LaDimenian2(
@@ -2030,7 +2176,13 @@ enum class NpcType(
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     SoDimenian2(
@@ -2059,7 +2211,13 @@ enum class NpcType(
             EntityProp(name = "Param 2", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Param 3", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Param 4", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(
+                name = "Group ID",
+                offset = 66,
+                type = EntityPropType.I16,
+                description = "Enemies of the same room with the same Group ID (above 0) band together and attack the same player. 0 or less = independent enemy.",
+            ),
         ),
     ),
     DarkBelra2(
@@ -2356,7 +2514,8 @@ enum class NpcType(
                 type = EntityPropType.F32,
                 description = "Chance to cast a technique right after a backward jump (added to 0.3).",
             ),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
         ),
     ),
     ZolGibbon(
@@ -2373,7 +2532,8 @@ enum class NpcType(
             EntityProp(name = "Back jump chance", offset = 52, type = EntityPropType.F32),
             EntityProp(name = "Run tech chance", offset = 56, type = EntityPropType.F32),
             EntityProp(name = "Back tech chance", offset = 60, type = EntityPropType.F32),
-            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I32),
+            EntityProp(name = "Subtype", offset = 64, type = EntityPropType.I16),
+            EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
         ),
     ),
     Gibbles(
@@ -2499,9 +2659,10 @@ enum class NpcType(
             EntityProp(
                 name = "Spawn type",
                 offset = 64,
-                type = EntityPropType.I32,
+                type = EntityPropType.I16,
                 description = "0 or less = stands still, more than 0 = runs.",
-            )
+            ),
+            EntityProp(name = "Param 7", offset = 66, type = EntityPropType.I16),
         ),
     ),
     Dolmolm(

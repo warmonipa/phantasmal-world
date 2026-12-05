@@ -610,6 +610,50 @@ class QuestTests : LibTestSuite {
     }
 
     @Test
+    fun bb_quest_with_packed_language_and_wide_id_converts_to_dc_gc_and_pc() = testAsync {
+        // BB quests always carry a shop item table, which DC/GC/PC can't store, so a GC quest
+        // stands in for the BB values: only the language and id values matter to the conversion.
+        val result = parseQstToQuest(readFile("/quests/ep1/recovery/lost heat sword (gc).qst"))
+        assertTrue(result is Success)
+        val quest = result.value.quest
+        assertTrue(quest.shopItems.isEmpty())
+        // BB packs episode | max_players << 8 | joinable << 16 | a4 << 24 into "language" and
+        // quest_number | a6 << 16 into the id; neither fits the DC/GC/PC fields.
+        quest.version = Version.BB_V4
+        quest.language = 1024
+        quest.id = 0x0003_1234
+        quest.shiftJis = false
+
+        for (version in listOf(Version.GC_V3, Version.PC_V2)) {
+            // The source format's header size doesn't apply to the target (PC's real header is
+            // 916 bytes; its default offset constant is a separate, pre-existing discrepancy).
+            quest.bytecodeOffset = if (version == Version.GC_V3) null else 916
+            val (bin, _) = writeQuestToBinDat(quest, version)
+            val format = if (version == Version.GC_V3) BinFormat.DC_GC else BinFormat.PC
+            val parsed = parseBin(bin.cursor(), shiftJis = false)
+            assertEquals(1, parsed.language, "$format language")
+            assertEquals(0x1234, parsed.questId, "$format id")
+        }
+
+        quest.shiftJis = true
+        quest.bytecodeOffset = null
+        val (bin, _) = writeQuestToBinDat(quest, Version.GC_V3)
+        assertEquals(0, parseBin(bin.cursor(), shiftJis = true).language)
+
+        // Values that already fit are written unchanged, and BB keeps its full int32 values.
+        quest.version = Version.GC_V3
+        quest.language = 3
+        quest.id = 77
+        assertEquals(3, parseBin(writeQuestToBinDat(quest, Version.GC_V3).first.cursor(), false).language)
+        quest.language = 1024
+        quest.id = 0x0003_1234
+        quest.bytecodeOffset = null
+        val bb = parseBin(writeQuestToBinDat(quest, Version.BB_V4).first.cursor(), false)
+        assertEquals(1024, bb.language)
+        assertEquals(0x0003_1234, bb.questId)
+    }
+
+    @Test
     fun quest_carries_version() = testAsync {
         val result = parseBinDatToQuest(
             readFile("/quests/ep1/vr/towards the future.bin"),

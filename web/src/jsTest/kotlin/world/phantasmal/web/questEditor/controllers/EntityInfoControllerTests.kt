@@ -536,4 +536,45 @@ class EntityInfoControllerTests : WebTestSuite {
         assertTrue(scriptProp.canGoToScriptLabel.value)
         assertEquals(123, scriptProp.scriptLabelId.value)
     }
+
+    @Test
+    fun u16_and_i16_props_clamp_to_their_ranges_and_display_the_stored_value() = testAsync {
+        val ctrl = disposer.add(EntityInfoController(
+            components.areaStore,
+            components.questEditorStore,
+            components.questEditorUiStore,
+            components.asmStore,
+        ))
+        val npc = createQuestNpcModel(NpcType.Booma, Episode.I)
+        val timer = createQuestObjectModel(ObjectType.CountDownObject)
+        components.questEditorStore.setCurrentQuest(
+            createQuestModel(npcs = listOf(npc), objects = listOf(timer)),
+        )
+
+        components.questEditorStore.setSelectedEntity(npc)
+        val i16 = assertIs<EntityInfoPropModel.I32>(ctrl.props.value.single { it.label == "Group ID:" })
+        assertEquals(-32768, i16.min)
+        assertEquals(32767, i16.max)
+        i16.setValue(70000)
+        assertEquals(32767, i16.value.value)
+        assertEquals(32767, npc.entity.data.getShort(66).toInt())
+        i16.setValue(-70000)
+        assertEquals(-32768, i16.value.value)
+        assertEquals(-32768, npc.entity.data.getShort(66).toInt())
+        components.questEditorStore.undo()
+        assertEquals(32767, i16.value.value)
+
+        components.questEditorStore.setSelectedEntity(timer)
+        val u16 = assertIs<EntityInfoPropModel.I32>(
+            ctrl.props.value.single { it.label == "Trigger switch flag:" },
+        )
+        assertEquals(0, u16.min)
+        assertEquals(65535, u16.max)
+        u16.setValue(70000)
+        assertEquals(65535, u16.value.value)
+        assertEquals(65535, timer.entity.data.getUShort(52).toInt())
+        u16.setValue(-5)
+        assertEquals(0, u16.value.value)
+        assertEquals(0, timer.entity.data.getUShort(52).toInt())
+    }
 }

@@ -108,9 +108,11 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
     val longDescription: String
 
     if (format == BinFormat.DC_GC) {
-        language = cursor.byte().toInt()
+        // newserv: language is a u8 (0xFF = unknown) and quest_number a u16 (0xFFFF for challenge
+        // quests), so both are unsigned.
+        language = cursor.uByte().toInt()
         cursor.seek(1) // Skip unknown_a3.
-        questId = cursor.short().toInt()
+        questId = cursor.uShort().toInt()
 
         // language == 0 indicates Japanese — also use Shift-JIS in that case.
         val useShiftJisStrings = shiftJis || language == 0
@@ -125,8 +127,8 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
         }
     } else {
         if (format == BinFormat.PC) {
-            language = cursor.short().toInt()
-            questId = cursor.short().toInt()
+            language = cursor.uShort().toInt()
+            questId = cursor.uShort().toInt()
         } else {
             questId = cursor.int()
             language = cursor.int()
@@ -196,6 +198,14 @@ fun writeBin(bin: BinFile): Buffer {
     }
     require(bin.longDescription.length <= 287) {
         "longDescription can't be longer than 287 characters, was ${bin.longDescription.length}"
+    }
+    if (bin.format == BinFormat.DC_GC) {
+        require(bin.language in 0..0xFF) { "language must be in 0..255, was ${bin.language}" }
+    } else if (bin.format == BinFormat.PC) {
+        require(bin.language in 0..0xFFFF) { "language must be in 0..65535, was ${bin.language}" }
+    }
+    if (bin.format != BinFormat.BB) {
+        require(bin.questId in 0..0xFFFF) { "questId must be in 0..65535, was ${bin.questId}" }
     }
     require(bin.shopItems.isEmpty() || bin.format == BinFormat.BB) {
         "shopItems is only supported in BlueBurst quests."

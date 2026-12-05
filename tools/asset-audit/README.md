@@ -4,10 +4,24 @@ Run from the repository root:
 
 ```sh
 rtk proxy python3 -B tools/asset-audit/source_evidence.py \
-  --psoarc-tools /Users/wangzhen/study/bb-psov4/tools \
-  --client-data '/Applications/EphineaPSO.app/Contents/SharedSupport/prefix/drive_c/EphineaPSO/data' \
-  --item-map /Users/wangzhen/study/bb-psov4/ref/custom_item_assets/reference/ephinea-item-model-texture.tsv
+  --psoarc-tools <bb-psov4>/tools \
+  --client-data '<ephinea-install>/data' \
+  --item-map <bb-psov4>/ref/custom_item_assets/reference/ephinea-item-model-texture.tsv
 rtk proxy python3 tools/asset-audit/run.py
+```
+
+`<bb-psov4>` is a local checkout of the bb-psov4 tooling repository (providing the `psoarc`
+readers and the Ephinea item model/texture map), and `<ephinea-install>` is a local Ephinea
+client install directory. Recorded inputs in `docs/asset-completeness-source-provenance.json`
+are repo-relative, `<client-data>/...` or `<item-map>/...`.
+
+Pass `--out <dir>` to `source_evidence.py` to write the evidence somewhere other than
+`tmp/asset-audit/source` (e.g. to compare against the checked-in provenance).
+
+Unit tests for the machine-independent path labelling (stdlib only, no inputs needed):
+
+```sh
+rtk proxy python3 -B -m unittest discover -s tools/asset-audit -p 'test_*.py'
 ```
 
 Requires the same Gradle/JDK/Chrome setup as `:web:jsBrowserTest` and Python 3

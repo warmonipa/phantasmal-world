@@ -86,7 +86,9 @@ private fun parseBinDatFromDecompressed(
     val dat = parseDat(datData)
     val objects = dat.objs.mapTo(mutableListOf()) { QuestObject(it.floorId, it.data) }
     // Initialize NPCs with random episode and correct it later.
-    val npcs = dat.npcs.mapTo(mutableListOf()) { QuestNpc(Episode.I, it.floorId, it.data) }
+    val npcs = dat.npcs.mapTo(mutableListOf()) {
+        QuestNpc(Episode.I, it.floorId, it.data).also { npc -> npc.version = version }
+    }
 
     // Extract episode and map designations from byte code.
     var episode = Episode.I
@@ -845,10 +847,29 @@ fun writeQuestToBinDat(quest: Quest, version: Version): Pair<Buffer, Buffer> {
         version,
     )
 
+    // BB's int32 "language" is not a language: it packs episode | max_players << 8 |
+    // joinable << 16 | a4 << 24, and BB's id is quest_number | a6 << 16. DC/GC/PC only have a u8
+    // (u16 on PC) language and a u16 quest number, so when converting a BB quest (or any quest
+    // with out-of-range values) to those formats (a BB quest's packed value is never a language, even
+    // when it happens to be in range), fall back to a real language (Japanese = 0 for
+    // Shift-JIS quests, English = 1 otherwise, matching newserv's Language enum) and keep only
+    // the quest_number half of the id. writeBin itself still rejects out-of-range values so that
+    // nothing is silently truncated.
+    val maxLanguage = if (binFormat == BinFormat.DC_GC) 0xFF else 0xFFFF
+    val fromBb = quest.version == Version.BB_V4
+    val language = when {
+        binFormat == BinFormat.BB -> quest.language
+        !fromBb && quest.language in 0..maxLanguage -> quest.language
+        quest.shiftJis -> 0
+        else -> 1
+    }
+    val questId =
+        if (binFormat == BinFormat.BB || quest.id in 0..0xFFFF) quest.id else quest.id and 0xFFFF
+
     val bin = writeBin(BinFile(
         binFormat,
-        quest.id,
-        quest.language,
+        questId,
+        language,
         quest.name,
         quest.shortDescription,
         quest.longDescription,

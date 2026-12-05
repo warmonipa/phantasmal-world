@@ -7,6 +7,7 @@ import world.phantasmal.cell.list.mapToList
 import world.phantasmal.cell.list.listCell
 import world.phantasmal.core.disposable.disposable
 import world.phantasmal.web.questEditor.commands.*
+import world.phantasmal.psolib.fileFormats.quest.DatEventAction
 import world.phantasmal.web.questEditor.models.QuestEventActionModel
 import world.phantasmal.web.questEditor.models.QuestEventModel
 import world.phantasmal.web.questEditor.models.QuestNpcModel
@@ -111,11 +112,13 @@ class EventsController(
                     playbackVisualizationStore.setPlaybackDoorIds(extractUnlockDoorIds(event))
                     playbackVisualizationStore.setPlaybackLockDoorIds(extractLockDoorIds(event))
                     playbackVisualizationStore.setPlaybackSpawnRoomIds(extractSpawnRoomIds(event))
+                    playbackVisualizationStore.setPlaybackObjectRoomIds(extractObjectRoomIds(event))
                 } else {
                     playbackVisualizationStore.setPlaybackActionText("")
                     playbackVisualizationStore.setPlaybackDoorIds(emptySet())
                     playbackVisualizationStore.setPlaybackLockDoorIds(emptySet())
                     playbackVisualizationStore.setPlaybackSpawnRoomIds(emptySet())
+                    playbackVisualizationStore.setPlaybackObjectRoomIds(emptySet())
                 }
             }
         }
@@ -296,7 +299,22 @@ class EventsController(
     private fun extractLockDoorIds(event: QuestEventModel): Set<Int> =
         extractActionValues<QuestEventActionModel.ClearSwitchFlag>(event) { it.switchFlag.value }
 
+    /** Rooms in which the event constructs enemies: actions 0x09 and 0x0D. */
     private fun extractSpawnRoomIds(event: QuestEventModel): Set<Int> =
+        event.actions.value
+            .asSequence()
+            .filterIsInstance<QuestEventActionModel.Preserved>()
+            .mapNotNull { preserved ->
+                when (val action = preserved.action) {
+                    is DatEventAction.ConstructEnemies -> action.room.toInt()
+                    is DatEventAction.ConstructEnemiesStop -> action.room.toInt()
+                    else -> null
+                }
+            }
+            .toSet()
+
+    /** Rooms in which the event constructs objects: action 0x08. */
+    private fun extractObjectRoomIds(event: QuestEventModel): Set<Int> =
         extractActionValues<QuestEventActionModel.ConstructObjects>(event) { it.room.value }
 
     private fun cancelTimer() {
@@ -357,6 +375,7 @@ class EventsController(
                 playbackVisualizationStore.setPlaybackDoorIds(emptySet())
                 playbackVisualizationStore.setPlaybackLockDoorIds(emptySet())
                 playbackVisualizationStore.setPlaybackSpawnRoomIds(emptySet())
+                playbackVisualizationStore.setPlaybackObjectRoomIds(emptySet())
             }
             mutateDeferred {
                 // Set new values
@@ -364,6 +383,7 @@ class EventsController(
                 playbackVisualizationStore.setPlaybackDoorIds(extractUnlockDoorIds(event))
                 playbackVisualizationStore.setPlaybackLockDoorIds(extractLockDoorIds(event))
                 playbackVisualizationStore.setPlaybackSpawnRoomIds(extractSpawnRoomIds(event))
+                playbackVisualizationStore.setPlaybackObjectRoomIds(extractObjectRoomIds(event))
             }
         } else {
             mutateDeferred {
@@ -371,6 +391,7 @@ class EventsController(
                 playbackVisualizationStore.setPlaybackDoorIds(emptySet())
                 playbackVisualizationStore.setPlaybackLockDoorIds(emptySet())
                 playbackVisualizationStore.setPlaybackSpawnRoomIds(emptySet())
+                playbackVisualizationStore.setPlaybackObjectRoomIds(emptySet())
             }
         }
     }

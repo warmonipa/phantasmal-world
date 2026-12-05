@@ -196,6 +196,62 @@ class GetFloorMappingsTests : LibTestSuite {
     }
 
     @Test
+    fun recursive_function_calling_itself_twice_terminates() {
+        // Following every recursive call would create 2^depth distinct call stacks. This used to
+        // exhaust memory (JVM) or never return (Kotlin/JS), e.g. while auto-detecting the version
+        // of a GameCube quest whose bytes decode as call-heavy garbage under another version.
+        val segments = toInstructions("""
+            0:
+                set_episode 1
+                call 500
+                ret
+            500:
+                bb_map_designate 0, 18, 0, 0, 0
+                call 500
+                call 500
+                ret
+        """.trimIndent())
+
+        val mapping = getFloorMappings(segments) {
+            ControlFlowGraph.create(segments)
+        }.single()
+
+        assertEquals(18, mapping.mapId)
+        assertEquals(false, mapping.runtimeAmbiguous)
+    }
+
+    @Test
+    fun exponentially_many_call_paths_are_bounded() {
+        // Every function calls the next one twice, so there are 2^levels distinct call paths and
+        // no recursion for the guard above to cut. The analysis must give up and report the
+        // floor as ambiguous instead of enumerating all of them.
+        val levels = 30
+        val asm = buildString {
+            appendLine("0:")
+            appendLine("    set_episode 1")
+            appendLine("    bb_map_designate 0, 18, 0, 0, 0")
+            appendLine("    call 500")
+            appendLine("    ret")
+            for (i in 0 until levels) {
+                appendLine("${500 + i}:")
+                if (i < levels - 1) {
+                    appendLine("    call ${501 + i}")
+                    appendLine("    call ${501 + i}")
+                }
+                appendLine("    ret")
+            }
+        }
+        val segments = toInstructions(asm)
+
+        val mapping = getFloorMappings(segments) {
+            ControlFlowGraph.create(segments)
+        }.single()
+
+        assertEquals(18, mapping.mapId)
+        assertTrue(mapping.runtimeAmbiguous)
+    }
+
+    @Test
     fun set_floor_handler_before_bb_map_designate_does_not_win() {
         // set_floor_handler appears before bb_map_designate in label 0,
         // bb_map_designate overwrites it.

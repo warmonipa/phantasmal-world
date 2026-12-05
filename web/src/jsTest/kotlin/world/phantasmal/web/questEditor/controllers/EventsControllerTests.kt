@@ -291,4 +291,33 @@ class EventsControllerTests : WebTestSuite {
 
         assertEquals(false, canGoToEvent.value)
     }
+
+    @Test
+    fun playback_highlights_objects_for_action_08_and_enemies_for_actions_09_and_0d() = testAsync {
+        val objects = QuestEventModel(
+            id = 1, floorId = 0, roomId = 1, waveId = 1, delay = 0, unknown = 0,
+            actions = mutableListOf(QuestEventActionModel.ConstructObjects(room = 3, group = 7)),
+        )
+        val enemies = QuestEventModel(
+            id = 2, floorId = 0, roomId = 1, waveId = 2, delay = 0, unknown = 0,
+            actions = mutableListOf(
+                QuestEventActionModel.Preserved(DatEventAction.ConstructEnemies(5, 2)),
+                QuestEventActionModel.Preserved(DatEventAction.ConstructEnemiesStop(6, 3)),
+            ),
+        )
+        val quest = createQuestModel(events = listOf(objects, enemies))
+        val store = components.questEditorStore
+        store.setCurrentQuest(quest)
+        store.setCurrentArea(quest.areaVariants.value.first().area)
+        val playback = components.playbackVisualizationStore
+        val ctrl = disposer.add(EventsController(store, playback))
+
+        ctrl.selectEvent(objects)
+        assertEquals(setOf(3), playback.playbackObjectRoomIds.value)
+        assertEquals(emptySet(), playback.playbackSpawnRoomIds.value)
+
+        ctrl.selectEvent(enemies)
+        assertEquals(emptySet(), playback.playbackObjectRoomIds.value)
+        assertEquals(setOf(5, 6), playback.playbackSpawnRoomIds.value)
+    }
 }

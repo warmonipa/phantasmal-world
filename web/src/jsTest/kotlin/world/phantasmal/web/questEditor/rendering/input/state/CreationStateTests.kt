@@ -9,6 +9,8 @@ import org.w3c.dom.events.KeyboardEventInit
 import org.w3c.dom.pointerevents.PointerEvent
 import org.w3c.dom.pointerevents.PointerEventInit
 import world.phantasmal.psolib.fileFormats.quest.NpcType
+import world.phantasmal.psolib.fileFormats.quest.QuestNpc
+import world.phantasmal.psolib.fileFormats.quest.Version
 import world.phantasmal.web.core.rendering.OrbitalCameraInputManager
 import world.phantasmal.web.externals.three.Mesh
 import world.phantasmal.web.externals.three.MeshBasicMaterial
@@ -20,6 +22,7 @@ import world.phantasmal.web.questEditor.rendering.QuestRenderContext
 import world.phantasmal.web.questEditor.rendering.input.PointerDownEvt
 import world.phantasmal.web.questEditor.rendering.input.PointerUpEvt
 import world.phantasmal.web.questEditor.rendering.input.QuestInputManager
+import world.phantasmal.web.test.WebTestContext
 import world.phantasmal.web.test.WebTestSuite
 import world.phantasmal.web.test.createQuestModel
 import kotlin.math.PI
@@ -36,6 +39,49 @@ class CreationStateTests : WebTestSuite {
         ).apply {
             updateMatrixWorld(force = true)
         }
+
+    private suspend fun WebTestContext.placeRagRappyAndForceRare(version: Version): NpcType {
+        val store = components.questEditorStore
+        val uiStore = components.questEditorUiStore
+        val quest = createQuestModel(version = version)
+        store.setCurrentQuest(quest)
+        store.setCurrentArea(quest.areaVariants.value.first().area)
+
+        val canvas = document.createElement("canvas") as HTMLCanvasElement
+        val camera = PerspectiveCamera(45.0, 1.0, 1.0, 2000.0)
+        val renderContext = disposer.add(QuestRenderContext(canvas, camera))
+        val cameraInputManager = disposer.add(
+            OrbitalCameraInputManager(canvas, camera, Vector3(0.0, 400.0, 400.0), false)
+        )
+        val ctx = StateContext(
+            store,
+            uiStore,
+            renderContext,
+            cameraInputManager,
+            onNavigateToScriptLabel = {},
+            onActivateEventsWidget = {},
+        )
+        val model = createQuestEntity(
+            ctx,
+            NpcType.RagRappy,
+            quest,
+            quest.areaVariants.value.first().area,
+        )
+        assertEquals(version, (model.entity as QuestNpc).version)
+        // Force rare (param6) = 2: nonzero is rare outside Blue Burst, but only bit 0 counts on BB.
+        (model.entity as QuestNpc).skin = 2
+        return model.type as NpcType
+    }
+
+    @Test
+    fun placed_npc_uses_gc_rappy_rare_rule_in_gc_quest() = testAsync {
+        assertEquals(NpcType.AlRappy, placeRagRappyAndForceRare(Version.GC_V3))
+    }
+
+    @Test
+    fun placed_npc_uses_bb_rappy_rare_rule_in_bb_quest() = testAsync {
+        assertEquals(NpcType.RagRappy, placeRagRappyAndForceRare(Version.BB_V4))
+    }
 
     @Test
     fun single_selected_logical_floor_is_used_for_new_entities() {

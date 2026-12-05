@@ -19,6 +19,12 @@ class QuestNpc(
      */
     var mapAreaId: Int = floorId
 
+    /**
+     * Game version of the quest this NPC belongs to. Some param6 rules differ per version (Rappy
+     * rare detection). Defaults to Blue Burst, the editor's primary target.
+     */
+    var version: Version = Version.BB_V4
+
     constructor(
         type: NpcType,
         episode: Episode,
@@ -92,13 +98,13 @@ class QuestNpc(
         }
 
     /**
-     * newserv `wave_number2` (+0x10, u16). Read here as 4 bytes, which also covers the unused
-     * bytes at +0x12.
+     * newserv `wave_number2` (+0x10, u16). The two bytes after it (+0x12) are newserv `unused`;
+     * they are not modelled and stay in [data] untouched.
      */
     var wave2: Int
-        get() = data.getInt(16)
+        get() = data.getUShort(16).toInt()
         set(value) {
-            data.setInt(16, value)
+            data.setShort(16, value.toShort())
         }
 
     override var position: Vec3
@@ -135,10 +141,14 @@ class QuestNpc(
             data.setFloat(60, value.toFloat())
         }
 
+    /**
+     * newserv `param6` (+0x40, int16). The int16 at +0x42 (`param7`, e.g. group ID) is independent
+     * and is never touched by this property.
+     */
     var skin: Int
-        get() = data.getInt(64)
+        get() = data.getShort(64).toInt()
         set(value) {
-            data.setInt(64, value)
+            data.setShort(64, value.toShort())
         }
 
     var special: Boolean
@@ -160,8 +170,8 @@ class QuestNpc(
     }
 
     override fun setRotation(x: Float, y: Float, z: Float) {
-        data.setInt(32, radToAngle(x))
-        data.setInt(36, radToAngle(y))
-        data.setInt(40, radToAngle(z))
+        data.setAngleKeepingCongruent(32, x)
+        data.setAngleKeepingCongruent(36, y)
+        data.setAngleKeepingCongruent(40, z)
     }
 }

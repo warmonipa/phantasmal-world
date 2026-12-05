@@ -124,11 +124,26 @@ sealed class EntityInfoPropModel(
         val selectedColor: Cell<ColorOption?> =
             colorChoices?.let { choices -> value.map(choices::optionFor) } ?: cell(null)
 
+        /** Smallest value the stored field can hold (16-bit props are narrower than an Int). */
+        val min: Int = when (prop.type) {
+            EntityPropType.U16 -> 0
+            EntityPropType.I16 -> Short.MIN_VALUE.toInt()
+            else -> Int.MIN_VALUE
+        }
+
+        /** Largest value the stored field can hold. */
+        val max: Int = when (prop.type) {
+            EntityPropType.U16 -> 0xFFFF
+            EntityPropType.I16 -> Short.MAX_VALUE.toInt()
+            else -> Int.MAX_VALUE
+        }
+
         val showGoToEvent: Boolean = prop.name == "Event ID"
 
         val canGoToEvent: Cell<Boolean> = store.canGoToEvent(value)
 
-        fun setValue(value: Int) {
+        fun setValue(newValue: Int) {
+            val value = newValue.coerceIn(min, max)
             val actualValue = if (isForestDoor(store)) {
                 @Suppress("UNCHECKED_CAST")
                 val originalValue = (prop.value as Cell<Int>).value
@@ -407,6 +422,10 @@ class EntityInfoController(
     val rotY: Cell<Double> = rot.map { radToDeg(it.y) }
     val rotZ: Cell<Double> = rot.map { radToDeg(it.z) }
 
+    /** True when the selected entity has no rotation (its angle fields are parameters). */
+    val rotationHidden: Cell<Boolean> =
+        questEditorStore.selectedEntity.map { it != null && !it.hasRotation }
+
     val boxItemEditor: Cell<BoxItemEditorModel?> = questEditorStore.selectedEntity.map { entity ->
         if (entity is QuestObjectModel && BoxItemEditorModel.supports(entity.type)) {
             BoxItemEditorModel(questEditorStore, entity)
@@ -434,7 +453,7 @@ class EntityInfoController(
                 prop,
                 onActivateEventsWidget,
             )
-            EntityPropType.U16 -> EntityInfoPropModel.I32(
+            EntityPropType.U16, EntityPropType.I16 -> EntityInfoPropModel.I32(
                 questEditorStore,
                 prop,
                 onActivateEventsWidget,
@@ -607,7 +626,7 @@ class EntityInfoController(
     }
 
     private fun setRot(entity: QuestEntityModel<*, *>, x: Double, y: Double, z: Double) {
-        if (!editingEnabled.value) return
+        if (!editingEnabled.value || !entity.hasRotation) return
 
         questEditorStore.executeAction(
             RotateEntityCommand(

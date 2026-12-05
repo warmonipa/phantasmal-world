@@ -214,6 +214,7 @@ fun getFloorMappings(
     val runtimeAmbiguousFloors = designationHistory
         .filter { (floorId, history) ->
             hasRuntimeAmbiguity(
+                floorId = floorId,
                 history = history,
                 initialMapping = initialFloorMappings[floorId],
                 controlFlowGraph = controlFlowGraph(),
@@ -233,7 +234,10 @@ fun getFloorMappings(
         .sortedBy(FloorMapping::floorId)
 }
 
+private const val MAX_RUNTIME_POSITIONS = 200_000
+
 private fun hasRuntimeAmbiguity(
+    floorId: Int,
     history: List<ResolvedFloorDesignation>,
     initialMapping: FloorMapping?,
     controlFlowGraph: ControlFlowGraph,
@@ -305,7 +309,18 @@ private fun hasRuntimeAmbiguity(
     }
 
     val terminalStates = mutableSetOf<FloorRuntimeState>()
+    var visitedPositions = 0
     while (worklist.isNotEmpty()) {
+        // Positions are (block, call stack) pairs, so call-heavy or garbage bytecode (e.g. a wrong
+        // version candidate during auto-detection) can have exponentially many of them. Give up
+        // and report the floor as ambiguous instead of exhausting time and memory.
+        if (++visitedPositions > MAX_RUNTIME_POSITIONS) {
+            logger.warn {
+                "Floor $floorId runtime analysis exceeded $MAX_RUNTIME_POSITIONS positions."
+            }
+            return true
+        }
+
         val position = worklist.removeFirst()
         val block = position.block
         var outputStates = entryStates.getValue(position).toSet()
@@ -357,9 +372,20 @@ private fun hasRuntimeAmbiguity(
                             enqueue(FloorRuntimePosition(returnBlock, position.returnBlocks))
                         }
                     }
-                } else if (returnBlock != null && position.returnBlocks.size >= 64) {
+                } else if (
+                    returnBlock != null &&
+                    (position.returnBlocks.size >= 64 || returnBlock in position.returnBlocks)
+                ) {
                     // Match the existing interprocedural analysis depth guard: continue after an
-                    // excessively deep call instead of growing an unbounded recursion stack.
+                    // excessively deep call instead of growing an unbounded recursion stack. A
+                    // call site that is already on the stack is a recursive call; following it
+                    // would produce 2^depth distinct stacks for a function calling itself twice.
+                    // NOTE: this is an under-approximation of runtimeAmbiguous, not a soundness
+                    // proof. The callee's effects are not applied to the continuation state, so
+                    // ambiguity that only arises when a callee's effect is applied two or more
+                    // times through recursion can be missed (floor reported unambiguous). Every
+                    // designation/mapping is still found, because the first non-recursive entry
+                    // explores the callee bodies. Verified on the full quest corpus (no diffs).
                     enqueue(FloorRuntimePosition(returnBlock, position.returnBlocks))
                 } else {
                     val returnBlocks = if (returnBlock == null) {
