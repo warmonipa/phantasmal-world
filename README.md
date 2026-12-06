@@ -121,7 +121,10 @@ Work-in-progress PSO server and PSO proxy supporting PC and BB protocol formats.
 Run the unit tests with `./gradlew check`. JS tests are run with Karma and Mocha, JVM tests with
 Junit 5. Tests can also be run per project with e.g. `./gradlew :psolib:check`. The web project's
 Mocha timeout is raised to 60 seconds in `web/karma.config.d/mocha-timeout.js` because some async
-tests load and render many assets in sequence.
+tests load and render many assets in sequence. psolib's `psolib/karma.config.d/karma.config.js`
+raises Karma's ping and disconnect timeouts to 60 seconds, because some psolib tests keep the
+browser's event loop busy while CI is compiling other modules, which the default 5-second ping
+timeout reports as a lost browser.
 
 Async tests must return the result of `testAsync`, e.g. `fun foo() = testAsync { ... }`. On Kotlin/JS
 it is the promise Mocha waits for; calling `testAsync` inside a block body discards it, so the test
