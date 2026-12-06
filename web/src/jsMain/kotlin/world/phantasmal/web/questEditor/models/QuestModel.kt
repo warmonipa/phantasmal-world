@@ -24,7 +24,9 @@ import world.phantasmal.psolib.fileFormats.quest.getQuestScriptNpcSpawns
 import world.phantasmal.psolib.fileFormats.quest.getQuestScriptSpatialInteractions
 import world.phantasmal.psolib.fileFormats.quest.supportsScriptNpcPreview
 import world.phantasmal.psolib.fileFormats.quest.Version
+import world.phantasmal.psolib.fileFormats.quest.BinLayout
 import world.phantasmal.psolib.fileFormats.quest.DatLayout
+import world.phantasmal.psolib.fileFormats.quest.QstMetadata
 
 class QuestModel(
     id: Int,
@@ -69,6 +71,10 @@ class QuestModel(
     val floorMappingsFromScript: Boolean = true,
     /** Original DAT section order and trailing bytes, written back on save. */
     val datLayout: DatLayout? = null,
+    /** Original BIN bytes, written back on save while the model is unchanged. */
+    val binLayout: BinLayout? = null,
+    /** Original QST container variant and download/Xbox header fields. */
+    val qstMetadata: QstMetadata? = null,
 ) {
     private val _id = mutableCell(0)
     private val _language = mutableCell(0)

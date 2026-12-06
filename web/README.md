@@ -139,6 +139,62 @@ byte-for-byte:
   restored verbatim as long as no other section on the same floor has events (otherwise it is
   merged away, see above).
 
+An unedited BIN is saved byte-for-byte in the same format: `BinFile.layout` / `Quest.binLayout` keeps
+the original header (unknown bytes such as `unknown_a3` and the +12 field, text padding after the
+terminator, shop padding), and the original body (bytecode, label table, any trailing bytes and a
+size field that does not match the file). The body is only reused while the bytecode IR still writes
+exactly what the unedited IR wrote at load time; any bytecode edit writes the canonical body (labels
+only for existing segments, no trailing bytes, matching size field). Edited header values (id,
+language, name, descriptions, shop items) are written canonically while the other header bytes are
+kept. The 920-byte header in a BB (`BB_V4`) QST is the short BBBase header used by some
+quest editors. It contains UTF-16 name and descriptions at the same offsets as the full BB
+header, but has no extended shop table. The QST version disambiguates it from a padded PC
+header. An unedited short BB BIN keeps its original 920-byte header and body.
+
+QST loading supports online and download quests for DC, PC, GC, and Xbox. Script version
+autodetection prefers the QST container version only when candidate parse scores tie; a better
+score always wins. Loose BIN/DAT files retain their normal candidate order. Download BIN/DAT
+payloads carry a little-endian decompressed length and seed followed by V2-encrypted PRS data;
+the loader decrypts and checks that length before parsing. Xbox QSTs use 84-byte open-file
+headers and V3 little-endian BIN/DAT data. Saving a loaded QST to the same container version
+preserves its download or online container, download seeds, and Xbox header fields. Xbox quests use
+the GC_V3 script and BIN/DAT version in the editor; their Xbox container identity is retained
+separately for QST saving.
+
+Saving ASM text edits re-assembles the bytecode. Disassembling and re-assembling an unedited
+script writes the same bytecode. Details that make the round trip exact: an `arg_pushr` into a
+register parameter (the value of the register is the register number; the client's
+`opcode_arg_pushr` pushes `registers[n]`, `opcode_arg_pushb` the literal) is written `@r5`, and a
+plain register is `r5`; trailing NULs of a string segment are written `\0` (the first one is the
+terminator) and fix the segment size, a string without them keeps the usual 4 byte alignment; floats
+that don't survive a decimal round trip are written `f32_0x7fc00001`; `leta` is 0x0a on V0_V2 and
+0x0c on V3_V4.
+
+String escapes changed with this: `\\`, `\"`, `\n`, `\r`, `\t` and `\0` are now recognised in string
+literals. An older script with a literal backslash followed by one of those characters (for example
+`"C:\temp"`, which used to keep the two characters) now reads as the control character, and `\\`
+reads as one backslash; a backslash followed by anything else is kept as written.
+
+A GC/DC quest with header language 0 is read as Shift-JIS (language 0 is Japanese), but translated
+French, Spanish and German quests carry language 0 with Latin-1 text. This is a heuristic that
+runs once per loaded quest (for the version that wins the autodetect): the texts are the header
+name/descriptions and every bytecode string, and the Latin-1 reading is used only when (1) it
+writes the original bytecode back, (2) it has at least one Latin-1 letter (U+00C0-U+00FF excluding
+× U+00D7 and ÷ U+00F7) next to an ASCII letter (not counting one directly followed by
+`@ [ \ ] ^ _ ` { | } ~`, which are
+Shift-JIS trail bytes), (3) there are more than three times as many of those as kana, CJK punctuation,
+full-width characters and half-width katakana in runs of at least two in the Shift-JIS reading
+(isolated half-width katakana are not counted; real Japanese text has many; Latin-1
+text read as Shift-JIS produces at most a few kanji, and kanji are not counted because accent plus
+letter pairs read as kanji too), and (4) there are more than twice as many of them as C1 control
+characters (U+0080-U+009F) in the Latin-1 reading (Japanese lead bytes decode to those; translated
+quests keep a few from Shift-JIS punctuation embedded in Western text). This also catches Latin-1
+text whose accents happen to form valid Shift-JIS pairs and so round-trips as Shift-JIS. Limits: a
+Latin-1 quest without any accented letter next to an ASCII letter keeps the Shift-JIS reading
+(accents then show as kanji and newly typed accents save as `?`; unedited bytes stay exact either
+way), and a Japanese text of only kanji next to ASCII letters whose trail bytes are all ASCII letters
+cannot be told from Western text.
+
 The editor keeps these guarantees: loading a quest and re-assigning entities to rooms never rewrites
 an angle whose stored value already produces the same rotation (out-of-range and float-bit-pattern
 angles keep their bytes), dragging an entity within its room leaves its rotation bytes untouched, and

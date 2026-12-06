@@ -871,75 +871,81 @@ class DatTests : LibTestSuite {
 
     @Test
     fun repeated_edit_and_save_does_not_grow_the_event_section() = testAsync {
-        var cases = 0
-        for (end in StreamEnd.values()) for (challenge in listOf(false, true)) {
-            for (padding in 0..7) for (events in 1..2) {
-                val start = growthDat(end, challenge, padding, events)
-                val label = "end=$end cm=$challenge pad=$padding events=$events"
-                assertRoundTrips(start) // Unedited stays byte-exact, padding included.
-                for (target in 0 until events) {
-                    // add and remove a Nop
-                    addTo(target) { DatEventAction.Nop() }.let { (a, u) ->
-                        assertEditCycleIsStable("$label nop@$target", start, 6, a, u)
+        withQuietDatLogging {
+            var cases = 0
+            for (end in StreamEnd.values()) for (challenge in listOf(false, true)) {
+                for (padding in 0..7) for (events in 1..2) {
+                    val start = growthDat(end, challenge, padding, events)
+                    val label = "end=$end cm=$challenge pad=$padding events=$events"
+                    assertRoundTrips(start) // Unedited stays byte-exact, padding included.
+                    for (target in 0 until events) {
+                        // add and remove a Nop
+                        addTo(target) { DatEventAction.Nop() }.let { (a, u) ->
+                            assertEditCycleIsStable("$label nop@$target", start, 6, a, u)
+                        }
+                        // add and remove a set_switch_flag
+                        addTo(target) { DatEventAction.SetSwitchFlag(9) }.let { (a2, u2) ->
+                            assertEditCycleIsStable("$label switch@$target", start, 6, a2, u2)
+                        }
+                        // change only the delay
+                        assertEditCycleIsStable(
+                            "$label delay@$target", start, 6,
+                            { d -> d.events[target].delay = (d.events[target].delay + 1).toShort() },
+                            { d -> d.events[target].delay = (d.events[target].delay - 1).toShort() },
+                        )
+                        cases++
                     }
-                    // add and remove a set_switch_flag
-                    addTo(target) { DatEventAction.SetSwitchFlag(9) }.let { (a2, u2) ->
-                        assertEditCycleIsStable("$label switch@$target", start, 6, a2, u2)
-                    }
-                    // change only the delay
-                    assertEditCycleIsStable(
-                        "$label delay@$target", start, 6,
-                        { d -> d.events[target].delay = (d.events[target].delay + 1).toShort() },
-                        { d -> d.events[target].delay = (d.events[target].delay - 1).toShort() },
-                    )
-                    cases++
                 }
             }
+            assertTrue(cases > 0)
         }
-        assertTrue(cases > 0)
     }
 
     @Test
     fun repeated_edit_and_save_is_stable_for_every_action_type_and_stream_end() = testAsync {
-        // Start streams ending in each action type, with and without a 0x01 stop byte.
-        val endings = listOf(
-            "nop" to Le().b(0x00),
-            "construct_objects" to Le().b(0x08).s(1).s(2),
-            "construct_enemies" to Le().b(0x09).s(1).s(2),
-            "set_switch" to Le().b(0x0A).s(7),
-            "clear_switch" to Le().b(0x0B).s(7),
-            "trigger" to Le().b(0x0C).i(7),
-            "enemies_stop" to Le().b(0x0D).s(1).s(2),
-            "enemies_stop+tail" to Le().b(0x0D).s(1).s(2).b(0x0A).s(7).b(0x01),
-            "unrecognized" to Le().b(0x7F, 0x05),
-            "unrecognized+tail" to Le().b(0x7F, 0x05, 0x01),
-            "ff" to Le().b(0xFF),
-        )
-        val adds = listOf<() -> DatEventAction>(
-            { DatEventAction.Nop() },
-            { DatEventAction.ConstructObjects(3, 4) },
-            { DatEventAction.ConstructEnemies(3, 4) },
-            { DatEventAction.SetSwitchFlag(9) },
-            { DatEventAction.ClearSwitchFlag(9) },
-            { DatEventAction.TriggerEvent(5) },
-        )
-        for (challenge in listOf(false, true)) for ((name, ending) in endings) {
-            for (stop in listOf(false, true)) for (padding in listOf(0, 1, 3)) {
-                val padByte = if (challenge) 0x00 else 0xFF
-                val stream = ending.toByteArray() + (if (stop) byteArrayOf(1) else ByteArray(0)) +
-                    ByteArray(padding) { padByte.toByte() }
-                val entrySize = if (challenge) 24 else 20
-                val body = Le().i(16 + entrySize).i(0x10).i(1)
-                if (challenge) body.b('e'.code, 'v'.code, 't'.code, 0x32) else body.i(0)
-                body.bytes(if (challenge) cmEntry(1, 0) else evt1Entry(1, 0, 1, 1, 2, 0, 0, 0))
-                body.bytes(stream)
-                val start = section(3, 1, body.toByteArray()) + terminator
-                assertRoundTrips(start)
-                for ((i, make) in adds.withIndex()) {
-                    val (a, u) = addTo(0, make)
-                    assertEditCycleIsStable("cm=$challenge $name stop=$stop pad=$padding add#$i", start, 6, a, u)
+        withQuietDatLogging {
+            // Start streams ending in each action type, with and without a 0x01 stop byte.
+            val endings = listOf(
+                "nop" to Le().b(0x00),
+                "construct_objects" to Le().b(0x08).s(1).s(2),
+                "construct_enemies" to Le().b(0x09).s(1).s(2),
+                "set_switch" to Le().b(0x0A).s(7),
+                "clear_switch" to Le().b(0x0B).s(7),
+                "trigger" to Le().b(0x0C).i(7),
+                "enemies_stop" to Le().b(0x0D).s(1).s(2),
+                "enemies_stop+tail" to Le().b(0x0D).s(1).s(2).b(0x0A).s(7).b(0x01),
+                "unrecognized" to Le().b(0x7F, 0x05),
+                "unrecognized+tail" to Le().b(0x7F, 0x05, 0x01),
+                "ff" to Le().b(0xFF),
+            )
+            val adds = listOf<() -> DatEventAction>(
+                { DatEventAction.Nop() },
+                { DatEventAction.ConstructObjects(3, 4) },
+                { DatEventAction.ConstructEnemies(3, 4) },
+                { DatEventAction.SetSwitchFlag(9) },
+                { DatEventAction.ClearSwitchFlag(9) },
+                { DatEventAction.TriggerEvent(5) },
+            )
+            for (challenge in listOf(false, true)) for ((name, ending) in endings) {
+                for (stop in listOf(false, true)) for (padding in listOf(0, 1, 3)) {
+                    val padByte = if (challenge) 0x00 else 0xFF
+                    val stream = ending.toByteArray() + (if (stop) byteArrayOf(1) else ByteArray(0)) +
+                        ByteArray(padding) { padByte.toByte() }
+                    val entrySize = if (challenge) 24 else 20
+                    val body = Le().i(16 + entrySize).i(0x10).i(1)
+                    if (challenge) body.b('e'.code, 'v'.code, 't'.code, 0x32) else body.i(0)
+                    body.bytes(if (challenge) cmEntry(1, 0) else evt1Entry(1, 0, 1, 1, 2, 0, 0, 0))
+                    body.bytes(stream)
+                    val start = section(3, 1, body.toByteArray()) + terminator
+                    assertRoundTrips(start)
+                    for ((i, make) in adds.withIndex()) {
+                        val (a, u) = addTo(0, make)
+                        assertEditCycleIsStable("cm=$challenge $name stop=$stop pad=$padding add#$i", start, 6, a, u)
+                    }
                 }
             }
         }
     }
 }
+
+internal expect fun withQuietDatLogging(block: () -> Unit)

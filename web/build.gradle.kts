@@ -69,6 +69,21 @@ val copyAssemblyWorkerJsTask = tasks.register<Copy>("copyAssemblyWorkerJs") {
 // TODO: Figure out how to make this work with --continuous.
 tasks.named("jsProcessResources").configure { dependsOn(copyAssemblyWorkerJsTask) }
 
+// A large corpus used to overflow Gradle's browser test event stream: the task could report
+// success without writing this test's XML, even when its final assertion failed.
+tasks.named("jsBrowserTest").configure {
+    if (System.getenv("PSO_QUEST_LIBRARY") != null) {
+        doLast {
+            val result = layout.buildDirectory.file(
+                "test-results/jsBrowserTest/TEST-jsBrowserTest.world.phantasmal.web.questEditor.stores.QuestCorpusEditorRoundTripTests.xml"
+            ).get().asFile
+            check(result.isFile && Regex("\\btests=\"1\"").containsMatchIn(result.readText())) {
+                "Editor corpus test did not report exactly one test in $result"
+            }
+        }
+    }
+}
+
 tasks.register<Copy>("generateAssets") {
     dependsOn(":web:assets-generation:generateAssets")
 

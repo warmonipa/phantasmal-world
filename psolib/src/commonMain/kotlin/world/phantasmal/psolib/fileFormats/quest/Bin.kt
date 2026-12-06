@@ -16,11 +16,10 @@ private const val DC_GC_OBJECT_CODE_OFFSET = 468
 // UTF-16 name[0x20], short_description[0x80], long_description[0x120]).
 private const val PC_OBJECT_CODE_OFFSET = 916
 
-// Earlier, incorrect value for the PC header size. Still parsed as PC (e.g. "lost havoc vulcan.qst"
-// is a BB qst whose bin carries this offset, i.e. a PC header followed by 4 zero pad bytes). The
-// offset is preserved on round trip only when the pad bytes are all zero (they are rewritten as
-// zeros; the model cannot carry other padding), otherwise it is written as 916.
+// A 920-byte BIN is ambiguous without its QST container: PC plus four padding bytes, or the
+// PSOQuestHeaderBBBase used by some BB editors. The container version resolves the ambiguity.
 private const val PC_LEGACY_OBJECT_CODE_OFFSET = 920
+private const val BB_BASE_OBJECT_CODE_OFFSET = 920
 private const val BB_OBJECT_CODE_OFFSET = 4652
 
 class BinFile(
@@ -36,7 +35,75 @@ class BinFile(
     var bytecodeOffset: Int? = null,
     /** Whether DC/GC text fields use Shift-JIS encoding (Japanese). */
     var shiftJis: Boolean = false,
+    /** Original bytes of the parsed file, so an unedited bin is written back unchanged. */
+    val layout: BinLayout? = null,
 )
+
+/**
+ * The original bytes of a parsed bin: header (unknown fields, text padding, shop padding), the
+ * body (bytecode, label table and any trailing bytes, including a size field that does not match)
+ * and the values the model decoded from them. [writeBin] copies original bytes for every part
+ * whose model value is unchanged and writes the canonical form for edited parts.
+ *
+ * [canonicalBytecode] and [canonicalLabelOffsets] are what the model's bytecode IR writes when it
+ * has not been edited; the original body is only reused while the IR still writes exactly that.
+ */
+class BinLayout(
+    val format: BinFormat,
+    /** Original bytes before the bytecode. */
+    val header: ByteArray,
+    /** Original bytes from the bytecode start to the end of the file. */
+    val body: ByteArray,
+    val questId: Int,
+    val language: Int,
+    val questName: String,
+    val shortDescription: String,
+    val longDescription: String,
+    val shiftJis: Boolean,
+    val shopItems: UIntArray,
+    val canonicalBytecode: ByteArray? = null,
+    val canonicalLabelOffsets: IntArray? = null,
+) {
+    /**
+     * Whether the bytecode and label table the IR writes are exactly the original ones (the
+     * original can contain bytes the IR can't represent, e.g. text in the wrong encoding).
+     */
+    fun canonicalMatchesOriginal(): Boolean {
+        val bytecode = canonicalBytecode ?: return false
+        val labels = canonicalLabelOffsets ?: return false
+        if (header.size < 8 || body.size < bytecode.size) return false
+
+        val bytecodeOffset = (header[0].toInt() and 0xFF) or
+            ((header[1].toInt() and 0xFF) shl 8) or
+            ((header[2].toInt() and 0xFF) shl 16) or
+            ((header[3].toInt() and 0xFF) shl 24)
+        val labelTableOffset = (header[4].toInt() and 0xFF) or
+            ((header[5].toInt() and 0xFF) shl 8) or
+            ((header[6].toInt() and 0xFF) shl 16) or
+            ((header[7].toInt() and 0xFF) shl 24)
+
+        if (labelTableOffset - bytecodeOffset != bytecode.size) return false
+        if (!body.copyOf(bytecode.size).contentEquals(bytecode)) return false
+
+        // The original table, as written by the canonical writer (sanitised offsets differ).
+        for (i in labels.indices) {
+            val at = bytecode.size + 4 * i
+            if (at + 4 > body.size) return false
+            val v = (body[at].toInt() and 0xFF) or ((body[at + 1].toInt() and 0xFF) shl 8) or
+                ((body[at + 2].toInt() and 0xFF) shl 16) or ((body[at + 3].toInt() and 0xFF) shl 24)
+            if (v != labels[i]) return false
+        }
+
+        return true
+    }
+
+    fun withCanonicalBody(bytecode: Buffer, labelOffsets: IntArray): BinLayout =
+        BinLayout(
+            format, header, body, questId, language, questName, shortDescription,
+            longDescription, shiftJis, shopItems,
+            bytecode.cursor().byteArray(bytecode.size), labelOffsets.copyOf(),
+        )
+}
 
 enum class BinFormat {
     /**
@@ -79,15 +146,24 @@ val BinFile.stringEncoding: BytecodeStringEncoding
  *                 For DC/GC format, Shift-JIS is used when this hint is true OR the language field
  *                 in the header is 0 (Japanese). Has no effect on PC/BB formats which use UTF-16.
  *
- * Note: language field 0 = Japanese (Shift-JIS), non-zero = other language (ASCII).
+ * Note: language field 0 = Japanese (Shift-JIS), non-zero = other language (ASCII). Some quests
+ * (French, Spanish, German) carry language 0 but Latin-1 text; [inferShiftJisFromLanguage] = false
+ * decodes those as Latin-1 (see parseBinDatFromDecompressed).
  */
-fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
+fun parseBin(
+    cursor: Cursor,
+    shiftJis: Boolean = false,
+    inferShiftJisFromLanguage: Boolean = true,
+    formatHint: BinFormat? = null,
+): BinFile {
     val bytecodeOffset = cursor.int()
     val labelOffsetTableOffset = cursor.int() // Relative offsets
     val size = cursor.int()
     cursor.seek(4) // Always seems to be 0xFFFFFFFF.
 
-    val format = when (bytecodeOffset) {
+    val format = if (bytecodeOffset == BB_BASE_OBJECT_CODE_OFFSET && formatHint == BinFormat.BB) {
+        BinFormat.BB
+    } else when (bytecodeOffset) {
         DC_GC_OBJECT_CODE_OFFSET -> BinFormat.DC_GC
         PC_OBJECT_CODE_OFFSET, PC_LEGACY_OBJECT_CODE_OFFSET -> BinFormat.PC
         BB_OBJECT_CODE_OFFSET -> BinFormat.BB
@@ -113,7 +189,7 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
         questId = cursor.uShort().toInt()
 
         // language == 0 indicates Japanese — also use Shift-JIS in that case.
-        val useShiftJisStrings = shiftJis || language == 0
+        val useShiftJisStrings = shiftJis || (inferShiftJisFromLanguage && language == 0)
         if (useShiftJisStrings) {
             questName = readShiftJisString(cursor, 32)
             shortDescription = readShiftJisString(cursor, 128)
@@ -127,6 +203,11 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
         if (format == BinFormat.PC) {
             language = cursor.uShort().toInt()
             questId = cursor.uShort().toInt()
+        } else if (bytecodeOffset == BB_BASE_OBJECT_CODE_OFFSET) {
+            questId = cursor.uShort().toInt()
+            cursor.seek(2) // unknown_a6
+            language = 1 // BBBase has no language field; its text is UTF-16.
+            cursor.seek(4) // episode, max_players, joinable, unknown_a4
         } else {
             questId = cursor.int()
             language = cursor.int()
@@ -145,7 +226,7 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
         logger.warn { "Value $size in bin size field does not match actual size ${cursor.size}." }
     }
 
-    val shopItems = if (format == BinFormat.BB) {
+    val shopItems = if (format == BinFormat.BB && bytecodeOffset >= BB_OBJECT_CODE_OFFSET) {
         cursor.seek(4) // Skip padding.
         cursor.uIntArray(932)
     } else {
@@ -188,7 +269,25 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
         .seekStart(bytecodeOffset)
         .buffer(bytecodeSize)
 
-    val useShiftJis = format == BinFormat.DC_GC && (shiftJis || language == 0)
+    val useShiftJis = format == BinFormat.DC_GC &&
+        (shiftJis || (inferShiftJisFromLanguage && language == 0))
+
+    val layout = if (bytecodeOffset in 0..cursor.size) {
+        BinLayout(
+            format,
+            cursor.seekStart(0).byteArray(bytecodeOffset),
+            cursor.seekStart(bytecodeOffset).byteArray(cursor.size - bytecodeOffset),
+            questId,
+            language,
+            questName,
+            shortDescription,
+            longDescription,
+            useShiftJis,
+            shopItems.copyOf(),
+        )
+    } else {
+        null
+    }
 
     return BinFile(
         format,
@@ -202,19 +301,36 @@ fun parseBin(cursor: Cursor, shiftJis: Boolean = false): BinFile {
         shopItems,
         preservedOffset,
         shiftJis = useShiftJis,
+        layout = layout,
     )
 }
 
 fun writeBin(bin: BinFile): Buffer {
-    require(bin.questName.length <= 32) {
-        "questName can't be longer than 32 characters, was ${bin.questName.length}"
+    val bytecodeOffset = bin.bytecodeOffset ?: when (bin.format) {
+        BinFormat.DC_GC -> DC_GC_OBJECT_CODE_OFFSET
+        BinFormat.PC -> PC_OBJECT_CODE_OFFSET
+        BinFormat.BB -> BB_OBJECT_CODE_OFFSET
     }
-    require(bin.shortDescription.length <= 127) {
-        "shortDescription can't be longer than 127 characters, was ${bin.shortDescription.length}"
+
+    // The original bytes are only reused for the same format and header size.
+    val minHeader = when (bin.format) {
+        BinFormat.DC_GC -> DC_GC_OBJECT_CODE_OFFSET
+        BinFormat.PC -> PC_OBJECT_CODE_OFFSET
+        BinFormat.BB -> if (bytecodeOffset == BB_BASE_OBJECT_CODE_OFFSET) BB_BASE_OBJECT_CODE_OFFSET else BB_OBJECT_CODE_OFFSET
     }
-    require(bin.longDescription.length <= 287) {
-        "longDescription can't be longer than 287 characters, was ${bin.longDescription.length}"
+    val layout = bin.layout?.takeIf {
+        it.format == bin.format && it.header.size == bytecodeOffset && it.header.size >= minHeader
     }
+
+    // A value that is unchanged from the parsed file is valid by definition (e.g. a BB text field
+    // that fills the whole field without a terminator), so limits only apply to edited values.
+    fun checkLength(name: String, value: String, original: String?, max: Int) {
+        if (original != null && value == original) return
+        require(value.length <= max) { "$name can't be longer than $max characters, was ${value.length}" }
+    }
+    checkLength("questName", bin.questName, layout?.questName, 32)
+    checkLength("shortDescription", bin.shortDescription, layout?.shortDescription, 127)
+    checkLength("longDescription", bin.longDescription, layout?.longDescription, 287)
     if (bin.format == BinFormat.DC_GC) {
         require(bin.language in 0..0xFF) { "language must be in 0..255, was ${bin.language}" }
     } else if (bin.format == BinFormat.PC) {
@@ -223,6 +339,10 @@ fun writeBin(bin: BinFile): Buffer {
     if (bin.format != BinFormat.BB) {
         require(bin.questId in 0..0xFFFF) { "questId must be in 0..65535, was ${bin.questId}" }
     }
+    if (bin.format == BinFormat.BB && bytecodeOffset == BB_BASE_OBJECT_CODE_OFFSET) {
+        require(bin.questId in 0..0xFFFF) { "BBBase questId must be in 0..65535" }
+        require(bin.shopItems.isEmpty()) { "BBBase has no shop item table" }
+    }
     require(bin.shopItems.isEmpty() || bin.format == BinFormat.BB) {
         "shopItems is only supported in BlueBurst quests."
     }
@@ -230,13 +350,17 @@ fun writeBin(bin: BinFile): Buffer {
         "shopItems can't be larger than 932, was ${bin.shopItems.size}."
     }
 
-    val bytecodeOffset = bin.bytecodeOffset ?: when (bin.format) {
-        BinFormat.DC_GC -> DC_GC_OBJECT_CODE_OFFSET
-        BinFormat.PC -> PC_OBJECT_CODE_OFFSET
-        BinFormat.BB -> BB_OBJECT_CODE_OFFSET
-    }
+    // The original body (bytecode, label table, trailing bytes, size field) is reused when the
+    // bytecode IR still writes exactly what it wrote when the file was parsed.
+    val rawBody = layout != null &&
+        layout.canonicalBytecode != null &&
+        layout.canonicalLabelOffsets != null &&
+        bin.bytecode.cursor().byteArray(bin.bytecode.size).contentEquals(layout.canonicalBytecode) &&
+        bin.labelOffsets.contentEquals(layout.canonicalLabelOffsets) &&
+        layout.body.size >= bin.bytecode.size
 
-    val fileSize = bytecodeOffset + bin.bytecode.size + 4 * bin.labelOffsets.size
+    val fileSize = bytecodeOffset +
+        if (rawBody) layout!!.body.size else bin.bytecode.size + 4 * bin.labelOffsets.size
     val buffer = Buffer.withCapacity(fileSize)
     val cursor = buffer.cursor()
 
@@ -264,6 +388,10 @@ fun writeBin(bin: BinFile): Buffer {
         if (bin.format == BinFormat.PC) {
             cursor.writeShort(bin.language.toShort())
             cursor.writeShort(bin.questId.toShort())
+        } else if (bin.format == BinFormat.BB && bytecodeOffset == BB_BASE_OBJECT_CODE_OFFSET) {
+            cursor.writeShort(bin.questId.toShort())
+            cursor.writeShort(0) // unknown_a6
+            cursor.writeInt(0) // episode, max_players, joinable, unknown_a4
         } else {
             cursor.writeInt(bin.questId)
             cursor.writeInt(bin.language)
@@ -274,7 +402,7 @@ fun writeBin(bin: BinFile): Buffer {
         cursor.writeStringUtf16(bin.longDescription, 576)
     }
 
-    if (bin.format == BinFormat.BB) {
+    if (bin.format == BinFormat.BB && bytecodeOffset >= BB_OBJECT_CODE_OFFSET) {
         cursor.writeInt(0)
         cursor.writeUIntArray(bin.shopItems)
 
@@ -283,24 +411,89 @@ fun writeBin(bin: BinFile): Buffer {
         }
     }
 
-    if (bin.format == BinFormat.PC) {
-        // Pad (with zeros) up to a preserved legacy offset such as 920.
-        while (cursor.position < bytecodeOffset) cursor.writeByte(0)
-    }
+    // Pad (with zeros) up to a non-standard bytecode offset such as the legacy PC offset 920.
+    while (cursor.position < bytecodeOffset) cursor.writeByte(0)
 
     check(cursor.position == bytecodeOffset) {
         "Expected to write $bytecodeOffset bytes before bytecode, but wrote ${cursor.position}."
     }
 
-    cursor.writeCursor(bin.bytecode.cursor())
+    if (layout != null) overlayOriginalHeader(buffer, bin, layout, rawBody)
 
-    cursor.writeIntArray(bin.labelOffsets)
+    if (rawBody) {
+        cursor.writeCursor(Buffer.fromByteArray(layout!!.body).cursor())
+    } else {
+        cursor.writeCursor(bin.bytecode.cursor())
+
+        cursor.writeIntArray(bin.labelOffsets)
+    }
 
     check(cursor.position == fileSize) {
         "Expected to write $fileSize bytes, but wrote ${cursor.position}."
     }
 
     return buffer
+}
+
+/**
+ * Copies the original bytes of every header part that the model does not carry (unknown fields,
+ * text padding after the terminator, shop padding) or carries unchanged, over the canonical header
+ * in [buffer].
+ */
+private fun overlayOriginalHeader(buffer: Buffer, bin: BinFile, layout: BinLayout, rawBody: Boolean) {
+    fun copy(start: Int, end: Int) {
+        for (i in start until end) buffer.setByte(i, layout.header[i])
+    }
+
+    // Unknown header field at +12; never modelled.
+    copy(12, 16)
+    // The label table offset and size fields of the original are only valid together with the
+    // original body (whose bytecode can differ in length from the canonical bytecode).
+    if (rawBody) copy(4, 12)
+
+    val idUnchanged = bin.questId == layout.questId
+    val languageUnchanged = bin.language == layout.language
+    // Text is only comparable when it is encoded the same way.
+    val textSame = bin.shiftJis == layout.shiftJis
+    val nameSame = textSame && bin.questName == layout.questName
+    val shortSame = textSame && bin.shortDescription == layout.shortDescription
+    val longSame = textSame && bin.longDescription == layout.longDescription
+
+    when (bin.format) {
+        BinFormat.DC_GC -> {
+            if (languageUnchanged) copy(16, 17)
+            copy(17, 18) // unknown_a3
+            if (idUnchanged) copy(18, 20)
+            if (nameSame) copy(20, 52)
+            if (shortSame) copy(52, 180)
+            if (longSame) copy(180, 468)
+        }
+
+        BinFormat.PC -> {
+            if (languageUnchanged) copy(16, 18)
+            if (idUnchanged) copy(18, 20)
+            if (nameSame) copy(20, 84)
+            if (shortSame) copy(84, 340)
+            if (longSame) copy(340, 916)
+            copy(PC_OBJECT_CODE_OFFSET, layout.header.size)
+        }
+
+        BinFormat.BB -> {
+            if (layout.header.size == BB_BASE_OBJECT_CODE_OFFSET) {
+                if (idUnchanged) copy(16, 18)
+                copy(18, 24) // BBBase fields that the model does not carry.
+            } else {
+                if (idUnchanged) copy(16, 20)
+                if (languageUnchanged) copy(20, 24)
+            }
+            if (nameSame) copy(24, 88)
+            if (shortSame) copy(88, 344)
+            if (longSame) copy(344, 920)
+            if (layout.header.size > BB_BASE_OBJECT_CODE_OFFSET && bin.shopItems.contentEquals(layout.shopItems)) {
+                copy(920, layout.header.size)
+            }
+        }
+    }
 }
 
 /**

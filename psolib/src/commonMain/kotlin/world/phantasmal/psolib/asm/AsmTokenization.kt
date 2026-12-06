@@ -6,13 +6,15 @@ import world.phantasmal.core.getCodePointAt
 import world.phantasmal.core.isDigit
 
 private val HEX_INT_REGEX = Regex("""^-?0[xX][0-9a-fA-F]+$""")
-private val FLOAT_REGEX = Regex("""^-?\d+(\.\d+)?(e-?\d+)?$""")
+private val FLOAT_REGEX = Regex("""^-?\d+(\.\d+)?([eE][-+]?\d+)?$""")
 
 enum class Token {
     Int32,
     Float32,
     InvalidNumber,
     Register,
+    /** `@r5`: the value of the register is used as a register number (arg_pushr). */
+    IndirectRegister,
     Label,
     CodeSection,
     DataSection,
@@ -47,7 +49,10 @@ class LineTokenizer {
 
     val intValue: Int
         get() {
-            require(type === Token.Int32 || type === Token.Register || type === Token.Label)
+            require(
+                type === Token.Int32 || type === Token.Register ||
+                    type === Token.IndirectRegister || type === Token.Label
+            )
             return value as Int
         }
 
@@ -103,6 +108,8 @@ class LineTokenizer {
                 tokenizeString()
             } else if (char == 'r') {
                 tokenizeRegisterOrIdent()
+            } else if (char == '@') {
+                tokenizeIndirectRegister()
             } else {
                 tokenizeIdent()
             }
@@ -156,7 +163,7 @@ class LineTokenizer {
         while (hasNext()) {
             val char = peek()
 
-            if (char == '.' || char == 'e') {
+            if (char == '.' || char == 'e' || char == 'E') {
                 tokenizeFloat()
                 return
             } else if ((char == 'x' || char == 'X') &&
@@ -233,6 +240,27 @@ class LineTokenizer {
         type = Token.InvalidNumber
     }
 
+    private fun tokenizeIndirectRegister() {
+        skip()
+
+        if (hasNext() && peek() == 'r') {
+            skip()
+            val digitsStart = index
+
+            while (hasNext() && peek().isDigit()) skip()
+
+            if (index > digitsStart) {
+                value = slice(from = 2).toInt()
+                type = Token.IndirectRegister
+                return
+            }
+        }
+
+        eatRestOfToken()
+        value = slice()
+        type = Token.InvalidIdent
+    }
+
     private fun tokenizeRegisterOrIdent() {
         skip()
         var isRegister = false
@@ -276,40 +304,64 @@ class LineTokenizer {
 
     private fun tokenizeString() {
         skip()
-        var prevWasBackSpace = false
         var terminated = false
 
-        loop@ // Use label as workaround for https://youtrack.jetbrains.com/issue/KT-43943.
         while (hasNext()) {
             when (peek()) {
                 '\\' -> {
-                    prevWasBackSpace = true
+                    // An escape sequence; the escaped character can't terminate the string.
+                    skip()
+                    if (!hasNext()) break
                 }
                 '"' -> {
-                    if (!prevWasBackSpace) {
-                        skip()
-                        terminated = true
-                        break@loop
-                    }
-
-                    prevWasBackSpace = false
-                }
-                else -> {
-                    prevWasBackSpace = false
+                    skip()
+                    terminated = true
+                    break
                 }
             }
 
             skip()
         }
 
-        value = slice(from = 1, to = if (terminated) 1 else 0)
-            .fastReplace("\\\"", "\"")
-            .fastReplace("\\n", "\n")
+        value = unescapeString(slice(from = 1, to = if (terminated) 1 else 0))
 
         type = if (terminated) {
             Token.Str
         } else {
             Token.UnterminatedStr
+        }
+    }
+
+    /** Resolves the escape sequences the disassembler writes: \\, \", \n, \r, \t and \0. */
+    private fun unescapeString(raw: String): String {
+        if (!raw.contains('\\')) return raw
+
+        return buildString {
+            var i = 0
+
+            while (i < raw.length) {
+                val c = raw[i]
+
+                if (c == '\\' && i + 1 < raw.length) {
+                    when (val next = raw[i + 1]) {
+                        'n' -> append('\n')
+                        'r' -> append('\r')
+                        't' -> append('\t')
+                        '0' -> append('\u0000')
+                        '"', '\\' -> append(next)
+                        else -> {
+                            // Unknown escape: keep it as written.
+                            append(c)
+                            append(next)
+                        }
+                    }
+
+                    i += 2
+                } else {
+                    append(c)
+                    i++
+                }
+            }
         }
     }
 

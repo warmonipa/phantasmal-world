@@ -79,6 +79,17 @@ backing buffer's capacity. Reads cannot escape that view. `BufferCursor` can gro
 buffer for writes; `ArrayBufferCursor` remains bounded by its fixed backing `ArrayBuffer`.
 Keep read-boundary checks aligned across the common and JS implementations.
 
+The quest loader accepts DC, PC, GC, Xbox, and Blue Burst QST containers, including encrypted
+download quests. Xbox uses the V3 BIN/DAT layout. QST writes emit online `0x13` or download
+`0xA7` chunks with a declared size of `0x0418` (DC/PC/GC/Xbox) or `0x041C` (BB). BB chunks
+occupy `0x0420` bytes including four alignment bytes. When writing a quest, a transfer payload that is an
+exact multiple of 1024 bytes gets one trailing zero byte when the payload is PRS or encrypted DLQ,
+which gives clients a short final chunk; the decoder stops before that byte. Raw online
+BIN/DAT files keep their exact size, including trailing zeros. They can be parsed for local
+editing, but GC and BB online clients expect PRS and cannot load a raw QST. The parser checks
+chunk commands and sizes; lenient parsing reports malformed values as warnings. Strict mode also
+accepts BB's observed `0x0420` size declaration with a warning.
+
 #### cell
 
 A full-fledged multiplatform implementation of the observer pattern.
@@ -128,6 +139,11 @@ Optional slow checks run against a local quest library and are skipped when it i
   opens and saves every quest's DAT (also simulating the editor's load-time rotation write) and
   asserts byte-identical output. `DAT_ROUNDTRIP_REPORT=<file.tsv>` writes a per-file report that can
   be diffed between runs.
+- BIN round trip: `PSO_QUEST_LIBRARY=<library> ./gradlew :psolib:jvmTest --tests '*BinCorpusRoundTripTests*' --rerun`
+  opens every quest and writes its BIN back, asserting byte-identical output.
+  `BIN_ROUNDTRIP_REPORT=<file.tsv>` writes a per-file report; `BIN_ROUNDTRIP_ASM=<file>` also
+  disassembles and reassembles each script and writes the differences; `BIN_ROUNDTRIP_DUMP=<dir>`
+  saves the original and rewritten BIN of each mismatch.
 - Editor-layer round trip: `PSO_QUEST_LIBRARY=<library> ./gradlew :web:jsBrowserTest --tests '*QuestCorpusEditorRoundTripTests*' --rerun`
   loads quests through the editor model and saves them back. Narrow the set with
   `PSO_QUEST_LIBRARY_FILTER=<regex>` (e.g. `'^EP4/'`); `PSO_QUEST_LIBRARY_PROGRESS=<file>` appends

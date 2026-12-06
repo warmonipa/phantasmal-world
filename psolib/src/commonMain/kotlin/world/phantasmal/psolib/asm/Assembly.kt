@@ -195,7 +195,7 @@ private class Assembler(private val asm: List<String>, private val version: Vers
         }
     }
 
-    private fun addString(str: String) {
+    private fun addString(str: String, padding: Int = 0) {
         when (val seg = segment) {
             null -> {
                 // Unaddressable data, technically valid.
@@ -203,7 +203,8 @@ private class Assembler(private val asm: List<String>, private val version: Vers
                     labels = mutableListOf(),
                     value = str,
                     bytecodeSize = null,
-                    srcLoc = SegmentSrcLoc()
+                    srcLoc = SegmentSrcLoc(),
+                    paddingNuls = padding,
                 )
 
                 ir.add(segment!!)
@@ -211,6 +212,7 @@ private class Assembler(private val asm: List<String>, private val version: Vers
 
             is StringSegment -> {
                 seg.value += str
+                seg.paddingNuls = padding
             }
 
             else -> {
@@ -343,6 +345,12 @@ private class Assembler(private val asm: List<String>, private val version: Vers
     private fun parseSection(section: SegmentType) {
         if (this.section == section && !firstSectionMarker) {
             addWarning("Unnecessary section marker.")
+        }
+
+        if (this.section != section) {
+            // Content of the new section never continues the segment of the previous one, e.g.
+            // unlabeled data after a ret.
+            segment = null
         }
 
         this.section = section
@@ -529,6 +537,30 @@ private class Assembler(private val asm: List<String>, private val version: Vers
             Pair(arg, typeMatch)
         }
 
+        Token.Ident -> {
+            val bits = RAW_FLOAT_REGEX.matchEntire(value as String)
+                ?.groupValues?.get(1)?.toUIntOrNull(16)
+
+            if (bits != null && paramType === FloatType) {
+                Pair(FloatArg(Float.fromBits(bits.toInt())), true)
+            } else {
+                Pair(UnknownArg(value), false)
+            }
+        }
+
+        Token.IndirectRegister -> {
+            value as Int
+            if (value > 255) {
+                addError(col, len, "Invalid register reference, expected @r0-@r255.")
+            }
+            // The value of the register is the register number, only possible for stack
+            // opcodes (arg_pushr).
+            Pair(
+                IntArg(value, isRegRef = true),
+                paramType is RegType && opcode.stack === StackInteraction.Pop,
+            )
+        }
+
         Token.Str -> Pair(StringArg(value as String), paramType === StringType)
 
         else -> Pair(UnknownArg(value), false)
@@ -623,7 +655,9 @@ private class Assembler(private val asm: List<String>, private val version: Vers
     }
 
     private fun parseString() {
-        addString(tokenizer.strValue.replace("\n", "<cr>"))
+        // Trailing NULs (the first is the terminator) fix the segment size, kept apart from the text.
+        val raw = tokenizer.strValue
+        addString(raw.trimEnd('\u0000'), padding = raw.length - raw.trimEnd('\u0000').length)
 
         if (tokenizer.nextToken()) {
             addUnexpectedTokenError()
@@ -632,3 +666,5 @@ private class Assembler(private val asm: List<String>, private val version: Vers
 
     private fun srcLocFromTokenizer(): SrcLoc = SrcLoc(lineNo, tokenizer.col, tokenizer.len)
 }
+
+private val RAW_FLOAT_REGEX = Regex("""^f32_0x([0-9a-f]{1,8})$""")

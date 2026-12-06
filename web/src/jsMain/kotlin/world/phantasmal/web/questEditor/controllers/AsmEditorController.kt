@@ -51,7 +51,8 @@ class AsmEditorController(private val store: AsmStore) : Controller() {
             if (firstToken.endsWith(':') || firstToken.isEmpty()) continue
             mnemonics.add(firstToken)
         }
-        mnemonics.mapNotNull { mnemonicToOpcode(it) }.sortedBy { it.mnemonic }
+        val version = store.currentVersion()
+        mnemonics.mapNotNull { mnemonicToOpcode(it, version) }.sortedBy { it.mnemonic }
     }
 
     fun registerEditor() = store.registerEditor()

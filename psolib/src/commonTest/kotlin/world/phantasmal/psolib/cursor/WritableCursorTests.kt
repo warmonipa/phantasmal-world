@@ -37,6 +37,18 @@ abstract class WritableCursorTests : CursorTests() {
     }
 
     @Test
+    fun writeStringAscii_writes_latin1_and_replaces_other_characters() {
+        val cursor = createCursor(ByteArray(8), Endianness.Little)
+        cursor.writeStringAscii("a\u00e9\u3042b", 6)
+        cursor.seekStart(0)
+
+        assertEquals(
+            listOf<Byte>('a'.code.toByte(), 0xE9.toByte(), '?'.code.toByte(), 'b'.code.toByte(), 0, 0),
+            cursor.byteArray(6).toList(),
+        )
+    }
+
+    @Test
     fun constructor_rejects_negative_and_excessive_view_sizes() {
         for (size in listOf(-1, 5, Int.MAX_VALUE)) {
             assertFailsWith<IllegalArgumentException> {

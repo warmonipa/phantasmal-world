@@ -77,6 +77,8 @@ fun convertQuestToModel(
         version = quest.version,
         floorMappingsFromScript = floorMappingsFromScript,
         datLayout = quest.datLayout,
+        binLayout = quest.binLayout,
+        qstMetadata = quest.qstMetadata,
     )
 
 /**
@@ -152,4 +154,6 @@ fun convertQuestFromModel(quest: QuestModel, bytecodeIrOverride: BytecodeIr? = n
         binFormat = quest.binFormat,
         version = quest.version,
         datLayout = quest.datLayout,
+        binLayout = quest.binLayout,
+        qstMetadata = quest.qstMetadata,
     )

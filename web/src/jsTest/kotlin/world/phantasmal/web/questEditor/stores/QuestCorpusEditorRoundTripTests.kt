@@ -2,10 +2,11 @@ package world.phantasmal.web.questEditor.stores
 
 import kotlinx.browser.window
 import kotlinx.coroutines.await
+import mu.KotlinLoggingConfiguration
+import mu.KotlinLoggingLevel
 import org.khronos.webgl.Int8Array
 import world.phantasmal.core.Success
 import world.phantasmal.psolib.buffer.Buffer
-import world.phantasmal.psolib.compression.prs.prsDecompress
 import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.cursor.cursor
 import world.phantasmal.psolib.fileFormats.quest.DatEntity
@@ -13,15 +14,16 @@ import world.phantasmal.psolib.fileFormats.quest.DatFile
 import world.phantasmal.psolib.fileFormats.quest.Quest
 import world.phantasmal.psolib.fileFormats.quest.parseDat
 import world.phantasmal.psolib.fileFormats.quest.parseQst
+import world.phantasmal.psolib.fileFormats.quest.decodeQstFile
 import world.phantasmal.psolib.fileFormats.quest.parseQstToQuest
 import world.phantasmal.psolib.fileFormats.quest.writeDat
+import world.phantasmal.psolib.fileFormats.quest.writeQuestToBinDat
 import world.phantasmal.web.core.euler
 import world.phantasmal.web.externals.three.Vector3
 import world.phantasmal.web.questEditor.models.QuestEntityModel
 import world.phantasmal.web.questEditor.models.RoomModel
 import world.phantasmal.web.test.WebTestSuite
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private external fun encodeURIComponent(s: String): String
@@ -31,7 +33,8 @@ private external fun encodeURIComponent(s: String): String
  * library goes through the editor model path (parseQstToQuest, convertQuestToModel, setRoom with
  * keepRelativeTransform as the loader does, several times, then a same-room setRoom as a drag
  * does, convertQuestFromModel, writeDat) and the resulting DAT must be byte-identical to the plain
- * psolib round trip (parseDat, writeDat) of the quest's own DAT.
+ * psolib round trip (parseDat, writeDat) of the quest's own DAT. The BIN written for the same
+ * format (writeQuestToBinDat) must equal psolib's plain round trip of the parsed quest.
  *
  * The library comes from the PSO_QUEST_LIBRARY environment variable of the Gradle process; Karma
  * serves it through web/karma.config.d/pso-quest-corpus.js. When the variable is unset the
@@ -63,68 +66,116 @@ class QuestCorpusEditorRoundTripTests : WebTestSuite {
         var skipped = 0
         var selected = 0
         val mismatches = mutableListOf<String>()
+        val skipCounts = mutableMapOf<String, Int>()
+        val skipExamples = mutableMapOf<String, MutableList<String>>()
+        fun recordSkip(reason: String, rel: String) {
+            skipped++
+            skipCounts[reason] = (skipCounts[reason] ?: 0) + 1
+            val examples = skipExamples.getOrPut(reason) { mutableListOf() }
+            if (examples.size < 5) examples += rel
+        }
 
-        for ((i, rel) in paths.withIndex()) {
-            progress("$i\t$rel")
-            // Unreadable files (e.g. cloud placeholders that are not downloaded) count as skipped.
-            val bytes = fetchBytes(rel)
+        // Parser diagnostics from a large corpus can overwhelm Karma's output protocol and hide
+        // the test result from Gradle. INFO diagnostics use console.info, so also suppress them
+        // at the logger while processing the corpus. Restore logging before reporting or asserting.
+        val oldLogLevel = KotlinLoggingConfiguration.LOG_LEVEL
+        KotlinLoggingConfiguration.LOG_LEVEL = KotlinLoggingLevel.WARN
+        val consoleObject = console.asDynamic()
+        val oldLog = consoleObject.log
+        val oldWarn = consoleObject.warn
+        val oldError = consoleObject.error
+        val quiet: (dynamic) -> Unit = { _ -> }
+        consoleObject.log = quiet
+        consoleObject.warn = quiet
+        consoleObject.error = quiet
+        try {
+            for ((i, rel) in paths.withIndex()) {
+                progress("$i\t$rel")
+                // Unreadable files (e.g. cloud placeholders that are not downloaded) count as skipped.
+                val bytes = fetchBytes(rel)
 
-            val baseline = bytes?.let(::baselineDat)
-            if (baseline != null && !isSelected(rel, baseline)) continue
-            selected++
-            val parsed = try {
-                bytes?.let { parseQstToQuest(Buffer.fromByteArray(it).cursor(), lenient = true) }
-            } catch (e: Throwable) {
-                null
-            }
-            if (baseline == null || parsed !is Success) {
-                skipped++
-                continue
-            }
-            total++
+                var baselineFailure = "unreadable file"
+                val baseline = bytes?.let { baselineDat(it) { reason -> baselineFailure = reason } }
+                if (baseline != null && !isSelected(rel, baseline)) continue
+                selected++
+                var parseFailure = "quest parse failed"
+                val parsed = try {
+                    bytes?.let { parseQstToQuest(Buffer.fromByteArray(it).cursor(), lenient = true) }
+                } catch (e: Throwable) {
+                    parseFailure = "quest parse exception: ${e::class.simpleName}"
+                    null
+                }
+                if (baseline == null || parsed !is Success) {
+                    recordSkip(if (baseline == null) baselineFailure else parseFailure, rel)
+                    continue
+                }
+                total++
 
-            try {
-                val quest = parsed.value.quest
-                val model = convertQuestToModel(
-                    quest,
-                    components.areaStore::getVariant,
-                    components.npcPlacementPolicy,
-                )
-                val rooms = HashMap<Int, RoomModel>()
-                fun place(entity: QuestEntityModel<*, *>) {
-                    val id = entity.roomId.value
-                    val room = rooms.getOrPut(id) {
-                        RoomModel(
-                            id,
-                            Vector3(10.0 + id, -4.0, 3.0 * id),
-                            euler(0.3, 0.37 * id + 0.1, -0.2),
-                            variant,
-                        )
+                try {
+                    val quest = parsed.value.quest
+                    val model = convertQuestToModel(
+                        quest,
+                        components.areaStore::getVariant,
+                        components.npcPlacementPolicy,
+                    )
+                    val rooms = HashMap<Int, RoomModel>()
+                    fun place(entity: QuestEntityModel<*, *>) {
+                        val id = entity.roomId.value
+                        val room = rooms.getOrPut(id) {
+                            RoomModel(
+                                id,
+                                Vector3(10.0 + id, -4.0, 3.0 * id),
+                                euler(0.3, 0.37 * id + 0.1, -0.2),
+                                variant,
+                            )
+                        }
+                        entity.setRoom(room, keepRelativeTransform = true) // loader
+                        entity.setRoom(room, keepRelativeTransform = true) // re-bind, e.g. floor remap
+                        entity.setRoom(room) // end of a drag inside the room
                     }
-                    entity.setRoom(room, keepRelativeTransform = true) // loader
-                    entity.setRoom(room, keepRelativeTransform = true) // re-bind, e.g. floor remap
-                    entity.setRoom(room) // end of a drag inside the room
-                }
-                model.npcs.value.forEach(::place)
-                model.objects.value.forEach(::place)
+                    model.npcs.value.forEach(::place)
+                    model.objects.value.forEach(::place)
 
-                val edited = datBytes(convertQuestFromModel(model))
-                if (!edited.contentEquals(baseline)) {
-                    mismatches += "$rel: first difference at ${firstDiff(baseline, edited)}"
+                    val savedQuest = convertQuestFromModel(model)
+                    val edited = datBytes(savedQuest)
+                    if (!edited.contentEquals(baseline)) {
+                        mismatches += "$rel: first difference at ${firstDiff(baseline, edited)}"
+                    }
+
+                    // The BIN of an unedited save must equal psolib's plain round trip of the
+                    // quest (which BinCorpusRoundTripTests pins to the original BIN).
+                    val baselineBin = binBytes(parsed.value.quest)
+                    val editedBin = binBytes(savedQuest)
+                    if (!editedBin.contentEquals(baselineBin)) {
+                        mismatches += "$rel: BIN first difference at ${firstDiff(baselineBin, editedBin)}"
+                    }
+                } catch (e: Throwable) {
+                    mismatches += "$rel: exception ${e::class.simpleName}: ${e.message?.take(100)}"
                 }
-            } catch (e: Throwable) {
-                mismatches += "$rel: exception ${e::class.simpleName}: ${e.message?.take(100)}"
             }
-
-            if (i % 500 == 0) console.log("QuestCorpusEditorRoundTripTests: $i of ${paths.size}")
+        } finally {
+            consoleObject.log = oldLog
+            consoleObject.warn = oldWarn
+            consoleObject.error = oldError
+            KotlinLoggingConfiguration.LOG_LEVEL = oldLogLevel
         }
 
         val summary = "Editor corpus: total=$total skipped=$skipped mismatches=${mismatches.size}"
         console.log(summary)
         progress(summary)
+        for ((reason, count) in skipCounts) {
+            progress("SKIP\t$reason\t$count\t${skipExamples[reason]?.joinToString("; ")}")
+        }
         mismatches.forEach { progress("MISMATCH\t$it") }
-        assertEquals(emptyList(), mismatches, "Editor-layer DAT round trip differs from psolib's")
-        assertTrue(skipped * 5 <= selected, "Too many quests skipped: $skipped of $selected")
+        assertTrue(
+            mismatches.isEmpty(),
+            "Editor-layer round trip has ${mismatches.size} mismatches; first examples: " +
+                mismatches.take(20).joinToString("; "),
+        )
+        assertTrue(
+            skipped * 5 <= selected,
+            "Too many quests skipped: $skipped of $selected",
+        )
     }
 
     /**
@@ -160,19 +211,38 @@ class QuestCorpusEditorRoundTripTests : WebTestSuite {
     }
 
     /** psolib's own round trip of the quest's DAT, or null when no DAT can be extracted. */
-    private fun baselineDat(qstBytes: ByteArray): ByteArray? {
-        val qst = parseQst(Buffer.fromByteArray(qstBytes).cursor())
-        if (qst !is Success) return null
+    private fun baselineDat(qstBytes: ByteArray, failed: (String) -> Unit): ByteArray? {
+        val qst = try {
+            parseQst(Buffer.fromByteArray(qstBytes).cursor())
+        } catch (e: Throwable) {
+            failed("QST parse exception: ${e::class.simpleName}")
+            return null
+        }
+        if (qst !is Success) {
+            failed("QST parse failed")
+            return null
+        }
         val file = qst.value.files.lastOrNull { it.filename.trim().lowercase().endsWith(".dat") }
-            ?: return null
-        val dec = prsDecompress(file.data.cursor())
-        val dat = if (dec is Success) dec.value else file.data.cursor()
+            ?: run {
+                failed("missing DAT")
+                return null
+            }
         return try {
+            val dec = decodeQstFile(file, qst.value.online)
+            if (dec !is Success && !qst.value.online) {
+                failed("DAT decode failed")
+                return null
+            }
+            val dat = if (dec is Success) dec.value.cursor() else file.data.cursor()
             writeDat(parseDat(dat)).let { it.cursor().byteArray(it.size) }
         } catch (e: Throwable) {
+            failed("DAT decompress/parse/write exception: ${e::class.simpleName}")
             null
         }
     }
+
+    private fun binBytes(quest: Quest): ByteArray =
+        writeQuestToBinDat(quest, quest.version).first.let { it.cursor().byteArray(it.size) }
 
     private fun datBytes(quest: Quest): ByteArray =
         writeDat(

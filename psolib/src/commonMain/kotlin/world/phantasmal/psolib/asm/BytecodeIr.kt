@@ -105,29 +105,68 @@ class StringSegment(
      */
     private var bytecodeSize: Int?,
     srcLoc: SegmentSrcLoc = SegmentSrcLoc(mutableListOf()),
+    paddingNuls: Int = 0,
 ) : Segment(SegmentType.String, labels, srcLoc) {
     var value: String = value
+        set(value) {
+            bytecodeSize = null
+            paddingNuls = 0
+            field = value
+        }
+
+    /**
+     * Number of NUL characters after the text, the first of which is the terminator. When greater
+     * than 0 the segment is exactly text + this many characters long (no 4 byte alignment), which
+     * reproduces segments with extra padding or an unaligned size. 0 means the usual alignment.
+     */
+    var paddingNuls: Int = paddingNuls
         set(value) {
             bytecodeSize = null
             field = value
         }
 
     override fun size(stringEncoding: BytecodeStringEncoding, version: Version): Int =
-        // String segments should be multiples of 4 bytes.
-        bytecodeSize
-            ?: when (stringEncoding) {
-                BytecodeStringEncoding.ASCII ->
-                    4 * ceil((value.length + 1) / 4.0).toInt()
+        bytecodeSize ?: if (paddingNuls > 0) {
+            unitBytes(stringEncoding) * (unitCount(stringEncoding) + paddingNuls)
+        } else {
+            alignedSize(stringEncoding)
+        }
 
-                BytecodeStringEncoding.SHIFT_JIS ->
-                    4 * ceil((encodeShiftJis(value).size + 1) / 4.0).toInt()
+    /** String segments should be multiples of 4 bytes. */
+    private fun alignedSize(stringEncoding: BytecodeStringEncoding): Int =
+        4 * ceil(unitBytes(stringEncoding) * (unitCount(stringEncoding) + 1) / 4.0).toInt()
 
-                BytecodeStringEncoding.UTF16 ->
-                    4 * ceil((value.length + 1) / 2.0).toInt()
-            }
+    private fun unitBytes(stringEncoding: BytecodeStringEncoding): Int =
+        if (stringEncoding == BytecodeStringEncoding.UTF16) 2 else 1
+
+    /** Number of characters (UTF-16 units) or bytes (ASCII, Shift-JIS) of the text. */
+    private fun unitCount(stringEncoding: BytecodeStringEncoding): Int =
+        when (stringEncoding) {
+            BytecodeStringEncoding.SHIFT_JIS -> encodeShiftJis(value).size
+            else -> value.length
+        }
+
+    /**
+     * Sets [paddingNuls] so that the segment is exactly [byteLength] bytes long when the original
+     * size isn't the usual aligned one and a terminator fits. Keeps the original size either way.
+     */
+    fun preservePaddingFor(byteLength: Int, stringEncoding: BytecodeStringEncoding) {
+        val unit = unitBytes(stringEncoding)
+
+        if (byteLength % unit != 0) return
+        if (byteLength == alignedSize(stringEncoding)) return
+
+        val padding = byteLength / unit - unitCount(stringEncoding)
+
+        if (padding > 0) {
+            val size = bytecodeSize
+            paddingNuls = padding
+            bytecodeSize = size
+        }
+    }
 
     override fun copy(): StringSegment =
-        StringSegment(ArrayList(labels), value, bytecodeSize, srcLoc.copy())
+        StringSegment(ArrayList(labels), value, bytecodeSize, srcLoc.copy(), paddingNuls)
 }
 
 /**
@@ -207,6 +246,9 @@ class Instruction(
         for (i in opcode.params.indices) {
             val type = opcode.params[i].type
             val args = getArgs(i)
+            // writeInlineArgs omits parameters that have no argument. Parsed bytecode can
+            // contain these (notably when a DC container's script is detected as V3).
+            if (args.isEmpty()) continue
 
             size += when (type) {
                 ByteType -> 1

@@ -7,6 +7,14 @@ import world.phantasmal.webui.obj
 import kotlin.js.RegExp
 
 object AsmMonarchLanguage : IMonarchLanguage {
+    /** `r5` and the indirect `@r5` (the register's value is the register number). */
+    internal const val REGISTER_REGEX = """@?r\d+"""
+    internal const val FLOAT_REGEX = """-?\d+(\.\d+)?([eE][-+]?\d+)?"""
+
+    /** Raw float bits the disassembler writes for NaN and infinities. */
+    internal const val RAW_FLOAT_REGEX = """f32_0x[0-9a-f]{1,8}"""
+    internal const val STRING_ESCAPE_REGEX = """\\(?:[nrt0\\"])"""
+
     override var defaultToken: String? = "invalid"
 
     override var tokenizer: IMonarchLanguageTokenizer = obj {
@@ -28,8 +36,14 @@ object AsmMonarchLanguage : IMonarchLanguage {
 
             // Registers.
             obj {
-                regex = RegExp("""r\d+""")
+                regex = RegExp(REGISTER_REGEX)
                 action = obj { token = "predefined" }
+            },
+
+            // Raw float bits.
+            obj {
+                regex = RegExp(RAW_FLOAT_REGEX)
+                action = obj { token = "number.hex" }
             },
 
             // Labels.
@@ -44,7 +58,7 @@ object AsmMonarchLanguage : IMonarchLanguage {
                 action = obj { token = "number.hex" }
             },
             obj {
-                regex = RegExp("""-?\d+(\.\d+)?(e-?\d+)?""")
+                regex = RegExp(FLOAT_REGEX)
                 action = obj { token = "number.float" }
             },
             obj {
@@ -112,7 +126,7 @@ object AsmMonarchLanguage : IMonarchLanguage {
                 action = obj { token = "string" }
             },
             obj {
-                regex = RegExp("""\\(?:[n\\"])""")
+                regex = RegExp(STRING_ESCAPE_REGEX)
                 action = obj { token = "string.escape" }
             },
             obj {

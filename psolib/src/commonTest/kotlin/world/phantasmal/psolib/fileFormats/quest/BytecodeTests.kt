@@ -443,6 +443,32 @@ class BytecodeTests : LibTestSuite {
             assertEquals(expectedSize, result.bytecode.size, "Written size ($encoding)")
         }
     }
+
+    @Test
+    fun missing_inline_string_argument_does_not_crash_writing() {
+        val opcode = Opcode(
+            code = 0x02,
+            mnemonic = "test_missing_inline_str",
+            doc = null,
+            params = listOf(Param(StringType, null, null, read = false, write = false)),
+            stack = null,
+            varargs = false,
+            known = true,
+            versionMask = 0xFF,
+            argsMode = ArgsMode.None,
+        )
+        val ir = BytecodeIr(listOf(InstructionSegment(
+            mutableListOf(0),
+            mutableListOf(Instruction(opcode, emptyList(), valid = false, srcLoc = null)),
+        )))
+
+        for (version in Version.entries) {
+            for (encoding in BytecodeStringEncoding.entries) {
+                assertEquals(1, ir.segments.single().size(encoding, version))
+                assertEquals(1, writeBytecode(ir, encoding, version).bytecode.size)
+            }
+        }
+    }
 }
 
 class IsRegRefLabelTest : LibTestSuite {

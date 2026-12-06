@@ -119,7 +119,7 @@ fun disassemble(
             }
 
             is StringSegment -> {
-                lines.add(StringBuilder(INDENT).appendStringSegment(segment.value).toString())
+                lines.add(StringBuilder(INDENT).appendStringSegment(segment.value, segment.paddingNuls).toString())
             }
         }
     }
@@ -173,12 +173,14 @@ private fun StringBuilder.appendArgs(
             val (arg, argType) = args[i]
 
             if (argType is RegType || (arg is IntArg && arg.isRegRef)) {
+                // arg_pushr into a register parameter: the register's value is the register.
+                if (argType is RegType && arg is IntArg && arg.isRegRef) append("@")
                 append("r")
                 append(arg.value)
             } else {
                 when (paramType) {
                     FloatType -> {
-                        append(arg.coerceFloat())
+                        appendFloat(arg.coerceFloat())
                     }
 
                     ILabelVarType -> {
@@ -264,53 +266,48 @@ private fun StringBuilder.appendHexInt(value: Any?, bitSize: Int = 32) {
     append(raw.padStart(width, '0'))
 }
 
-private fun StringBuilder.appendStringArg(value: String): StringBuilder {
-    append("\"")
+/**
+ * Floats that don't survive a decimal round trip (NaN with a payload, infinities) are written as
+ * their raw bits, `f32_0x7fc00001`.
+ */
+private fun StringBuilder.appendFloat(value: Float): StringBuilder {
+    val decimal = value.toString()
 
-    for (char in value) {
-        when (char) {
-            '\r' -> append("\\r")
-            '\n' -> append("\\n")
-            '\t' -> append("\\t")
-            '"' -> append("\\\"")
-            else -> append(char)
-        }
+    // Only a decimal form that the assembler reads back to the same bits is used (this also
+    // excludes NaN, infinities and, depending on the platform, -0.0).
+    if (value.isFinite() && '.' in decimal && decimal.toFloatOrNull()?.toRawBits() == value.toRawBits()) {
+        append(decimal)
+    } else {
+        append("f32_0x")
+        append(value.toRawBits().toUInt().toString(16).padStart(8, '0'))
     }
 
+    return this
+}
+
+private fun StringBuilder.appendEscaped(char: Char) {
+    when (char) {
+        '\r' -> append("\\r")
+        '\n' -> append("\\n")
+        '\t' -> append("\\t")
+        '\u0000' -> append("\\0")
+        '"' -> append("\\\"")
+        '\\' -> append("\\\\")
+        else -> append(char)
+    }
+}
+
+private fun StringBuilder.appendStringArg(value: String): StringBuilder {
+    append("\"")
+    for (char in value) appendEscaped(char)
     append("\"")
     return this
 }
 
-private fun StringBuilder.appendStringSegment(value: String): StringBuilder {
+private fun StringBuilder.appendStringSegment(value: String, paddingNuls: Int): StringBuilder {
     append("\"")
-
-    var i = 0
-
-    while (i < value.length) {
-        when (val char = value[i]) {
-            // Replace <cr> with \n.
-            '<' -> {
-                if (i + 3 < value.length &&
-                    value[i + 1] == 'c' &&
-                    value[i + 2] == 'r' &&
-                    value[i + 3] == '>'
-                ) {
-                    append("\\n")
-                    i += 3
-                } else {
-                    append(char)
-                }
-            }
-            '\r' -> append("\\r")
-            '\n' -> append("\\n")
-            '\t' -> append("\\t")
-            '"' -> append("\\\"")
-            else -> append(char)
-        }
-
-        i++
-    }
-
+    for (char in value) appendEscaped(char)
+    repeat(paddingNuls) { append("\\0") }
     append("\"")
     return this
 }

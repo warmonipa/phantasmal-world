@@ -16,7 +16,7 @@ private val MNEMONIC_TO_OPCODES_BY_VERSION: UnsafeMap<Version, UnsafeMap<String,
     outer
 }
 
-private val UNKNOWN_OPCODE_MNEMONIC_REGEX = Regex("""^unknown_((f8|f9)?[0-9a-f]{2})$""")
+private val UNKNOWN_OPCODE_MNEMONIC_REGEX = Regex("""^unknown_((f8|f9)?[0-9a-f]{2}|[0-9a-f])$""")
 
 /**
  * Abstract super type of all types.

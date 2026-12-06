@@ -95,7 +95,7 @@ Total: 179 files across 30 directories.
 |------|-----|----|----|------|
 | `fragments of a memory.qst` | BB_V4 | EP1 | 119 | Fragments of a Memory |
 | `gallon.qst` | BB_V4 | EP1 | 138 | Gallon's Treachery |
-| `lost havoc vulcan.qst` | BB_V4 | EP1 | 61 |  |
+| `lost havoc vulcan.qst` | BB_V4 | EP1 | 1 | Lost HAVOC VULCAN |
 | `lost heat sword (gc).qst` | GC_V3 | EP1 | 58 | Lost HEAT SWORD |
 | `lost heat sword.qst` | BB_V4 | EP1 | 105 | Lost HEAT SWORD |
 | `lost ice spinner.qst` | BB_V4 | EP1 | 106 | Lost ICE SPINNER |
@@ -292,7 +292,7 @@ Total: 179 files across 30 directories.
 | `central dome fire swirl.qst` | BB_V4 | EP1 | 26 | Central Dome Fire Swirl |
 | `gallon's plan.qst` | BB_V4 | EP1 | 35 | Gallon's Plan |
 | `good luck!.qst` | BB_V4 | EP1 | 126 | Good Luck! |
-| `quest073.qst` | BB_V4 | EP1 | 73 |  |
+| `quest073.qst` | BB_V4 | EP1 | 1 | The Tinkerbell's Dog 2 |
 
 ## `solo/ep2/` (1)
 

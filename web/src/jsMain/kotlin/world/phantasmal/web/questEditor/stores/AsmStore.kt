@@ -375,6 +375,10 @@ class AsmStore(
         }
     }
 
+    /** Version of the quest being edited; opcode mnemonics are looked up for it. */
+    fun currentVersion(): Version =
+        questEditorStore.currentQuest.value?.version ?: Version.BB_V4
+
     /** Synchronizes the current document before serialization, regardless of the debounce timer. */
     fun commit(): PwResult<Unit> {
         cancelPendingAssembly()

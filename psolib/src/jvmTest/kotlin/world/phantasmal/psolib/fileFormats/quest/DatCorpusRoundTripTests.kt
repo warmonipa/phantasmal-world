@@ -3,7 +3,6 @@ package world.phantasmal.psolib.fileFormats.quest
 import world.phantasmal.core.Success
 import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.buffer.Buffer
-import world.phantasmal.psolib.compression.prs.prsDecompress
 import world.phantasmal.psolib.cursor.cursor
 import world.phantasmal.psolib.test.LibTestSuite
 import java.io.File
@@ -220,12 +219,12 @@ class DatCorpusRoundTripTests : LibTestSuite {
                 lastSkipReason = "no .dat in qst (${qst.value.version})"
                 null
             } else {
-                val dec = prsDecompress(dat.data.cursor())
-                if (dec is Success) dec.value.byteArray(dec.value.size)
-                else if (rawLooksLikeDat(dat.data.cursor().byteArray(dat.data.size))) {
-                    // Uncompressed quests (the loader auto-detects this from the BIN).
+                val dec = decodeQstFile(dat, qst.value.online)
+                if (dec is Success) dec.value.cursor().byteArray(dec.value.size)
+                else if (qst.value.online && rawLooksLikeDat(dat.data.cursor().byteArray(dat.data.size))) {
                     dat.data.cursor().byteArray(dat.data.size)
-                } else {
+                }
+                else {
                     val full = try { parseQstToQuest(Buffer.fromByteArray(file.readBytes()).cursor(), lenient = true) is Success } catch (e: Throwable) { false }
                     lastSkipReason = "prs failed (${qst.value.version}, online=${qst.value.online}, parseQstToQuest ok=$full)"
                     null

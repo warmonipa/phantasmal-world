@@ -156,7 +156,9 @@ protected constructor(protected val offset: Int) : WritableCursor {
         val len = min(byteLength, str.length)
 
         for (i in 0 until len) {
-            writeByte(str[i].code.toByte())
+            // Latin-1 only; anything else can't be represented in one byte.
+            val code = str[i].code
+            writeByte(if (code <= 0xFF) code.toByte() else '?'.code.toByte())
         }
 
         val padLen = byteLength - len

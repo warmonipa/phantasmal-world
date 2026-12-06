@@ -79,7 +79,7 @@ opcodes:
 
   - code: 0x0a
     mnemonic: leta
-    doc: "Sets a register to the memory address of another register. V0_V2 form; not used by Sega on DC NTE. (newserv QuestScript.cc:345)"
+    doc: "Sets a register to the memory address of another register. V0_V2 form at 0x0a; not used by Sega on DC NTE. (newserv QuestScript.cc:467) The V3_V4 form is at 0x0c (GC client: pso-decomp QuestOpcodeTables.cpp:457; BB client: Psobb.exe-05112026.c:603248); on GC and BB 0x0a is a byte-immediate load (letb)."
     params:
       - type: reg
         registers:
@@ -124,6 +124,7 @@ opcodes:
         registers:
           - type: any
             read: true
+    versions: V3_V4
 
   - code: 0x0d
     mnemonic: leto

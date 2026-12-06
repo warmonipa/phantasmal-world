@@ -5,6 +5,8 @@ import world.phantasmal.core.*
 import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.asm.BytecodeIr
 import world.phantasmal.psolib.asm.InstructionSegment
+import world.phantasmal.psolib.asm.StringArg
+import world.phantasmal.psolib.asm.StringSegment
 import world.phantasmal.psolib.asm.OP_SET_EPISODE_V3_V4
 import world.phantasmal.psolib.asm.dataFlowAnalysis.ControlFlowGraph
 import world.phantasmal.psolib.asm.dataFlowAnalysis.FloorMapping
@@ -63,6 +65,9 @@ class Quest(
     val scriptNpcSpawns: List<ScriptNpcSpawn> = emptyList(),
     /** Section order and trailing bytes of the parsed DAT, so an unedited DAT is saved as is. */
     val datLayout: DatLayout? = null,
+    /** Parsed BIN layout used to preserve original bytes when its format and contents permit it. */
+    var binLayout: BinLayout? = null,
+    var qstMetadata: QstMetadata? = null,
 )
 
 /**
@@ -79,9 +84,175 @@ private fun parseBinDatFromDecompressed(
     shiftJis: Boolean,
     version: Version,
 ): PwResult<Quest> {
+    val binBuffer = binData.seekStart(0).buffer()
+    val datBuffer = datData.seekStart(0).buffer()
+    val first = parseBinDatRaw(
+        binBuffer.cursor(), datBuffer.cursor(), lenient, shiftJis, version, inferShiftJis = true,
+    )
+
+    return finishQuestParse(first, binBuffer, datBuffer, lenient, shiftJis, version)
+}
+
+/**
+ * Completes a parsed quest: records what its unedited bytecode writes (so the original body can
+ * be reused on save) and settles the text encoding of GC/DC quests with header language 0. Only
+ * done for the quest that is returned, not for every version candidate that is scored.
+ *
+ * Language 0 means Japanese (Shift-JIS), but translated quests (French, Spanish, German) are
+ * Latin-1 with language 0. The Latin-1 reading replaces the Shift-JIS one only when all of these
+ * hold: it writes the original bytecode back, it has at least one accented
+ * letter next to an ASCII letter (Western words), that count is more than three times the number
+ * of kana, CJK punctuation, full-width and half-width characters of the Shift-JIS reading, and more
+ * than twice the number of C1 control characters (U+0080-U+009F) of the Latin-1 reading, which are
+ * what Japanese lead bytes 0x81-0x9F decode to (translated quests keep only a few, from Shift-JIS
+ * punctuation embedded in Western text). This is a heuristic: a Latin-1 quest whose accents never
+ * touch an ASCII letter keeps the Shift-JIS reading, and so does a kanji whose lead byte 0xE0-0xEA
+ * is followed by an ASCII symbol trail byte (such an accent is not counted, see
+ * [westernLetterCount]). A kanji-only Japanese text whose trail bytes are all ASCII letters next
+ * to ASCII letters is indistinguishable from Western text and reads as Latin-1.
+ */
+private fun finishQuestParse(
+    first: PwResult<Quest>,
+    binBuffer: Buffer,
+    datBuffer: Buffer,
+    lenient: Boolean,
+    shiftJis: Boolean,
+    version: Version,
+): PwResult<Quest> {
+    val quest = (first as? Success)?.value ?: return first
+    attachCanonicalBody(quest, version)
+
+    if (shiftJis || quest.binFormat != BinFormat.DC_GC || !quest.shiftJis) return first
+
+    val sjisTexts = questTexts(quest)
+    val sjisWritesBack = quest.binLayout?.canonicalMatchesOriginal() == true
+
+    // Plain ASCII quests have nothing to decide.
+    if (sjisWritesBack && sjisTexts.none { text -> text.any { it.code >= 0x80 } }) return first
+    val kana = kanaCount(sjisTexts)
+
+    val latin1 = parseBinDatRaw(
+        binBuffer.cursor(), datBuffer.cursor(), lenient, shiftJis, version, inferShiftJis = false,
+    )
+    val latin1Quest = (latin1 as? Success)?.value ?: return first
+    attachCanonicalBody(latin1Quest, version)
+
+    val latin1Texts = questTexts(latin1Quest)
+    val western = westernLetterCount(latin1Texts)
+
+    if (latin1Quest.binLayout?.canonicalMatchesOriginal() == true &&
+        western > 0 && western > 3 * kana && western > 2 * c1Count(latin1Texts)
+    ) {
+        return latin1
+    }
+
+    return first
+}
+
+private fun attachCanonicalBody(quest: Quest, version: Version) {
+    val layout = quest.binLayout ?: return
+
+    // What the unedited IR writes, so an unedited bytecode keeps its original bytes.
+    quest.binLayout = try {
+        val (bytecode, labelOffsets) = writeBytecode(
+            quest.bytecodeIr,
+            binStringEncoding(quest.binFormat, quest.shiftJis),
+            version,
+        )
+        layout.withCanonicalBody(bytecode, labelOffsets)
+    } catch (e: Exception) {
+        logger.warn(e) { "Couldn't compute the canonical bytecode; the BIN body is not preserved." }
+        layout
+    }
+}
+
+/** Header texts and every string of the bytecode. */
+internal fun questTexts(quest: Quest): List<String> {
+    val texts = mutableListOf(quest.name, quest.shortDescription, quest.longDescription)
+
+    for (segment in quest.bytecodeIr.segments) {
+        when (segment) {
+            is StringSegment -> texts.add(segment.value)
+            is InstructionSegment -> for (instruction in segment.instructions) {
+                for (arg in instruction.args) {
+                    if (arg is StringArg) texts.add(arg.value)
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    return texts
+}
+
+/**
+ * Number of kana, CJK punctuation and full-width characters (U+3000-U+30FF, U+FF00-U+FF60), plus
+ * half-width katakana (U+FF61-U+FF9F) that sit next to another one. Latin-1 mojibake essentially
+ * can't produce the first group (their Shift-JIS lead bytes 0x81-0x83 are C1 controls in
+ * Latin-1). Half-width katakana are single bytes 0xA1-0xDF that Latin-1 reads as accented
+ * letters, but an isolated one is just an inverted question mark or exclamation mark of Spanish
+ * text, so only runs count. Kanji don't count: Western accents next to letters read as
+ * Shift-JIS are valid kanji too.
+ */
+internal fun kanaCount(texts: List<String>): Int =
+    texts.sumOf { text ->
+        fun isHalfWidth(i: Int) = i in text.indices && text[i].code in 0xFF61..0xFF9F
+
+        text.indices.count { i ->
+            val code = text[i].code
+            code in 0x3000..0x30FF || code in 0xFF00..0xFF60 ||
+                (isHalfWidth(i) && (isHalfWidth(i - 1) || isHalfWidth(i + 1)))
+        }
+    }
+
+/**
+ * Latin-1 letters U+00C0..U+00FF except × (U+00D7) and ÷ (U+00F7), next to an ASCII letter:
+ * Western words. A counted character directly followed
+ * by one of the ASCII symbols @ [ \ ] ^ _ ` { | } ~ is not counted: those are Shift-JIS trail
+ * bytes, so the pair is a kanji, not a Western word.
+ */
+internal fun westernLetterCount(texts: List<String>): Int {
+    fun isAsciiLetter(c: Char) = c in 'a'..'z' || c in 'A'..'Z'
+    val sjisTrailSymbols = "@[\\]^_`{|}~"
+
+    var count = 0
+
+    for (text in texts) {
+        for (i in text.indices) {
+            val code = text[i].code
+
+            if ((code in 0xC0..0xFF && code != 0xD7 && code != 0xF7) &&
+                !(i + 1 < text.length && text[i + 1] in sjisTrailSymbols) &&
+                ((i > 0 && isAsciiLetter(text[i - 1])) ||
+                    (i + 1 < text.length && isAsciiLetter(text[i + 1])))
+            ) {
+                count++
+            }
+        }
+    }
+
+    return count
+}
+
+/** C1 control characters, what Shift-JIS lead bytes (kana, kanji) decode to in Latin-1. */
+internal fun c1Count(texts: List<String>): Int =
+    texts.sumOf { text -> text.count { it.code in 0x80..0x9F } }
+
+
+internal fun parseBinDatRaw(
+    binData: Cursor,
+    datData: Cursor,
+    lenient: Boolean,
+    shiftJis: Boolean,
+    version: Version,
+    inferShiftJis: Boolean,
+): PwResult<Quest> {
     val result = PwResult.build<Quest>(logger)
 
-    val bin = parseBin(binData, shiftJis)
+    val bin = parseBin(
+        binData, shiftJis, inferShiftJisFromLanguage = inferShiftJis,
+        formatHint = if (version == Version.BB_V4) BinFormat.BB else null,
+    )
 
     val dat = parseDat(datData)
     val objects = dat.objs.mapTo(mutableListOf()) { QuestObject(it.floorId, it.data) }
@@ -217,6 +388,7 @@ private fun parseBinDatFromDecompressed(
             emptyList()
         },
         datLayout = dat.layout,
+        binLayout = bin.layout,
     ))
 }
 
@@ -280,7 +452,7 @@ class BinDatQuestData(
  * An uncompressed BIN starts with its bytecode offset:
  *   468  = DC/GC (V0_V2 and V3)
  *   916  = PC (NTE and V2; newserv PSOQuestHeaderPC is 0x394 bytes)
- *   920  = legacy value from an earlier, incorrect PC header size; still accepted
+ *   920  = BBBase, or a PC header with four padding bytes (resolved by QST version)
  *   4652 = Blue Burst
  */
 private fun looksLikeUncompressedBin(binCursor: Cursor): Boolean {
@@ -326,12 +498,13 @@ private fun scoreCandidate(
     rankIndex: Int,
 ): CandidateScore {
     return try {
-        val r = parseBinDatFromDecompressed(
+        val r = parseBinDatRaw(
             binBuffer.cursor(),
             datBuffer.cursor(),
             lenient,
             shiftJis,
             version,
+            inferShiftJis = true,
         )
         if (r is Success) {
             val segs = r.value.bytecodeIr.instructionSegments()
@@ -351,15 +524,16 @@ private fun scoreCandidate(
  * Comparator that picks the candidate with the best (lowest) quality score.
  *
  * Priority: did not throw > fewest invalid instructions > fewest unknown opcodes >
- * lowest rank index (i.e. position in [versionsFor]).
+ * matching container version hint > lowest rank index (i.e. position in [versionsFor]).
  *
  * totalNops was intentionally removed as a tiebreaker: misaligned V0_V2 parses can
  * produce zero nops by accident, causing DC_V1 to beat GC_V3 even for GC quests.
- * rankIndex is a deterministic tiebreaker — versionsFor() puts GC_V3 first for
- * BinFormat.DC_GC, so when (threw, invalidCount, unknownCount) tie, GC_V3 wins.
+ * When quality ties, the container version is preferred if it is a candidate; otherwise
+ * rankIndex keeps the deterministic order from versionsFor().
  */
-private val CANDIDATE_COMPARATOR: Comparator<CandidateScore> =
-    compareBy({ if (it.threw) 1 else 0 }, { it.invalidCount }, { it.unknownCount }, { it.rankIndex })
+private fun candidateComparator(versionHint: Version?): Comparator<CandidateScore> =
+    compareBy({ if (it.threw) 1 else 0 }, { it.invalidCount }, { it.unknownCount },
+        { if (it.version == versionHint) 0 else 1 }, { it.rankIndex })
 
 /**
  * Attempts to parse BIN/DAT data, catching any exceptions and converting them to a [Failure].
@@ -394,7 +568,8 @@ private fun tryParseBinDat(
  * default candidate for the format is retried with [lenient] = true and a warning
  * is added.
  *
- * When [version] is non-null only that version is attempted (no ranking).
+ * When [version] is non-null only that version is attempted (no ranking). [versionHint]
+ * breaks equal-quality scores only when it is among the candidates.
  *
  * [binFormatHint] overrides the BIN-header-based format detection when the caller
  * already knows the platform from an outer container (e.g. the QST header).  This
@@ -408,6 +583,7 @@ fun parseBinDatToQuestAutoDetect(
     shiftJis: Boolean = false,
     version: Version? = null,
     binFormatHint: BinFormat? = null,
+    versionHint: Version? = null,
 ): PwResult<BinDatQuestData> {
     val compressed = !looksLikeUncompressedBin(binCursor)
 
@@ -463,15 +639,23 @@ fun parseBinDatToQuestAutoDetect(
         scoreCandidate(binBuffer, datBuffer, lenient, shiftJis, v, idx)
     }
 
-    val winner = scores.minWithOrNull(CANDIDATE_COMPARATOR)!!
+    val winner = scores.minWithOrNull(candidateComparator(versionHint))!!
 
     val winnerResult = winner.parseResult
 
     if (!winner.threw && winnerResult is Success) {
+        // Only the winning candidate gets the layout fingerprint and the text encoding check.
+        val finished = finishQuestParse(
+            winnerResult, binBuffer, datBuffer, lenient, shiftJis, winner.version,
+        )
         val result = PwResult.build<BinDatQuestData>(logger)
         for (p in decompressProblems) result.addProblem(p)
-        result.addResult(winnerResult)
-        return result.success(BinDatQuestData(winnerResult.value, compressed))
+        result.addResult(finished)
+        return if (finished is Success) {
+            result.success(BinDatQuestData(finished.value, compressed))
+        } else {
+            result.failure()
+        }
     }
 
     // All candidates failed.
@@ -529,7 +713,7 @@ fun parseQstToQuest(cursor: Cursor, lenient: Boolean = false): PwResult<QuestDat
     val result = PwResult.build<QuestData>(logger)
 
     // Extract contained .dat and .bin files.
-    val qstResult = parseQst(cursor)
+    val qstResult = parseQst(cursor, lenient)
     result.addResult(qstResult)
 
     if (qstResult !is Success) {
@@ -567,22 +751,35 @@ fun parseQstToQuest(cursor: Cursor, lenient: Boolean = false): PwResult<QuestDat
     val binBase = binFile.filename.trim().substringBeforeLast('.')
     val shiftJis = binBase.endsWith("_j")
 
-    // Derive the expected BinFormat from the QST header version so that the
-    // candidate-ranking in parseBinDatToQuestAutoDetect is constrained to the
-    // right platform.  This prevents a PC-format BIN embedded in a BB QST from
-    // being mis-detected as PC_V2 instead of BB_V4.
+    // Derive the BIN format from the QST version. The 920-byte header is ambiguous
+    // without its container: BBBase has the same code offset as padded PC.
     val binFormatFromVersion = when (version) {
         Version.BB_V4 -> BinFormat.BB
         Version.PC_NTE, Version.PC_V2 -> BinFormat.PC
         else -> BinFormat.DC_GC
     }
 
+    val binData: Buffer
+    val datData: Buffer
+    if (online) {
+        binData = binFile.data
+        datData = datFile.data
+    } else {
+        val decodedBin = decodeQstFile(binFile, false)
+        val decodedDat = decodeQstFile(datFile, false)
+        result.addResult(decodedBin)
+        result.addResult(decodedDat)
+        if (decodedBin !is Success || decodedDat !is Success) return result.failure()
+        binData = decodedBin.value
+        datData = decodedDat.value
+    }
     val questResult = parseBinDatToQuestAutoDetect(
-        binFile.data.cursor(),
-        datFile.data.cursor(),
+        binData.cursor(),
+        datData.cursor(),
         lenient,
         shiftJis = shiftJis,
         binFormatHint = binFormatFromVersion,
+        versionHint = version,
     )
     result.addResult(questResult)
 
@@ -590,6 +787,21 @@ fun parseQstToQuest(cursor: Cursor, lenient: Boolean = false): PwResult<QuestDat
         return result.failure()
     }
 
+    questResult.value.quest.qstMetadata = QstMetadata(
+        sourceVersion = version,
+        online = online,
+        xbox = qstResult.value.xbox,
+        binSeed = if (!online) binFile.data.getInt(4) else null,
+        datSeed = if (!online) datFile.data.getInt(4) else null,
+        binXbox = binFile.xboxFields,
+        datXbox = datFile.xboxFields,
+        binFilename = binFile.filename,
+        datFilename = datFile.filename,
+        binRawHeaderFilename = binFile.rawHeaderFilename,
+        datRawHeaderFilename = datFile.rawHeaderFilename,
+        binRawQuestName = binFile.rawQuestName,
+        datRawQuestName = datFile.rawQuestName,
+    )
     return result.success(QuestData(
         questResult.value.quest,
         version,
@@ -879,6 +1091,7 @@ fun writeQuestToBinDat(quest: Quest, version: Version): Pair<Buffer, Buffer> {
         // A preserved offset belongs to the parsed bin layout; drop it when converting formats.
         if (binFormat == quest.binFormat) quest.bytecodeOffset else null,
         shiftJis = quest.shiftJis,
+        layout = if (binFormat == quest.binFormat) quest.binLayout else null,
     ))
 
     return Pair(bin, dat)
@@ -893,31 +1106,45 @@ fun writeQuestToQst(
     version: Version,
     online: Boolean,
     compressed: Boolean = true,
+    metadata: QstMetadata? = quest.qstMetadata,
 ): Buffer {
     val (bin, dat) = writeQuestToBinDat(quest, version)
+    val sourceMetadata = metadata?.takeIf { version == it.sourceVersion }
 
     val baseFilename = (filenameBase(filename) ?: filename).take(11)
     val questName = quest.name.take(if (version == Version.BB_V4) 23 else 31)
 
-    fun maybeCompress(buf: Buffer): Buffer =
-        if (compressed) prsCompress(buf.cursor()).buffer() else buf
+    val effectiveOnline = sourceMetadata?.online ?: online
+    fun encode(buf: Buffer, seed: Int?): Buffer = when {
+        !effectiveOnline -> encodeQstDownload(buf, seed ?: 0)
+        compressed -> prsCompress(buf.cursor()).buffer()
+        else -> buf
+    }
 
     return writeQst(QstContent(
         version,
-        online,
+        effectiveOnline,
+        terminalChunkForExactMultiple = !effectiveOnline || compressed,
         files = listOf(
             QstContainedFile(
                 id = quest.id,
-                filename = "$baseFilename.dat",
+                filename = sourceMetadata?.datFilename ?: "$baseFilename.dat",
                 questName = questName,
-                data = maybeCompress(dat),
+                data = encode(dat, sourceMetadata?.datSeed),
+                xboxFields = sourceMetadata?.datXbox,
+                rawHeaderFilename = sourceMetadata?.datRawHeaderFilename,
+                rawQuestName = sourceMetadata?.datRawQuestName,
             ),
             QstContainedFile(
                 id = quest.id,
-                filename = "$baseFilename.bin",
+                filename = sourceMetadata?.binFilename ?: "$baseFilename.bin",
                 questName = questName,
-                data = maybeCompress(bin),
+                data = encode(bin, sourceMetadata?.binSeed),
+                xboxFields = sourceMetadata?.binXbox,
+                rawHeaderFilename = sourceMetadata?.binRawHeaderFilename,
+                rawQuestName = sourceMetadata?.binRawQuestName,
             ),
         ),
+        xbox = sourceMetadata?.xbox ?: false,
     ))
 }

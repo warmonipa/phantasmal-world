@@ -954,6 +954,7 @@ private fun parseStringSegment(
         byteLength,
         SegmentSrcLoc()
     )
+    segment.preservePaddingFor(byteLength, stringEncoding)
     offsetToSegment[startOffset] = segment
 }
 
@@ -1680,8 +1681,9 @@ private fun applyNormalizations(
 
 private fun normalizeArg(arg: Arg, pushOpcode: Opcode, paramType: AnyType): Arg {
     return when {
-        // arg_pushr targeting a non-register parameter → mark as register reference.
-        pushOpcode.code == OP_ARG_PUSHR_V3_V4.code && paramType !is RegType -> {
+        // arg_pushr → mark as register reference. Into a register parameter it is an indirect
+        // register (the value of the register is the register number), not the literal number.
+        pushOpcode.code == OP_ARG_PUSHR_V3_V4.code -> {
             IntArg(arg.coerceInt(), isRegRef = true)
         }
         // arg_pushl targeting a float parameter → reinterpret int bits as float.

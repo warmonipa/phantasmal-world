@@ -7,6 +7,7 @@ import world.phantasmal.core.Success
 import world.phantasmal.core.filenameBase
 import world.phantasmal.psolib.Endianness
 import world.phantasmal.psolib.buffer.Buffer
+import world.phantasmal.psolib.compression.prs.prsDecompress
 import world.phantasmal.psolib.cursor.Cursor
 import world.phantasmal.psolib.cursor.WritableCursor
 import world.phantasmal.psolib.cursor.cursor
@@ -19,6 +20,7 @@ private val logger = KotlinLogging.logger {}
 // .qst format
 private const val DC_GC_PC_HEADER_SIZE = 60
 private const val BB_HEADER_SIZE = 88
+private const val XBOX_HEADER_SIZE = 84
 private const val ONLINE_QUEST = 0x44
 private const val DOWNLOAD_QUEST = 0xa6
 
@@ -36,6 +38,46 @@ class QstContent(
     val version: Version,
     val online: Boolean,
     val files: List<QstContainedFile>,
+    val xbox: Boolean = false,
+    /** Compressed transfers need a short last chunk when their size is a multiple of 1024. */
+    val terminalChunkForExactMultiple: Boolean = false,
+) {
+    val metadata: QstMetadata
+        get() {
+            val bin = files.lastOrNull { it.filename.trim().endsWith(".bin", ignoreCase = true) }
+            val dat = files.lastOrNull { it.filename.trim().endsWith(".dat", ignoreCase = true) }
+            return QstMetadata(
+                version, online, xbox,
+                bin?.data?.takeIf { !online && it.size >= 8 }?.getInt(4),
+                dat?.data?.takeIf { !online && it.size >= 8 }?.getInt(4),
+                bin?.xboxFields, dat?.xboxFields, bin?.filename, dat?.filename,
+                bin?.rawHeaderFilename, dat?.rawHeaderFilename,
+                bin?.rawQuestName, dat?.rawQuestName,
+            )
+        }
+}
+
+data class QstXboxFields(
+    val filename: String,
+    val contentMeta: Int,
+    val unused: Int,
+    val rawFilename: String? = null,
+)
+
+data class QstMetadata(
+    val sourceVersion: Version,
+    val online: Boolean,
+    val xbox: Boolean = false,
+    val binSeed: Int? = null,
+    val datSeed: Int? = null,
+    val binXbox: QstXboxFields? = null,
+    val datXbox: QstXboxFields? = null,
+    val binFilename: String? = null,
+    val datFilename: String? = null,
+    val binRawHeaderFilename: String? = null,
+    val datRawHeaderFilename: String? = null,
+    val binRawQuestName: String? = null,
+    val datRawQuestName: String? = null,
 )
 
 class QstContainedFile(
@@ -43,12 +85,15 @@ class QstContainedFile(
     val filename: String,
     val questName: String?,
     val data: Buffer,
+    val xboxFields: QstXboxFields? = null,
+    val rawHeaderFilename: String? = null,
+    val rawQuestName: String? = null,
 )
 
 /**
  * Low level parsing function for .qst files.
  */
-fun parseQst(cursor: Cursor): PwResult<QstContent> {
+fun parseQst(cursor: Cursor, lenient: Boolean = false): PwResult<QstContent> {
     val result = PwResult.build<QstContent>(logger)
 
     // A .qst file contains two headers that describe the embedded .dat and .bin files.
@@ -105,7 +150,9 @@ fun parseQst(cursor: Cursor): PwResult<QstContent> {
     val parseFilesResult: PwResult<List<QstContainedFile>> = parseFiles(
         cursor,
         version,
+        online,
         headers.associateBy { it.filename },
+        lenient,
     )
     result.addResult(parseFilesResult)
 
@@ -118,6 +165,7 @@ fun parseQst(cursor: Cursor): PwResult<QstContent> {
             version,
             online,
             parseFilesResult.value,
+            headers.first().xbox,
         )
     )
 }
@@ -129,6 +177,10 @@ private class QstHeader(
     val name: String,
     val filename: String,
     val size: Int,
+    val xbox: Boolean,
+    val xboxFields: QstXboxFields?,
+    val rawFilename: String?,
+    val rawName: String?,
 )
 
 private fun parseHeaders(cursor: Cursor): List<QstHeader> {
@@ -149,12 +201,16 @@ private fun parseHeaders(cursor: Cursor): List<QstHeader> {
         val versionB = cursor.uByte().toInt()
         cursor.seek(-3)
 
-        if (versionA == BB_HEADER_SIZE && versionB == ONLINE_QUEST) {
+        val xbox = versionB == XBOX_HEADER_SIZE && (versionA == ONLINE_QUEST || versionA == DOWNLOAD_QUEST)
+        if (xbox) {
+            version = Version.GC_V3
+            online = versionA == ONLINE_QUEST
+        } else if (versionA == BB_HEADER_SIZE && (versionB == ONLINE_QUEST || versionB == DOWNLOAD_QUEST)) {
             version = Version.BB_V4
-            online = true
-        } else if (versionA == DC_GC_PC_HEADER_SIZE && versionB == ONLINE_QUEST) {
+            online = versionB == ONLINE_QUEST
+        } else if (versionA == DC_GC_PC_HEADER_SIZE && (versionB == ONLINE_QUEST || versionB == DOWNLOAD_QUEST)) {
             version = Version.PC_V2
-            online = true
+            online = versionB == ONLINE_QUEST
         } else if (versionB == DC_GC_PC_HEADER_SIZE) {
             val pos = cursor.position
             // Distinguish DC_V2 vs GC_V3 layout by the byte at offset 39 of the header.
@@ -192,15 +248,23 @@ private fun parseHeaders(cursor: Cursor): List<QstHeader> {
         val name: String
         val filename: String
         val size: Int
+        var rawName: String? = null
+        var rawFilename: String? = null
+
+        fun readHeaderString(length: Int): Pair<String, String?> {
+            val raw = cursor.stringAscii(length, nullTerminated = false, dropRemaining = true)
+            val decoded = raw.substringBefore('\u0000')
+            return decoded to raw.takeIf { it.drop(decoded.length + 1).any { char -> char != '\u0000' } }
+        }
 
         when (version) {
             Version.DC_NTE, Version.DC_V1, Version.DC_V2 -> {
                 cursor.seek(1) // Skip online/download.
                 questId = cursor.uByte().toInt()
                 headerSize = cursor.uShort().toInt()
-                name = cursor.stringAscii(32, nullTerminated = true, dropRemaining = true)
+                name = readHeaderString(32).also { rawName = it.second }.first
                 cursor.seek(3)
-                filename = cursor.stringAscii(16, nullTerminated = true, dropRemaining = true)
+                filename = readHeaderString(16).also { rawFilename = it.second }.first
                 cursor.seek(1)
                 size = cursor.int()
             }
@@ -209,9 +273,9 @@ private fun parseHeaders(cursor: Cursor): List<QstHeader> {
                 cursor.seek(1) // Skip online/download.
                 questId = cursor.uByte().toInt()
                 headerSize = cursor.uShort().toInt()
-                name = cursor.stringAscii(32, nullTerminated = true, dropRemaining = true)
+                name = readHeaderString(32).also { rawName = it.second }.first
                 cursor.seek(4)
-                filename = cursor.stringAscii(16, nullTerminated = true, dropRemaining = true)
+                filename = readHeaderString(16).also { rawFilename = it.second }.first
                 size = cursor.int()
             }
 
@@ -219,9 +283,9 @@ private fun parseHeaders(cursor: Cursor): List<QstHeader> {
                 headerSize = cursor.uShort().toInt()
                 cursor.seek(1) // Skip online/download.
                 questId = cursor.uByte().toInt()
-                name = cursor.stringAscii(32, nullTerminated = true, dropRemaining = true)
+                name = readHeaderString(32).also { rawName = it.second }.first
                 cursor.seek(4)
-                filename = cursor.stringAscii(16, nullTerminated = true, dropRemaining = true)
+                filename = readHeaderString(16).also { rawFilename = it.second }.first
                 size = cursor.int()
             }
 
@@ -230,11 +294,16 @@ private fun parseHeaders(cursor: Cursor): List<QstHeader> {
                 cursor.seek(2) // Skip online/download.
                 questId = cursor.uShort().toInt()
                 cursor.seek(38)
-                filename = cursor.stringAscii(16, nullTerminated = true, dropRemaining = true)
+                filename = readHeaderString(16).also { rawFilename = it.second }.first
                 size = cursor.int()
-                name = cursor.stringAscii(24, nullTerminated = true, dropRemaining = true)
+                name = readHeaderString(24).also { rawName = it.second }.first
             }
         }
+
+        val xboxFields = if (xbox) {
+            val (xboxFilename, rawXboxFilename) = readHeaderString(16)
+            QstXboxFields(xboxFilename, cursor.int(), cursor.int(), rawXboxFilename)
+        } else null
 
         // Use some simple heuristics to figure out whether the file contains more than two headers.
         // Some malformed .qst files have extra headers.
@@ -258,6 +327,10 @@ private fun parseHeaders(cursor: Cursor): List<QstHeader> {
                 name,
                 filename,
                 size,
+                xbox,
+                xboxFields,
+                rawFilename,
+                rawName,
             )
         )
     }
@@ -275,7 +348,9 @@ private class QstFileData(
 private fun parseFiles(
     cursor: Cursor,
     version: Version,
+    online: Boolean,
     headers: Map<String, QstHeader>,
+    lenient: Boolean,
 ): PwResult<List<QstContainedFile>> {
     val result = PwResult.build<List<QstContainedFile>>(logger)
 
@@ -305,26 +380,48 @@ private fun parseFiles(
         val startPosition = cursor.position
 
         // Read chunk header.
-        var chunkNo: Int
+        val chunkNo: Int
+        val command: Int
+        val declaredSize: Int
 
         when (version) {
             Version.DC_NTE, Version.DC_V1, Version.DC_V2,
             Version.GC_NTE, Version.GC_V3,
             -> {
-                cursor.seek(1)
+                command = cursor.uByte().toInt()
                 chunkNo = cursor.uByte().toInt()
-                cursor.seek(2)
+                declaredSize = cursor.uShort().toInt()
             }
 
             Version.PC_NTE, Version.PC_V2 -> {
-                cursor.seek(3)
+                declaredSize = cursor.uShort().toInt()
+                command = cursor.uByte().toInt()
                 chunkNo = cursor.uByte().toInt()
             }
 
             Version.BB_V4 -> {
-                cursor.seek(4)
+                declaredSize = cursor.uShort().toInt()
+                command = cursor.uShort().toInt()
                 chunkNo = cursor.int()
             }
+        }
+
+        val expectedCommand = if (online) 0x13 else 0xA7
+        if (command != expectedCommand) {
+            result.addProblem(
+                if (lenient) Severity.Warning else Severity.Error,
+                "QST chunk $chunkNo has command 0x${command.toString(16)} instead of 0x${expectedCommand.toString(16)}.",
+            )
+            if (!lenient) return result.failure()
+        }
+        val expectedSize = if (version == Version.BB_V4) 0x041C else 0x0418
+        if (declaredSize != expectedSize) {
+            val knownBbPaddingVariant = version == Version.BB_V4 && declaredSize == 0x0420
+            result.addProblem(
+                if (lenient || knownBbPaddingVariant) Severity.Warning else Severity.Error,
+                "QST chunk $chunkNo declares size 0x${declaredSize.toString(16)} instead of 0x${expectedSize.toString(16)}.",
+            )
+            if (!lenient && !knownBbPaddingVariant) return result.failure()
         }
 
         val fileName = cursor.stringAscii(16, nullTerminated = true, dropRemaining = true)
@@ -419,12 +516,25 @@ private fun parseFiles(
                 file.name,
                 header?.name,
                 file.cursor.seekStart(0).buffer(),
+                header?.xboxFields,
+                header?.rawFilename,
+                header?.rawName,
             )
         }
     )
 }
 
 fun writeQst(qst: QstContent): Buffer {
+    // A full final chunk never signals completion to PSO clients. This extra
+    // transfer byte is safe only for PRS/DLQ, whose decoders stop before it.
+    val files = qst.files.map { file ->
+        if (!qst.terminalChunkForExactMultiple || file.data.size % CHUNK_BODY_SIZE != 0) file else {
+            val data = Buffer.withSize(file.data.size + 1)
+            file.data.copyInto(data)
+            QstContainedFile(file.id, file.filename, file.questName, data, file.xboxFields,
+                file.rawHeaderFilename, file.rawQuestName)
+        }
+    }
     val fileHeaderSize: Int
     val chunkSize: Int
 
@@ -432,7 +542,7 @@ fun writeQst(qst: QstContent): Buffer {
         Version.DC_NTE, Version.DC_V1, Version.DC_V2,
         Version.GC_NTE, Version.GC_V3,
         Version.PC_NTE, Version.PC_V2 -> {
-            fileHeaderSize = DC_GC_PC_HEADER_SIZE
+            fileHeaderSize = if (qst.xbox) XBOX_HEADER_SIZE else DC_GC_PC_HEADER_SIZE
             chunkSize = DC_GC_PC_CHUNK_SIZE
         }
         Version.BB_V4 -> {
@@ -441,15 +551,16 @@ fun writeQst(qst: QstContent): Buffer {
         }
     }
 
-    val totalSize = qst.files.sumOf {
+    val totalSize = files.sumOf {
         fileHeaderSize + ceil(it.data.size.toDouble() / CHUNK_BODY_SIZE).toInt() * chunkSize
     }
 
     val buffer = Buffer.withCapacity(totalSize)
     val cursor = buffer.cursor()
 
-    writeFileHeaders(cursor, qst.files, qst.version, qst.online, fileHeaderSize)
-    writeFileChunks(cursor, qst.files, qst.version)
+    require(!qst.xbox || qst.version == Version.GC_V3)
+    writeFileHeaders(cursor, files, qst.version, qst.online, fileHeaderSize)
+    writeFileChunks(cursor, files, qst.version, qst.online)
 
     check(cursor.position == totalSize) {
         "Expected a final file size of $totalSize, but got ${cursor.position}."
@@ -499,11 +610,11 @@ private fun writeFileHeaders(
                 cursor.writeUByte((if (online) ONLINE_QUEST else DOWNLOAD_QUEST).toUByte())
                 cursor.writeUByte(fileId?.toUByte() ?: 0u)
                 cursor.writeUShort(headerSize.toUShort())
-                cursor.writeStringAscii(file.questName ?: file.filename, 32)
+                cursor.writeStringAscii(preservedHeaderString(file.rawQuestName, file.questName ?: file.filename), 32)
                 cursor.writeByte(0)
                 cursor.writeByte(0)
                 cursor.writeByte(0)
-                cursor.writeStringAscii(file.filename, 16)
+                cursor.writeStringAscii(preservedHeaderString(file.rawHeaderFilename, file.filename), 16)
                 cursor.writeByte(0)
                 cursor.writeInt(file.data.size)
             }
@@ -512,9 +623,9 @@ private fun writeFileHeaders(
                 cursor.writeUByte((if (online) ONLINE_QUEST else DOWNLOAD_QUEST).toUByte())
                 cursor.writeUByte(fileId?.toUByte() ?: 0u)
                 cursor.writeUShort(headerSize.toUShort())
-                cursor.writeStringAscii(file.questName ?: file.filename, 32)
+                cursor.writeStringAscii(preservedHeaderString(file.rawQuestName, file.questName ?: file.filename), 32)
                 cursor.writeInt(0)
-                cursor.writeStringAscii(file.filename, 16)
+                cursor.writeStringAscii(preservedHeaderString(file.rawHeaderFilename, file.filename), 16)
                 cursor.writeInt(file.data.size)
             }
 
@@ -522,9 +633,9 @@ private fun writeFileHeaders(
                 cursor.writeUShort(headerSize.toUShort())
                 cursor.writeUByte((if (online) ONLINE_QUEST else DOWNLOAD_QUEST).toUByte())
                 cursor.writeUByte(fileId?.toUByte() ?: 0u)
-                cursor.writeStringAscii(file.questName ?: file.filename, 32)
+                cursor.writeStringAscii(preservedHeaderString(file.rawQuestName, file.questName ?: file.filename), 32)
                 cursor.writeInt(0)
-                cursor.writeStringAscii(file.filename, 16)
+                cursor.writeStringAscii(preservedHeaderString(file.rawHeaderFilename, file.filename), 16)
                 cursor.writeInt(file.data.size)
             }
 
@@ -533,13 +644,22 @@ private fun writeFileHeaders(
                 cursor.writeUShort((if (online) ONLINE_QUEST else DOWNLOAD_QUEST).toUShort())
                 cursor.writeUShort(fileId?.toUShort() ?: 0u)
                 repeat(38) { cursor.writeByte(0) }
-                cursor.writeStringAscii(file.filename, 16)
+                cursor.writeStringAscii(preservedHeaderString(file.rawHeaderFilename, file.filename), 16)
                 cursor.writeInt(file.data.size)
-                cursor.writeStringAscii(file.questName ?: file.filename, 24)
+                cursor.writeStringAscii(preservedHeaderString(file.rawQuestName, file.questName ?: file.filename), 24)
             }
+        }
+        if (headerSize == XBOX_HEADER_SIZE) {
+            val fields = file.xboxFields ?: QstXboxFields("", 0, 0)
+            cursor.writeStringAscii(preservedHeaderString(fields.rawFilename, fields.filename), 16)
+            cursor.writeInt(fields.contentMeta)
+            cursor.writeInt(fields.unused)
         }
     }
 }
+
+private fun preservedHeaderString(raw: String?, value: String): String =
+    raw?.takeIf { it.substringBefore('\u0000') == value } ?: value
 
 private class FileToChunk(
     var no: Int,
@@ -551,6 +671,7 @@ private fun writeFileChunks(
     cursor: WritableCursor,
     files: List<QstContainedFile>,
     version: Version,
+    online: Boolean,
 ) {
     // Files are interleaved in chunks. Each chunk has a header, fixed-size data segment and a
     // trailer.
@@ -573,6 +694,7 @@ private fun writeFileChunks(
                         fileToChunk.no++,
                         fileToChunk.name,
                         version,
+                        online,
                     )
                 ) {
                     done++
@@ -601,27 +723,28 @@ private fun writeFileChunk(
     chunkNo: Int,
     name: String,
     version: Version,
+    online: Boolean,
 ): Boolean {
+    val command = if (online) 0x13 else 0xA7
     when (version) {
         Version.DC_NTE, Version.DC_V1, Version.DC_V2,
         Version.GC_NTE, Version.GC_V3,
         -> {
-            cursor.writeByte(0)
+            cursor.writeByte(command.toByte())
             cursor.writeUByte(chunkNo.toUByte())
-            cursor.writeShort(0)
+            cursor.writeShort(DC_GC_PC_CHUNK_SIZE.toShort())
         }
 
         Version.PC_NTE, Version.PC_V2 -> {
-            cursor.writeByte(0)
-            cursor.writeByte(0)
-            cursor.writeByte(0)
+            cursor.writeShort(DC_GC_PC_CHUNK_SIZE.toShort())
+            cursor.writeByte(command.toByte())
             cursor.writeUByte(chunkNo.toUByte())
         }
 
         Version.BB_V4 -> {
             cursor.writeByte(28)
             cursor.writeByte(4)
-            cursor.writeByte(19)
+            cursor.writeByte(command.toByte())
             cursor.writeByte(0)
             cursor.writeInt(chunkNo)
         }
@@ -645,3 +768,42 @@ private fun writeFileChunk(
 
     return data.hasBytesLeft()
 }
+
+// Download quests use the V2 stream cipher on the PRS payload, including on GC and Xbox.
+internal fun cryptDlq(data: Buffer, seed: Int) {
+    val cipher = PsoV2Random(seed.toUInt())
+    for (offset in 0 until data.size step 4) {
+        val key = cipher.next().toInt()
+        for (i in 0 until min(4, data.size - offset)) {
+            data.setByte(offset + i, (data.getByte(offset + i).toInt() xor (key ushr (8 * i))).toByte())
+        }
+    }
+}
+
+fun decodeQstFile(file: QstContainedFile, online: Boolean): PwResult<Buffer> {
+    val result = PwResult.build<Buffer>(logger)
+    val data = file.data
+    if (!online && data.size < 8) {
+        return result.addProblem(Severity.Error, "Download quest payload is missing its header.").failure()
+    }
+    val prs = if (online) data else data.slice(8, data.size - 8).also { cryptDlq(it, data.getInt(4)) }
+    val decoded = prsDecompress(prs.cursor())
+    result.addResult(decoded)
+    if (decoded !is Success) return result.failure()
+    val buffer = decoded.value.buffer()
+    if (!online && (data.getInt(0) < 0 || buffer.size != data.getInt(0))) {
+        return result.addProblem(Severity.Error, "Download quest decompressed size does not match its header.").failure()
+    }
+    return result.success(buffer)
+}
+
+private fun encodeDlq(data: Buffer, seed: Int): Buffer {
+    val compressed = world.phantasmal.psolib.compression.prs.prsCompress(data.cursor()).buffer()
+    cryptDlq(compressed, seed)
+    val out = Buffer.withSize(8 + compressed.size)
+    out.setInt(0, data.size).setInt(4, seed)
+    compressed.copyInto(out, 8)
+    return out
+}
+
+internal fun encodeQstDownload(data: Buffer, seed: Int): Buffer = encodeDlq(data, seed)
