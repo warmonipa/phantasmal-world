@@ -62,6 +62,26 @@ private val NPC51_TABLE: Map<Int, Array<NpcType?>> by lazy {
         null,                    // 15: CRASH
     )
 
+    // NPC51Name model order on both Episode I battle maps.
+    val battle = arrayOf<NpcType?>(
+        NpcType.ChaosBringer,    // 0: Dark Bringer
+        NpcType.Delsaber,        // 1
+        NpcType.SinowBeat,       // 2
+        NpcType.SinowGold,       // 3
+        NpcType.EvilShark,       // 4
+        NpcType.PalShark,        // 5
+        NpcType.GuilShark,       // 6
+        null,                    // 7: Small Hildebear
+        NpcType.Hildebear,       // 8
+        NpcType.Hildeblue,       // 9
+        NpcType.GrassAssassin,   // 10
+        null,                    // 11: Mini Grass Assassin
+        null,                    // 12: Temple column
+        null,                    // 13: invalid
+        null,                    // 14: invalid
+        null,                    // 15: invalid
+    )
+
     mapOf(
         // EP1 Forest 1
         1 to arrayOf(
@@ -253,6 +273,9 @@ private val NPC51_TABLE: Map<Int, Array<NpcType?>> by lazy {
             null,                    // 14: CRASH
             null,                    // 15: CRASH
         ),
+        // EP1 BA Spaceship / BA Palace
+        16 to battle,
+        17 to battle,
         // EP2 VR Temple Alpha (uses EP1 NpcTypes)
         19 to arrayOf(
             NpcType.RagRappy,        // 0: Rappy

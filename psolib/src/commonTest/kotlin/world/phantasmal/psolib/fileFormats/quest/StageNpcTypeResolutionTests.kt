@@ -11,6 +11,39 @@ import kotlin.test.assertNotEquals
  * via the NPC51 table, and that the resolved type matches the regular monster type.
  */
 class StageNpcTypeResolutionTests {
+    @Test
+    fun episode_one_battle_area_types_match_client_factories() {
+        val expected = setOf(
+            NpcType.NpcEnemy,
+            NpcType.Hildebear, NpcType.Hildeblue,
+            NpcType.GrassAssassin,
+            NpcType.EvilShark, NpcType.PalShark, NpcType.GuilShark,
+            NpcType.SinowBeat, NpcType.SinowGold,
+            NpcType.Delsaber, NpcType.ChaosBringer,
+        )
+        for (areaId in listOf(16, 17)) {
+            assertEquals(
+                expected,
+                NpcType.VALUES.filter { (it.episode == null || it.episode == Episode.I) && areaId in it.areaIds }.toSet(),
+                "Episode I area $areaId",
+            )
+        }
+    }
+
+    @Test
+    fun episode_one_battle_stage_npcs_use_their_own_model_table() {
+        val expected = listOf(
+            NpcType.ChaosBringer, NpcType.Delsaber,
+            NpcType.SinowBeat, NpcType.SinowGold,
+            NpcType.EvilShark, NpcType.PalShark, NpcType.GuilShark,
+            null, NpcType.Hildebear, NpcType.Hildeblue,
+            NpcType.GrassAssassin, null, null,
+        )
+        for (mapId in listOf(16, 17)) {
+            assertEquals(expected, (0..12).map { resolveStageNpc(mapId, it) })
+            assertEquals(null, resolveStageNpc(mapId, 13))
+        }
+    }
 
     /**
      * Create a raw StageNPC with independent logical-floor and resolved map-area identities.

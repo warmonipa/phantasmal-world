@@ -237,6 +237,12 @@ Version also decides rare-variant rules: Rappy rarity is `param6 & 1` on BB and 
 elsewhere; a Pouilly Slime is forced by DAT `param7` bit 0 on DC/PC/GC, while BB ignores the map
 fields (the server rolls rarity), so the BB entity palette does not offer Pouilly Slime.
 
+The NPC palette lists only the types the client can construct in the current area. The Episode I
+battle maps BA Spaceship and BA Palace share one enemy table (pso-decomp `EnemyFactoryTables.cpp`):
+Hildebear/Hildeblue, Grass Assassin, Evil/Pal/Guil Shark, Sinow Beat/Gold, Delsaber, Chaos Bringer
+and NPC Enemy (0x33), with no town NPCs or bosses. An NPC Enemy's subtype selects the monster from
+the per-map NPC51 table in `StageNpcMapping.kt`.
+
 Viewer geometry, textures, and animations have independent request revisions. Results and failures
 may update only the outputs their request still owns; disposal invalidates all pending work.
 Local imports also check the content revision so newer selections or imports supersede older file
