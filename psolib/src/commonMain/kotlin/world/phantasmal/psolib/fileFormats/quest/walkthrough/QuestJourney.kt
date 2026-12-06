@@ -46,30 +46,21 @@ sealed class FloorTransition {
     data class Script(override val toFloorId: Int) : FloorTransition()
 }
 
-fun QuestObject.playerSetSlot(): Int = data.getFloat(40).roundToInt()
+/** Client compares the rounded float at offset 40 with IDs 0–3. */
+fun playerSetClientId(slot: Float): Int? =
+    if (slot.isFinite()) slot.roundToInt().takeIf { it in 0..3 } else null
 
-/** Only the low 16 bits are meaningful: some quests store 65536 for a forward Player Set. */
-fun QuestObject.playerSetReturnFlag(): Int = data.getInt(52) and 0xFFFF
+fun QuestObject.playerSetSlot(): Int? = playerSetClientId(data.getFloat(40))
 
-/**
- * The Player Sets of [clientId]. Most quests number slots 0–3, but some floors number them 1–4;
- * when a floor's Player Sets with one Arrival type use exactly slots 1–4, client c uses slot c + 1.
- */
+/** The full arrival type stored in the Player Set. */
+fun QuestObject.playerSetReturnFlag(): Int = data.getInt(52)
+
+/** Player Set slots match client IDs directly. */
 fun playerSetsForClient(objects: List<QuestObject>, clientId: Int): List<QuestObject> =
-    objects
-        .filter { it.type == ObjectType.PlayerSet }
-        .groupBy { it.floorId to it.playerSetReturnFlag() }
-        .values
-        .flatMap { group ->
-            val slots = group.mapTo(mutableSetOf()) { it.playerSetSlot() }
-            val slot = if (slots == ONE_BASED_SLOTS) clientId + 1 else clientId
-            group.filter { it.playerSetSlot() == slot }
-        }
+    objects.filter { it.type == ObjectType.PlayerSet && it.playerSetSlot() == clientId }
 
-private val ONE_BASED_SLOTS = setOf(1, 2, 3, 4)
-
-/** The Player set ID a Quest Warp lands on (`float@40`). */
-fun QuestObject.questWarpPlayerSetId(): Int = data.getFloat(40).roundToInt()
+/** The Quest Warp arrival type; values below 2 do not override normal floor direction. */
+fun QuestObject.questWarpArrivalType(): Int = data.getFloat(40).toInt()
 
 /**
  * The floor this object leads to, or null if it is not a floor exit. [areaId] is the map area the
@@ -421,7 +412,7 @@ fun planQuestJourney(
             val questWarp = (transitions[index - 1] as? FloorTransition.Exit)
                 ?.exits?.firstOrNull { it.type == ObjectType.QuestWarp }
             val returnFlag = when {
-                questWarp != null -> questWarp.questWarpPlayerSetId()
+                questWarp != null && questWarp.questWarpArrivalType() > 1 -> questWarp.questWarpArrivalType()
                 floorId == 0 || (from != 0 && from > floorId) -> 1
                 else -> 0
             }

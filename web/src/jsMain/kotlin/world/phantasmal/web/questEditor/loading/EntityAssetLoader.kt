@@ -24,6 +24,7 @@ import world.phantasmal.web.core.models.ObjectVisualClass
 import world.phantasmal.web.core.models.objectVisualClass
 import world.phantasmal.web.core.rendering.conversion.DEFAULT_TEXTURE_ANISOTROPY
 import world.phantasmal.web.core.rendering.conversion.ninjaObjectToInstancedMesh
+import world.phantasmal.web.core.rendering.conversion.ninjaObjectToSkinnedMesh
 import world.phantasmal.web.core.rendering.disposeObject3DResources
 import world.phantasmal.web.externals.three.*
 import world.phantasmal.web.shared.dto.SectionId
@@ -37,6 +38,8 @@ private val logger = KotlinLogging.logger {}
 
 /** Supplies independently owned instanced meshes to Quest Editor renderers. */
 interface EntityMeshLoader {
+    suspend fun loadPlayerSetMesh(): InstancedMesh = loadInstancedMesh(ObjectType.PlayerSet, null)
+
     suspend fun loadInstancedMesh(
         type: EntityType,
         model: Int?,
@@ -73,6 +76,13 @@ class EntityAssetLoader internal constructor(
         )
     )
 
+    private val playerSetMeshCache = addDisposable(
+        LoadingCache<Int, InstancedMesh>(
+            { loadPlayerSetCharacterMesh() },
+            ::disposeObject3DResources,
+        )
+    )
+
     private val instancedMeshCache = addDisposable(
         LoadingCache<EntityMeshKey, InstancedMesh>(
             { key ->
@@ -99,6 +109,61 @@ class EntityAssetLoader internal constructor(
         return cloneInstancedMeshWithOwnedResources(instancedMeshCache.get(
             EntityMeshKey(type, normalizedModel, ultimate, normalizedVariant)
         ))
+    }
+
+    override suspend fun loadPlayerSetMesh(): InstancedMesh = try {
+        cloneInstancedMeshWithOwnedResources(playerSetMeshCache.get(0))
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        logger.warn(e) { "Couldn't load the Player Set character; using the editor marker." }
+        loadInstancedMesh(ObjectType.PlayerSet, null).apply {
+            userData.asDynamic().playerSetFallback = true
+        }
+    }
+
+    /** The body/head bind pose is the same relaxed stance used by script NPCs. */
+    private suspend fun loadPlayerSetCharacterMesh(): InstancedMesh {
+        val charClass = CharacterClass.HUmar
+        val ninjaObject = characterClassAssetLoader.loadNinjaObject(charClass, headStyle = 0, hairStyle = -1)
+        val skinned = ninjaObjectToSkinnedMesh(
+            ninjaObject,
+            emptyList(),
+            defaultMaterial = MeshLambertMaterial(obj { color = Color(0xFFFFFF); side = DoubleSide }),
+            boundingVolumes = true,
+        )
+        skinned.updateMatrixWorld(true)
+
+        val geometry = skinned.geometry.clone()
+        val position = geometry.asDynamic().getAttribute("position")
+        val normal = geometry.asDynamic().getAttribute("normal")
+        val base = Vector3()
+        val tip = Vector3()
+        val posedBase = Vector3()
+        val posedTip = Vector3()
+        for (i in 0 until position.count.unsafeCast<Int>()) {
+            base.set(position.getX(i), position.getY(i), position.getZ(i))
+            tip.set(normal.getX(i), normal.getY(i), normal.getZ(i)).add(base)
+            posedBase.copy(base)
+            posedTip.copy(tip)
+            skinned.asDynamic().applyBoneTransform(i, posedBase)
+            skinned.asDynamic().applyBoneTransform(i, posedTip)
+            position.setXYZ(i, posedBase.x, posedBase.y, posedBase.z)
+            posedTip.sub(posedBase).normalize()
+            normal.setXYZ(i, posedTip.x, posedTip.y, posedTip.z)
+        }
+        position.needsUpdate = true
+        normal.needsUpdate = true
+        // The raw HUmar head's face projects toward +Z; preserve that forward axis.
+        geometry.computeBoundingBox()
+        geometry.computeBoundingSphere()
+        disposeObject3DResources(skinned)
+        return InstancedMesh(geometry, MeshLambertMaterial(obj {
+            color = Color(0xFFFFFF)
+            side = DoubleSide
+        }), 300).apply {
+            count = 0
+            name = "PlayerSetMannequin"
+        }
     }
 
     override suspend fun loadScriptNpcMesh(

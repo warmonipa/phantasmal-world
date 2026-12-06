@@ -38,6 +38,8 @@ class EntityMeshManager(
 ) : DisposableContainer() {
     private val scope = addDisposable(DisposableSupervisedScope(this::class, Dispatchers.Main))
 
+    private val playerSetMarkers = PlayerSetMarkers(renderContext)
+
     private val directionIndicators = addDisposable(
         EntityDirectionIndicatorContainer(questEditorUiStore.showEntityDirections).also {
             renderContext.helpers.add(it.mesh)
@@ -50,7 +52,9 @@ class EntityMeshManager(
     private val entityMeshCache = addDisposable(
         LoadingCache<TypeAndModel, EntityInstanceContainer>(
             { (type, model, ultimate, renderVariant, scriptNpcTemplate) ->
-                val mesh = if (scriptNpcTemplate != null && type is NpcType) {
+                val mesh = if (type == ObjectType.PlayerSet) {
+                    entityMeshLoader.loadPlayerSetMesh()
+                } else if (scriptNpcTemplate != null && type is NpcType) {
                     entityMeshLoader.loadScriptNpcMesh(scriptNpcTemplate, type, ultimate)
                 } else {
                     entityMeshLoader.loadInstancedMesh(
@@ -150,6 +154,7 @@ class EntityMeshManager(
 
     override fun dispose() {
         removeAll()
+        playerSetMarkers.dispose()
         renderContext.helpers.remove(directionIndicators.mesh)
         renderContext.entities.remove(destinationInstanceContainer.mesh)
         renderContext.helpers.remove(warpLines)
@@ -162,7 +167,7 @@ class EntityMeshManager(
     }
 
     fun add(entity: QuestEntityModel<*, *>) {
-        if (directionIndicators.getInstance(entity) == null) {
+        if (entity.type != ObjectType.PlayerSet && directionIndicators.getInstance(entity) == null) {
             directionIndicators.addInstance(entity)
         }
 
@@ -185,6 +190,8 @@ class EntityMeshManager(
                         retryAfterRenderKeyChange(entity)
                         return@launch
                     }
+
+                    if (entity is QuestObjectModel) playerSetMarkers.add(entity)
 
                     if (entity == questEditorStore.selectedEntity.value) {
                         markSelected(instance)
@@ -220,6 +227,7 @@ class EntityMeshManager(
 
         detachMarkersFor(entity)
         directionIndicators.removeInstance(entity)
+        if (entity is QuestObjectModel) playerSetMarkers.remove(entity)
 
         entityMeshCache.getIfPresentNow(renderKey(entity))?.removeInstance(entity)
 
@@ -242,6 +250,7 @@ class EntityMeshManager(
 
         destinationInstanceContainer.clearInstances()
         directionIndicators.clearInstances()
+        playerSetMarkers.clear()
     }
 
     private fun retryAfterRenderKeyChange(entity: QuestEntityModel<*, *>) {

@@ -96,29 +96,43 @@ class QuestJourneyTests {
     }
 
     @Test
-    fun return_flag_uses_only_the_low_16_bits() {
-        val start = playerSet(0, 0, 65536)
-
-        val journey = plan(
-            listOf(start, playerSet(1, 0, 0)),
-            mainWarpAreas = setOf(1),
-        )
-
-        assertSame(start, journey.visits.first().arrival)
-        assertEquals(listOf(0, 1), journey.visits.map { it.floorId })
+    fun arrival_type_preserves_all_bits() {
+        assertEquals(65536, playerSet(0, 0, 65536).playerSetReturnFlag())
     }
 
     @Test
-    fun one_based_slot_ids_on_a_floor_are_shifted_to_client_ids() {
-        val oneBased = (1..4).map { playerSet(2, slot = it, returnFlag = 0) }
-        val objects = listOf(playerSet(1, 0, 0), playerSet(1, 3, 0), teleporter(1, 2)) + oneBased
+    fun player_slots_match_client_ids_without_shifting() {
+        val sets = (1..4).map { playerSet(2, slot = it, returnFlag = 0) }
+        assertEquals(emptyList(), playerSetsForClient(sets, 0))
+        assertEquals(listOf(sets[2]), playerSetsForClient(sets, 3))
+    }
 
-        assertSame(oneBased[0], plan(objects, clientId = 0).visits[1].arrival)
-        assertSame(oneBased[3], plan(objects, clientId = 3).visits[1].arrival)
-        assertEquals(
-            listOf(oneBased[3]),
-            playerSetsForClient(objects, 3).filter { it.floorId == 2 },
-        )
+    @Test
+    fun player_slots_round_stock_floats_and_reject_invalid_values() {
+        val sets = listOf(1.0000002f, 2.0000005f, 3.0000007f).map { slot ->
+            playerSet(2, 0, 0).apply { data.setFloat(40, slot) }
+        }
+        for ((index, set) in sets.withIndex()) {
+            assertEquals(index + 1, set.playerSetSlot())
+            assertEquals(listOf(set), playerSetsForClient(sets, index + 1))
+        }
+        assertEquals(null, playerSetClientId(Float.NaN))
+        assertEquals(null, playerSetClientId(Float.POSITIVE_INFINITY))
+        assertEquals(null, playerSetClientId(-1f))
+        assertEquals(null, playerSetClientId(4f))
+    }
+
+    @Test
+    fun quest_warp_zero_and_one_follow_floor_direction() {
+        for (type in listOf(0f, 1f)) {
+            val target = playerSet(2, 0, 0)
+            val warp = QuestObject(ObjectType.QuestWarp, 1).apply {
+                data.setFloat(40, type)
+                data.setInt(52, 2)
+            }
+            val journey = plan(listOf(playerSet(1, 0, 0), target, playerSet(2, 0, 1), warp))
+            assertSame(target, journey.visits[1].arrival)
+        }
     }
 
     @Test

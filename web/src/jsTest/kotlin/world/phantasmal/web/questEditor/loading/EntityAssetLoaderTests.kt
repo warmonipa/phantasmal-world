@@ -26,6 +26,31 @@ import kotlin.test.assertTrue
 
 class EntityAssetLoaderTests : WebTestSuite {
     @Test
+    fun player_set_loads_untextured_humar_body_and_head_without_hair() = testAsync {
+        val delegate = AssetLoader(basePath = "/assets")
+        val requested = mutableListOf<String>()
+        val loader = EntityAssetLoader { path ->
+            requested.add(path)
+            delegate.loadArrayBuffer(path)
+        }
+        try {
+            val mesh = loader.loadPlayerSetMesh()
+            try {
+                assertEquals("PlayerSetMannequin", mesh.name)
+                assertTrue((mesh.geometry.asDynamic().attributes.position.count as Int) > 0)
+                assertTrue("/player/HUmarBody.nj" in requested, requested.toString())
+                assertTrue("/player/HUmarHead0.nj" in requested, requested.toString())
+                assertFalse(requested.any { "Hair" in it || "Accessory" in it || it.endsWith(".afs") }, requested.toString())
+                assertTrue(textureImages(mesh).isEmpty())
+            } finally {
+                disposeObject3DResources(mesh)
+            }
+        } finally {
+            loader.dispose()
+        }
+    }
+
+    @Test
     fun vol_opt_parts_load_real_textured_geometry() = testAsync {
         val loader = EntityAssetLoader(AssetLoader(basePath = "/assets"))
         try {

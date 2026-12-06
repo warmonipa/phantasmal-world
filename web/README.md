@@ -417,12 +417,14 @@ the Ragol warp destinations that game progress opens (the first floor of each re
 quest runs `clear_mainwarp` on it). A floor whose entrance the journey passed but could not return
 to is reported as an alternative branch (e.g. a menu choice between courses).
 
-A client arrives on a floor at its Player Set with Arrival type 0 going forward and Arrival type 1
-coming back from a later floor (Quest Warps name their Player Set; quests that disable telepipes
-often omit Arrival type 1 sets, in which case the other flag is used); Arrival types use the low 16
-bits and floors that number slots 1–4 map client c to slot c + 1. On a floor without Player Sets
-the client appears at the floor's exit back to where it came from. Challenge quests visit their
-floors in ascending order.
+A client normally arrives at its Player Set with Arrival type 0 when advancing from the previous
+floor and type 1 when returning from a later floor. A Quest Warp's target arrival type selects a
+matching Player Set only when its value is at least 2. The editor matches the rounded Player Set
+slot to the client ID 0–3 and compares the full 32-bit arrival type, following the client behavior.
+When the matching type is absent, the journey may infer another landing point and reports that
+inference; the client does not guarantee it. On a floor without Player Sets the editor infers an
+arrival at the exit back to the previous floor. Telepipe return positions saved by the client are
+not represented by this floor graph. Challenge quests visit their floors in ascending order.
 
 **Floor route** (`WalkthroughRoutePlanner`, walkable collision of the visible floor). Each visit
 to a visible floor is planned from its arrival to the exit leading to the journey's next floor;
@@ -514,6 +516,34 @@ classification so model availability cannot drift between them. The yellow cylin
 generic fallback representation for the non-static classes until each class receives a dedicated
 editor marker.
 
+Player Sets use a shared, untextured HUmar body and head mesh in the relaxed bind pose used by
+script NPCs. Hair and accessories are omitted, and one Lambert material gives the whole figure
+its slot color with lighting. HUmar has a plain human outline; casts have mechanical details and
+other player classes have more distinctive costume silhouettes. The figure is a marker, not an NPC.
+The client rounds the float at offset 40 before comparing it with client IDs 0–3; stock values such
+as 1.0000002, 2.0000005, and 3.0000007 identify players 2, 3, and 4.
+
+Player Set marker legend:
+
+| Part | Meaning | Color |
+| --- | --- | --- |
+| Figure | P1 / P2 / P3 / P4 | Red `#FF4040` / green `#40FF40` / yellow `#FFFF40` / blue `#4080FF` |
+| Figure | Invalid or non-finite slot | Gray `#999999` |
+| Ground arrow | Forward arrival (type 0) | Cyan `#00E5FF` |
+| Ground arrow | Return arrival (type 1) | Orange `#FF8C00` (complement of Forward) |
+| Ground arrow | Quest-warp arrival (type 2–65535) | White `#FFFFFF` |
+| Ground arrow | Negative or above 65535 (invalid) | Dark gray `#555555` |
+
+Arrival type 65536 was copied from DC prototype data into two default quest templates; the client
+never matches it, so the templates now use type 0 like the released Pioneer II maps.
+
+The short ground arrow points in the entity's facing direction. Figure and arrow colors, position,
+and facing update with property edits and undo/redo. The property panel shows the numeric arrival
+type; the 3D view has no overhead text. If the character asset fails to load, the editor logs a
+warning and uses the generic cylinder.
+
+The untextured bind-pose figure is a prototype marker and may show visible mesh artifacts.
+
 Object IDs, names, and visual semantics follow newserv's `Map.cc` definitions as the authoritative
 cross-version reference; qedit labels are reference material only. In particular, `0x0180` is the
 Lobby Game Menu Collision, `0x0212` is Seagull, `0x0213` is Jungle Design, and `0x02BA` is Quest
@@ -535,10 +565,11 @@ quest floor.
 
 `StaticModel` objects normally render their loaded asset and are not included in the table. A
 non-static class, or a static asset that loads but contains no usable geometry, falls back to the
-yellow cylinder. A missing asset or load failure remains an error instead of silently becoming a
-marker. Consequently, a yellow cylinder means "no usable static model was rendered"; it does not by
+yellow cylinder. A missing static asset or load failure remains an error instead of silently becoming a
+marker. Consequently, a yellow cylinder usually means "no usable static model was rendered"; it does not by
 itself mean that the game object is invisible. The number and placement of yellow cylinders in a
-scene depend on the object instances in the loaded quest and floor.
+scene depend on the object instances in the loaded quest and floor. Player Sets also use that
+fallback when their character asset fails to load.
 
 ## Quest Editor Box Items
 

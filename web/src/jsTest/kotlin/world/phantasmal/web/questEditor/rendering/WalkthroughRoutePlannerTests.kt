@@ -1066,6 +1066,20 @@ class WalkthroughRoutePlannerTests : WebTestSuite {
     }
 
     @Test
+    fun same_floor_quest_warp_without_explicit_type_does_not_guess_a_destination() = testAsync {
+        val destination = playerSet(1, 0, 80.0).apply { entity.data.setInt(52, 1) }
+        val warp = createQuestObjectModel(ObjectType.QuestWarp, 1).apply {
+            entity.data.setFloat(40, 1f)
+            entity.data.setInt(52, 1)
+            setWorldPosition(Vector3(10.0, 0.0, 0.0))
+        }
+        val quest = createQuestModel(objects = listOf(playerSet(1, 0, 0.0), destination, warp, eventCollision(1, 90.0)))
+        val route = plan(quest, setOf(1), clientId = 0)
+        assertTrue(route.segments.none { it.jump })
+        assertTrue(route.diagnostics.any { it.contains("destination is unknown") })
+    }
+
+    @Test
     fun tower_progression_is_one_path_without_door_or_side_branch_fan_out() = testAsync {
         val roomOrder = listOf(7, 1, 2, 3, 4, 5, 6, 8)
         val corridor = roomOrder.mapIndexed { index, roomId ->

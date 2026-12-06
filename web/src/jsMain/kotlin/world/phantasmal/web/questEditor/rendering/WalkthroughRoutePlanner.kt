@@ -23,7 +23,7 @@ import world.phantasmal.psolib.fileFormats.quest.walkthrough.exitDestinationFloo
 import world.phantasmal.psolib.fileFormats.quest.walkthrough.planQuestJourney
 import world.phantasmal.psolib.fileFormats.quest.walkthrough.playerSetReturnFlag
 import world.phantasmal.psolib.fileFormats.quest.walkthrough.playerSetsForClient
-import world.phantasmal.psolib.fileFormats.quest.walkthrough.questWarpPlayerSetId
+import world.phantasmal.psolib.fileFormats.quest.walkthrough.questWarpArrivalType
 import world.phantasmal.psolib.fileFormats.quest.walkthrough.usesChallengeModeScript
 import world.phantasmal.web.questEditor.models.QuestEventActionModel
 import world.phantasmal.web.questEditor.models.QuestModel
@@ -462,7 +462,11 @@ private suspend fun planFloor(
             continue
         }
         if (obj.type == ObjectType.QuestWarp && obj.entity.data.getInt(52) == floorId) {
-            val sourceType = obj.entity.questWarpPlayerSetId()
+            val sourceType = obj.entity.questWarpArrivalType()
+            if (sourceType <= 1) {
+                diagnostics += "Floor $floorId: Quest Warp arrival type $sourceType follows floor direction; its destination is unknown."
+                continue
+            }
             val destinationPlayerSet = clientPlayerSets
                 .firstOrNull { it.playerSetReturnFlag() == sourceType }
                 ?.let { set -> objects.first { it.entity === set } }

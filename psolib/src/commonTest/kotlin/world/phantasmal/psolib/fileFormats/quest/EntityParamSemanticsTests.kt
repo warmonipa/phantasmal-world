@@ -91,8 +91,9 @@ class EntityParamSemanticsTests : LibTestSuite {
 
     @Test
     fun player_set_exposes_player_slot_and_arrival_type() {
-        ObjectType.PlayerSet.prop(40).assertIs("Player slot", EntityPropType.F32, "client_id")
-        ObjectType.PlayerSet.prop(52).assertIs("Arrival type", EntityPropType.I32, "lower floor", "higher floor", "Not a boolean")
+        ObjectType.PlayerSet.prop(40).assertIs("Player slot", EntityPropType.F32, "Client ID 0 to 3", "rounds")
+        ObjectType.PlayerSet.prop(52).assertIs("Arrival type", EntityPropType.I32, "previous floor", "later floor", "Quest Warp", "Not a boolean")
+        ObjectType.QuestWarp.prop(40).assertIs("Target arrival type", EntityPropType.F32, "offset 52", "2 or greater")
         assertTrue(ObjectType.PlayerSet.properties.none { it.name == "Return flag" || it.name == "Slot ID" })
     }
 

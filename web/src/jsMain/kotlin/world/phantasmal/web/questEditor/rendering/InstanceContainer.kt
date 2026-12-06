@@ -69,6 +69,11 @@ abstract class InstanceContainer<Entity : QuestEntityModel<*, *>, Inst : Instanc
 
         for (i in index..instances.lastIndex) {
             mesh.instanceMatrix.copyAt(i, mesh.instanceMatrix, i + 1)
+            val colors = mesh.asDynamic().instanceColor
+            if (colors != null) {
+                colors.copyAt(i, colors, i + 1)
+                colors.needsUpdate = true
+            }
             instances[i].instanceIndex = i
         }
 

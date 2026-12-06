@@ -20,7 +20,7 @@ class QuestObjectWarpTests {
 
         assertEquals(standardProperties, ObjectType.Teleporter.properties.map { it.name })
         assertEquals(
-            listOf("Player set ID") + standardProperties,
+            listOf("Target arrival type") + standardProperties,
             ObjectType.QuestWarp.properties.map { it.name },
         )
         assertEquals(standardProperties, ObjectType.TeleporterEp2.properties.map { it.name })

@@ -1,6 +1,8 @@
 package world.phantasmal.web.questEditor.rendering
 
 import world.phantasmal.core.disposable.Disposable
+import world.phantasmal.psolib.fileFormats.quest.ObjectType
+import world.phantasmal.web.externals.three.Color
 import world.phantasmal.web.externals.three.InstancedMesh
 import world.phantasmal.web.externals.three.Object3D
 import world.phantasmal.web.questEditor.loading.entityTextureVariant
@@ -15,6 +17,16 @@ class EntityInstance(
     modelChanged: (instanceIndex: Int) -> Unit,
 ) : Instance<QuestEntityModel<*, *>>(entity, mesh, instanceIndex) {
     init {
+        if (entity.type == ObjectType.PlayerSet && entity is QuestObjectModel &&
+            mesh.userData.asDynamic().playerSetFallback != true) {
+            val slot = entity.properties.value.first { it.offset == 40 }
+            fun updateColor() {
+                mesh.asDynamic().setColorAt(this.instanceIndex, Color(playerSetColor(slot.value.value as Float)))
+                mesh.asDynamic().instanceColor.needsUpdate = true
+            }
+            updateColor()
+            addDisposables(slot.value.observeChange { updateColor() })
+        }
         addDisposables(
             *observeEntityRenderKey(entity) { modelChanged(this.instanceIndex) }.toTypedArray(),
             entity.worldPosition.observeChange { updateMatrix() },
@@ -24,7 +36,11 @@ class EntityInstance(
 
     override fun updateObjectMatrix(obj: Object3D) {
         obj.position.copy(entity.worldPosition.value)
-        obj.rotation.copy(entity.worldRotation.value)
+        if (entity.type == ObjectType.PlayerSet) {
+            obj.rotation.set(0.0, entity.worldRotation.value.y, 0.0)
+        } else {
+            obj.rotation.copy(entity.worldRotation.value)
+        }
         obj.updateMatrix()
     }
 }

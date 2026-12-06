@@ -1,5 +1,5 @@
-Object	PlayerSet	40	F32	Player slot	Player slot 0 to 3 (newserv client_id).
-Object	PlayerSet	52	I32	Arrival type	0 = arrive from the lower floor, 1 = return from the higher floor. Larger values are only used by quest area warps. Not a boolean.
+Object	PlayerSet	40	F32	Player slot	Client ID 0 to 3 (displayed as players 1 to 4). The client rounds this value when matching a landing point.
+Object	PlayerSet	52	I32	Arrival type	0 = advance from the previous floor, 1 = return from a later floor, 2 or greater = selected only by a Quest Warp with a matching Target arrival type. Not a boolean.
 Object	Particle	40	F32	Particle type	
 Object	Particle	44	F32	Param 2	
 Object	Particle	48	F32	Particle flags	Negative = 2, 2 = 8, 3 = 4, anything else = 0 (newserv TObjParticle).
@@ -79,7 +79,7 @@ Object	BossTeleporter	56	I32	Switch flag
 Object	ImageBoard	40	F32	Scale X	
 Object	ImageBoard	44	F32	Scale Y	
 Object	ImageBoard	48	F32	Scale Z	
-Object	QuestWarp	40	F32	Player set ID	
+Object	QuestWarp	40	F32	Target arrival type	Matches the destination Player Set's Arrival type (integer at offset 52). Only values 2 or greater force that landing point; 0 and 1 follow normal floor direction.
 Object	QuestWarp	52	I32	Destination floor	
 Object	QuestWarp	60	I32	Color	0 = blue, 1 = red.
 Object	Epilogue	60	I32	Color	

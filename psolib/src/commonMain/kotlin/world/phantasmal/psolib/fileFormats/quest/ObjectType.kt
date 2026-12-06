@@ -59,13 +59,13 @@ enum class ObjectType(
                 name = "Player slot",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Player slot 0 to 3 (newserv client_id).",
+                description = "Client ID 0 to 3 (displayed as players 1 to 4). The client rounds this value when matching a landing point.",
             ),
             EntityProp(
                 name = "Arrival type",
                 offset = 52,
                 type = EntityPropType.I32,
-                description = "0 = arrive from the lower floor, 1 = return from the higher floor. Larger values are only used by quest area warps. Not a boolean.",
+                description = "0 = advance from the previous floor, 1 = return from a later floor, 2 or greater = selected only by a Quest Warp with a matching Target arrival type. Not a boolean.",
             ),
         ),
     ),
@@ -608,7 +608,12 @@ enum class ObjectType(
         ),
         typeId = 27,
         properties = listOf(
-            EntityProp(name = "Player set ID", offset = 40, type = EntityPropType.F32),
+            EntityProp(
+                name = "Target arrival type",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Matches the destination Player Set's Arrival type (integer at offset 52). Only values 2 or greater force that landing point; 0 and 1 follow normal floor direction.",
+            ),
             EntityProp(name = "Destination floor", offset = 52, type = EntityPropType.I32),
             EntityProp(
                 name = "Color",
