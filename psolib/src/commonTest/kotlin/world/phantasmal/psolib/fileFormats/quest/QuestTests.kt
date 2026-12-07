@@ -44,6 +44,18 @@ class QuestTests : LibTestSuite {
     }
 
     @Test
+    fun item_light_uses_the_client_effect_id() = test {
+        val light = QuestObject(ObjectType.ItemLight, floorId = 4).apply {
+            id = 19
+            data.setFloat(40, 30f) // Radius is not an effect selector.
+        }
+        val spawn = getQuestParticleSpawns(BytecodeIr(emptyList()), listOf(light), emptyList()).single()
+        assertEquals(0x1CA, spawn.particleId)
+        assertEquals(setOf(4), spawn.executionFloorIds)
+        assertEquals(0x0016, (spawn.source as ParticleSpawnSource.DatObject).objectTypeId)
+    }
+
+    @Test
     fun parseBinDatToQuest_with_towards_the_future() = testAsync {
         val result = parseBinDatToQuest(readFile("/quests/ep1/vr/towards the future.bin"), readFile("/quests/ep1/vr/towards the future.dat"))
 

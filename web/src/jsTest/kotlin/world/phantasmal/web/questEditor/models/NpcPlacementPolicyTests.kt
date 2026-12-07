@@ -3,6 +3,7 @@ package world.phantasmal.web.questEditor.models
 import world.phantasmal.psolib.Episode
 import world.phantasmal.cell.observeNow
 import world.phantasmal.psolib.buffer.Buffer
+import world.phantasmal.psolib.fileFormats.ninja.angleToRad
 import world.phantasmal.psolib.fileFormats.quest.NPC_BYTE_SIZE
 import world.phantasmal.psolib.fileFormats.quest.NpcType
 import world.phantasmal.psolib.fileFormats.quest.QuestNpc
@@ -98,6 +99,24 @@ class NpcPlacementPolicyTests : WebTestSuite {
 
         assertEquals(NpcType.Epsilon, model.type)
         assertEquals(41.0, model.worldPosition.value.y)
+    }
+
+    @Test
+    fun stage_npc_subtype_rotation_edit_refreshes_the_resolved_monster() = test {
+        val data = Buffer.withSize(NPC_BYTE_SIZE).apply {
+            setShort(0, 0x33)
+            setInt(32, 9)
+        }
+        val npc = QuestNpc(Episode.II, floorId = 17, data = data).apply { mapAreaId = 17 }
+        val model = QuestNpcModel(npc, waveId = 0, NpcPlacementPolicy())
+        val revision = model.resolvedTypeRevision.value
+        assertEquals(NpcType.Epsilon, model.type)
+
+        model.setRotation(euler(angleToRad(8).toDouble(), 0.0, 0.0))
+
+        assertEquals(8, npc.data.getInt(32))
+        assertEquals(NpcType.Delbiter, model.type)
+        assertEquals(revision + 1, model.resolvedTypeRevision.value)
     }
 
     private fun WebTestContext.room(y: Double) = RoomModel(

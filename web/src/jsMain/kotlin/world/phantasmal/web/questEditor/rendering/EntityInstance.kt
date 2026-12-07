@@ -27,6 +27,20 @@ class EntityInstance(
             updateColor()
             addDisposables(slot.value.observeChange { updateColor() })
         }
+        if (entity.type == ObjectType.LightCollision && entity is QuestObjectModel) {
+            val channels = (40..48 step 4).map { offset -> entity.properties.value.first { it.offset == offset } }
+            fun updateLightColor() {
+                fun channel(index: Int): Double {
+                    var value = channels[index].value.value as Float
+                    if (value >= 10000f) value -= 10000f
+                    return (if (value > 1f) value / 255f else value).coerceIn(0f, 1f).toDouble()
+                }
+                mesh.asDynamic().setColorAt(instanceIndex, Color(channel(0), channel(1), channel(2)))
+                mesh.asDynamic().instanceColor.needsUpdate = true
+            }
+            updateLightColor()
+            channels.forEach { channel -> addDisposables(channel.value.observeChange { updateLightColor() }) }
+        }
         addDisposables(
             *observeEntityRenderKey(entity) { modelChanged(this.instanceIndex) }.toTypedArray(),
             entity.worldPosition.observeChange { updateMatrix() },

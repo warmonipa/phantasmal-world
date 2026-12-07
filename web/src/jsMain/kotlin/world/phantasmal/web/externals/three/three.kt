@@ -608,6 +608,12 @@ external class PlaneGeometry(
     heightSegments: Double = definedExternally,
 ) : BufferGeometry
 
+external class BoxGeometry(
+    width: Double = definedExternally,
+    height: Double = definedExternally,
+    depth: Double = definedExternally,
+) : BufferGeometry
+
 external class ConeGeometry(
     radius: Double = definedExternally,
     height: Double = definedExternally,
@@ -774,6 +780,8 @@ external class Sprite(material: SpriteMaterial = definedExternally) : Object3D {
 external interface MeshLambertMaterialParameters : MaterialParameters {
     var color: Color
     var map: Texture?
+    var emissive: Color
+    var emissiveIntensity: Double
 }
 
 external class MeshLambertMaterial(

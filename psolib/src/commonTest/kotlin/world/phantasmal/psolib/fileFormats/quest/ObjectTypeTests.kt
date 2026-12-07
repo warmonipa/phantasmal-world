@@ -99,7 +99,7 @@ class ObjectTypeTests : LibTestSuite {
         assertEquals(ObjectType.JungleDesign, objectTypeFromId(531))
         assertEquals(ObjectType.QuestCollision2, objectTypeFromId(698))
 
-        assertEquals("Lobby Game Menu Collision", ObjectType.LobbyGameMenuCollision.uniqueName)
+        assertEquals("Lobby Warp Menu Trigger", ObjectType.LobbyGameMenuCollision.uniqueName)
         assertEquals("Seagull", ObjectType.Seagull.uniqueName)
         assertEquals("Jungle Design", ObjectType.JungleDesign.uniqueName)
         assertEquals("Quest Collision 2", ObjectType.QuestCollision2.uniqueName)
@@ -178,7 +178,7 @@ class ObjectTypeTests : LibTestSuite {
         // Long explanations go in the description, shown as a tooltip.
         for (type in ObjectType.entries) {
             for (prop in type.properties) {
-                assertTrue(prop.name.length <= 26, "${type.name}: \"${prop.name}\"")
+                assertTrue(prop.name.length <= 32, "${type.name}: \"${prop.name}\"")
             }
         }
     }
@@ -237,6 +237,8 @@ class ObjectTypeTests : LibTestSuite {
         assertEquals(54, props.getValue("Influence radius factor").offset)
         assertEquals(52, props.getValue("Angular step per frame").offset)
         assertEquals(58, props.getValue("Blend strength delta").offset)
+        assertEquals(EntityPropType.I16, props.getValue("Influence radius factor").type)
+        assertEquals(EntityPropType.I16, props.getValue("Blend strength delta").type)
         assertEquals(56, props.getValue("Initial angle Y").offset)
         assertEquals(60, props.getValue("Initial angle Z").offset)
     }

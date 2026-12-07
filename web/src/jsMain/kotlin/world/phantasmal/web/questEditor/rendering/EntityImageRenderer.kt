@@ -5,6 +5,7 @@ import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.url.URL
 import world.phantasmal.core.math.degToRad
 import world.phantasmal.psolib.fileFormats.quest.EntityType
+import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.web.core.instancesChanged
 import world.phantasmal.web.core.rendering.DisposableThreeRenderer
 import world.phantasmal.web.core.rendering.LEGACY_LIGHT_SCALE
@@ -12,6 +13,7 @@ import world.phantasmal.web.core.rendering.disposeObject3DResources
 import world.phantasmal.web.core.timesAssign
 import world.phantasmal.web.externals.three.*
 import world.phantasmal.web.questEditor.loading.EntityAssetLoader
+import world.phantasmal.web.questEditor.loading.MarkerColors
 import world.phantasmal.web.core.loading.LoadingCache
 import world.phantasmal.webui.DisposableContainer
 import world.phantasmal.webui.obj
@@ -47,21 +49,52 @@ class EntityImageRenderer(
         // render the final version on top of that. We do this to somewhat fix issues with
         // additive alpha blending on a transparent background.
 
-        val mesh = entityAssetLoader.loadInstancedMesh(type, model = null)
+        val mesh = if (type == ObjectType.PlayerSet) entityAssetLoader.loadPlayerSetMesh()
+                   else entityAssetLoader.loadInstancedMesh(type, model = null)
+        val telepipeFigure = if (type == ObjectType.TelepipeLocation)
+            entityAssetLoader.loadPlayerSetMesh() else null
+        val arrow = if (type == ObjectType.PlayerSet) Mesh(
+            createPlayerSetArrowGeometry(),
+            MeshBasicMaterial(obj { color = Color(PlayerSetMarkerColors.FORWARD); side = DoubleSide }),
+        ) else null
         val origMaterial = mesh.material
+        val markerColor = mesh.userData.asDynamic().markerColor as? Int
+        val decoration = markerColor?.let {
+            createHologramDecoration(
+                it,
+                mesh.userData.asDynamic().markerQuestion == true,
+                mesh.userData.asDynamic().markerSymbol as? Int,
+                markerNativeTexture(mesh),
+            )
+        }
 
         try {
             mesh.count = 1
             mesh.setMatrixAt(0, Matrix4())
+            if (type == ObjectType.PlayerSet) {
+                mesh.asDynamic().setColorAt(0, Color(PlayerSetMarkerColors.P1))
+            } else if (type == ObjectType.LightCollision) {
+                mesh.asDynamic().setColorAt(0, Color(MarkerColors.LIGHT))
+            }
             mesh.instancesChanged()
+            telepipeFigure?.let { figure ->
+                figure.count = 1
+                figure.setMatrixAt(0, Matrix4())
+                figure.asDynamic().setColorAt(0, Color(PlayerSetMarkerColors.P1))
+                figure.instancesChanged()
+            }
             scene.clear()
             scene.add(light, mesh)
+            decoration?.let { scene.add(it) }
+            arrow?.let { scene.add(it) }
+            telepipeFigure?.let { scene.add(it) }
 
             // Compute camera position.
             val bSphere = mesh.geometry.boundingSphere!!
             camera.position.copy(cameraPos)
-            camera.position *= bSphere.radius * cameraDistFactor
-            camera.lookAt(bSphere.center)
+            val figureSphere = telepipeFigure?.geometry?.boundingSphere
+            camera.position *= maxOf(bSphere.radius, figureSphere?.radius ?: 0.0) * cameraDistFactor
+            camera.lookAt(figureSphere?.center ?: bSphere.center)
 
             // Render the flat model.
             mesh.material = BACKGROUND_MATERIAL
@@ -77,6 +110,9 @@ class EntityImageRenderer(
             // Ensure we dispose the original material and not the background material.
             mesh.material = origMaterial
             disposeObject3DResources(mesh)
+            arrow?.let(::disposeObject3DResources)
+            telepipeFigure?.let(::disposeObject3DResources)
+            decoration?.let(::disposeObject3DResources)
         }
     }
 

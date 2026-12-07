@@ -10,7 +10,7 @@ class CreateEntityCommand(
     private val quest: QuestModel,
     private val entity: QuestEntityModel<*, *>,
 ) : Command {
-    override val description: String = "Add ${entity.type.name}"
+    override val description: String = "Add ${entity.type.uniqueName}"
 
     override fun execute() {
         questEditorStore.addEntity(quest, entity)

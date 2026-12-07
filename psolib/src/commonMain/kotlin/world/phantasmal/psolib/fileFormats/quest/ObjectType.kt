@@ -141,7 +141,7 @@ enum class ObjectType(
         ),
     ),
     LightCollision(
-        uniqueName = "Light Collision",
+        uniqueName = "Actor Light",
         areaIds = mapOf(
             Episode.I to listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17),
             Episode.II to listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 17),
@@ -171,8 +171,8 @@ enum class ObjectType(
             EntityProp(
                 name = "Influence radius factor",
                 offset = 54,
-                type = EntityPropType.U16,
-                description = "High half of param4. Actual influence radius = value * 5.",
+                type = EntityPropType.I16,
+                description = "High half of param4. Actual influence radius = value * 5; negative values act by absolute value.",
             ),
             EntityProp(
                 name = "Initial angle Y",
@@ -183,7 +183,7 @@ enum class ObjectType(
             EntityProp(
                 name = "Blend strength delta",
                 offset = 58,
-                type = EntityPropType.U16,
+                type = EntityPropType.I16,
                 description = "High half of param5. Radial blend strength = value / 10 + 1.",
             ),
             EntityProp(
@@ -209,7 +209,7 @@ enum class ObjectType(
         typeId = 6,
         properties = listOf(
             EntityProp(name = "Radius", offset = 48, type = EntityPropType.F32),
-            EntityProp(name = "Sound ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Area sound table index", offset = 52, type = EntityPropType.I32, description = "Actual cue and mode come from the area table."),
             EntityProp(name = "Volume", offset = 56, type = EntityPropType.I32),
         ),
     ),
@@ -410,11 +410,11 @@ enum class ObjectType(
                 description = "Formerly SCL_TAMA. Effective radius = value * 10. Updates the player's current room ID when their XZ distance from this object is strictly less than that radius.",
             ),
             EntityProp(
-                name = "Forward room", offset = 44, type = EntityPropType.F32,
+                name = "Front-side room", offset = 44, type = EntityPropType.F32,
                 description = "Player's current room ID when the XZ vector from this object to the player has a positive dot product with the direction vector. Does not mean the next room in a sequence.",
             ),
             EntityProp(
-                name = "Reverse room", offset = 48, type = EntityPropType.F32,
+                name = "Back-side room", offset = 48, type = EntityPropType.F32,
                 description = "Player's current room ID when the XZ vector from this object to the player has a zero or negative dot product with the direction vector. Includes the dividing line; does not record the previously visited room.",
             ),
             EntityProp(
@@ -502,7 +502,7 @@ enum class ObjectType(
         ),
     ),
     ScriptCollisionA(
-        uniqueName = "Script Collision A",
+        uniqueName = "Interactive Script Collision",
         areaIds = mapOf(
             Episode.I to listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14),
             Episode.II to listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17),
@@ -527,7 +527,7 @@ enum class ObjectType(
                 name = "Radius",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Negative = 30.",
+                description = "XZ distance at which the glow disappears when a player approaches. Negative = 30; 0 = no range.",
             ),
         ),
     ),
@@ -540,6 +540,7 @@ enum class ObjectType(
         ),
         typeId = 23,
         properties = listOf(
+            EntityProp(name = "Radar region ID", offset = 52, type = EntityPropType.I32, description = "Hidden on creation, revealed once when a player enters the XZ radius; low 16 bits used."),
             EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
         ),
     ),
@@ -641,6 +642,14 @@ enum class ObjectType(
             Episode.I to listOf(1),
         ),
         typeId = 29,
+        properties = listOf(
+            EntityProp(name = "Trail parameter 1", offset = 40, type = EntityPropType.F32, description = "Meaning unverified."),
+            EntityProp(name = "Trail parameter 2", offset = 44, type = EntityPropType.F32, description = "Meaning unverified."),
+            EntityProp(name = "Alpha", offset = 48, type = EntityPropType.F32, description = "Used as s8."),
+            EntityProp(name = "Red", offset = 52, type = EntityPropType.I32, description = "Used as s8; channel order has medium confidence."),
+            EntityProp(name = "Green", offset = 56, type = EntityPropType.I32, description = "Used as s8; channel order has medium confidence."),
+            EntityProp(name = "Blue", offset = 60, type = EntityPropType.I32, description = "Used as s8; channel order has medium confidence."),
+        ),
     ),
     LensFlare2(
         uniqueName = "Lens Flare 2",
@@ -650,6 +659,9 @@ enum class ObjectType(
             Episode.IV to listOf(1, 2, 3, 4, 5),
         ),
         typeId = 30,
+        properties = listOf(
+            EntityProp(name = "Flare color preset", offset = 40, type = EntityPropType.F32, description = "<0 grey, >=10 brown, otherwise orange."),
+        ),
     ),
     RadarHideCollision(
         uniqueName = "Radar Hide Collision",
@@ -664,7 +676,7 @@ enum class ObjectType(
         ),
     ),
     BoxDetectObject(
-        uniqueName = "Box Detect Object",
+        uniqueName = "Ground Item Sensor",
         areaIds = mapOf(
             Episode.I to listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 17),
             Episode.II to listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 17),
@@ -756,10 +768,10 @@ enum class ObjectType(
             ),
             EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
-                name = "Sticky",
+                name = "Reset on leaving",
                 offset = 56,
                 type = EntityPropType.I32,
-                description = "Negative: the switch flag turns off when the player leaves. Zero or more: it stays on.",
+                description = "Negative: the switch turns off when no player on the floor is in range. Zero or more: stays on once activated. Only applies when the switch flag is 0-255; otherwise it always stays on. No action button needed.",
             ),
         ),
     ),
@@ -808,6 +820,7 @@ enum class ObjectType(
         ),
         typeId = 36,
         properties = listOf(
+            EntityProp(name = "Effect subtype", offset = 28, type = EntityPropType.I32, description = "0-20, otherwise 0. Rotation X has no spatial effect."),
             EntityProp(name = "Damage radius", offset = 40, type = EntityPropType.F32),
             EntityProp(name = "Damage", offset = 44, type = EntityPropType.F32),
             EntityProp(name = "Visual size", offset = 48, type = EntityPropType.F32),
@@ -884,12 +897,14 @@ enum class ObjectType(
         ),
         typeId = 38,
         properties = listOf(
+            EntityProp(name = "Trigger action", offset = 28, type = EntityPropType.I32, description = "0 quest label, 1 switch, other values act as 0."),
+            EntityProp(name = "Chat match mode", offset = 32, type = EntityPropType.I32, description = "0 keyword, 1 any chat, other values never trigger."),
             EntityProp(name = "Radius", offset = 40, type = EntityPropType.F32),
             EntityProp(
                 name = "Label or switch flag",
                 offset = 52,
                 type = EntityPropType.I32,
-                description = "The switch flag to set or the quest label to call; angle x selects which.",
+                description = "The switch flag to set or the quest label to call; Trigger action selects which.",
             ),
             EntityProp(name = "Trigger string", offset = 56, type = EntityPropType.I32),
         ),
@@ -933,7 +948,10 @@ enum class ObjectType(
         ),
         typeId = 40,
         properties = listOf(
-            EntityProp(name = "Sound ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Fade step", offset = 44, type = EntityPropType.F32, description = "Absolute value."),
+            EntityProp(name = "Camera radius", offset = 48, type = EntityPropType.F32, description = "XZ radius tested against the camera; <=0 uses 200."),
+            EntityProp(name = "Max volume", offset = 56, type = EntityPropType.I32, description = "Clamped to -127..127."),
+            EntityProp(name = "Area sound table index", offset = 52, type = EntityPropType.I32, description = "Actual cue and mode come from the area table."),
         ),
     ),
     EnvSoundGlobal(
@@ -945,11 +963,12 @@ enum class ObjectType(
         ),
         typeId = 41,
         properties = listOf(
-            EntityProp(name = "Sound ID", offset = 52, type = EntityPropType.I32),
+            EntityProp(name = "Volume", offset = 56, type = EntityPropType.I32, description = "Clamped to -127..127; plays continuously, no range."),
+            EntityProp(name = "Area sound table index", offset = 52, type = EntityPropType.I32, description = "Actual cue and mode come from the area table."),
         ),
     ),
     MenuActivation(
-        uniqueName = "Menu activation",
+        uniqueName = "City Service Trigger",
         areaIds = mapOf(
             Episode.I to listOf(0),
             Episode.II to listOf(0),
@@ -958,15 +977,15 @@ enum class ObjectType(
         typeId = 64,
         properties = listOf(
             EntityProp(
-                name = "Shop type",
+                name = "City service index",
                 offset = 52,
                 type = EntityPropType.I32,
-                description = "Which counter this is: shop, bank, Hunter's Guild and so on (newserv shop_type).",
+                description = "0-6; out of range destroys the object.",
             ),
         ),
     ),
     TelepipeLocation(
-        uniqueName = "Telepipe Location",
+        uniqueName = "Return Telepipe",
         areaIds = mapOf(
             Episode.I to listOf(0),
             Episode.II to listOf(0),
@@ -975,10 +994,10 @@ enum class ObjectType(
         typeId = 65,
         properties = listOf(
             EntityProp(
-                name = "Player slot",
+                name = "Telepipe owner slot",
                 offset = 52,
                 type = EntityPropType.I32,
-                description = "Owner slot 0 to 3 (newserv client_id), 4 for the extra owner.",
+                description = "0-3 player slot, 4 extra owner, >4 invalid.",
             ),
         ),
     ),
@@ -996,7 +1015,7 @@ enum class ObjectType(
                 name = "Music",
                 offset = 52,
                 type = EntityPropType.I32,
-                description = "0 = shop, 1 = guild, 2 = medical center, 3 = government, 4 = city (or its holiday variant), 5 = lab. Other values wrap around modulo 6.",
+                description = "0 = shop, 1 = guild, 2 = medical center, 3 = government, 4 = city (or its holiday variant), 5 = lab. Non-negative values wrap modulo 6; a negative remainder becomes 0.",
             ),
         ),
     ),
@@ -1244,7 +1263,7 @@ enum class ObjectType(
         ),
     ),
     Pioneer2InvisibleTouchplate(
-        uniqueName = "Pioneer 2 Invisible Touchplate",
+        uniqueName = "Trade Range",
         areaIds = mapOf(
             Episode.I to listOf(0),
             Episode.II to listOf(0),
@@ -1410,9 +1429,12 @@ enum class ObjectType(
         typeId = 137,
     ),
     Battery(
-        uniqueName = "Battery",
-        areaIds = mapOf(),
+        uniqueName = "Battery (DC v1/v2)",
+        areaIds = mapOf(Episode.I to listOf(1, 2)),
         typeId = 138,
+        properties = listOf(
+            EntityProp(name = "Model", offset = 40, type = EntityPropType.F32, description = "Clamped to 0..1."),
+        ),
     ),
     ForestConsole(
         uniqueName = "Forest Console",
@@ -1783,6 +1805,8 @@ enum class ObjectType(
         ),
         typeId = 203,
         properties = listOf(
+            EntityProp(name = "Fade speed delta", offset = 52, type = EntityPropType.I32, description = "Step = 1/(29.999998 + value/1024)."),
+            EntityProp(name = "Visibility distance² delta", offset = 60, type = EntityPropType.I32, description = "XZ² < 40000 + value; default radius 200; non-positive threshold never triggers."),
             EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
             EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
             EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
@@ -2470,11 +2494,13 @@ enum class ObjectType(
         ),
         typeId = 340,
         properties = listOf(
+            EntityProp(name = "Alternate effect", offset = 36, type = EntityPropType.I32, description = "Positive values use the other effect."),
+            EntityProp(name = "Reset duration delta", offset = 52, type = EntityPropType.I32, description = "max(0, 30 + value); unit unverified."),
             EntityProp(
                 name = "Trigger radius delta",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "Actual trigger radius = value / 2 + 30.",
+                description = "Actual trigger radius = |value / 2 + 30|.",
             ),
         ),
     ),
@@ -2545,7 +2571,7 @@ enum class ObjectType(
         typeId = 351,
     ),
     Poison(
-        uniqueName = "Poison",
+        uniqueName = "Poison Fog",
         areaIds = mapOf(
             Episode.I to listOf(8, 9, 10, 13),
             Episode.II to listOf(3, 4, 10, 11),
@@ -2743,24 +2769,32 @@ enum class ObjectType(
         ),
     ),
     FloatingSoul(
-        uniqueName = "Floating Soul",
+        uniqueName = "Floating Soul (DC v1/v2)",
         areaIds = mapOf(
             Episode.I to listOf(14),
         ),
         typeId = 371,
+        properties = listOf(
+            EntityProp(name = "Drift amplitude X", offset = 40, type = EntityPropType.F32),
+            EntityProp(name = "Drift amplitude Y", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Drift amplitude Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(name = "Appearance", offset = 52, type = EntityPropType.I32, description = "Sign selects appearance."),
+            EntityProp(name = "Drift phase speed 1", offset = 56, type = EntityPropType.I32),
+            EntityProp(name = "Drift phase speed 2", offset = 60, type = EntityPropType.I32),
+        ),
     ),
     Butterfly(
-        uniqueName = "Butterfly",
+        uniqueName = "Butterfly (DC v1/v2)",
         areaIds = mapOf(
             Episode.I to listOf(14),
         ),
         typeId = 372,
         properties = listOf(
-            EntityProp(name = "Model number", offset = 60, type = EntityPropType.I32),
+            EntityProp(name = "Model number", offset = 60, type = EntityPropType.I32, description = "0-2, three appearances (clamped)."),
         ),
     ),
     LobbyGameMenuCollision(
-        uniqueName = "Lobby Game Menu Collision",
+        uniqueName = "Lobby Warp Menu Trigger",
         areaIds = mapOf(
             Episode.I to listOf(15),
         ),
@@ -3309,12 +3343,13 @@ enum class ObjectType(
         typeId = 523,
         properties = listOf(
             EntityProp(
-                name = "Strike distance",
+                name = "Horizontal radius (world origin)",
                 offset = 40,
                 type = EntityPropType.F32,
-                description = "How far from the player lightning strikes.",
+                description = "Lightning appears on a circle of this radius around the world origin, direction follows the camera; not relative to the player.",
             ),
             EntityProp(name = "Lightning height", offset = 44, type = EntityPropType.F32),
+            EntityProp(name = "Lightning size scale", offset = 48, type = EntityPropType.F32, description = "Multiplied by a random value from 1 to 1.3."),
             EntityProp(
                 name = "Min strike delay (frames)",
                 offset = 52,
@@ -3336,7 +3371,7 @@ enum class ObjectType(
                 name = "Path pattern",
                 offset = 52,
                 type = EntityPropType.I32,
-                description = "Which movement path the bird follows (0 to 2).",
+                description = "0-2; negative -> 0, >2 -> 2.",
             ),
         ),
     ),
@@ -3346,6 +3381,9 @@ enum class ObjectType(
             Episode.II to listOf(6, 7, 9, 17),
         ),
         typeId = 525,
+        properties = listOf(
+            EntityProp(name = "Path pattern", offset = 52, type = EntityPropType.I32, description = "0-2; negative -> 0, >2 -> 2."),
+        ),
     ),
     ContainerJungEnemy(
         uniqueName = "Container Jung Enemy",
@@ -3423,7 +3461,7 @@ enum class ObjectType(
                 name = "Path pattern",
                 offset = 52,
                 type = EntityPropType.I32,
-                description = "Which movement path the seagull follows (0 to 2).",
+                description = "0-2; negative -> 0, >2 -> 2.",
             ),
         ),
     ),
@@ -3785,11 +3823,14 @@ enum class ObjectType(
         typeId = 699,
     ),
     AreaWarpEndingJung(
-        uniqueName = "Area Warp Ending Jung",
+        uniqueName = "Jungle Exit Teleporter",
         areaIds = mapOf(
             Episode.II to listOf(13),
         ),
         typeId = 700,
+        properties = listOf(
+            EntityProp(name = "Portal color variant", offset = 60, type = EntityPropType.I32, description = "Negative -> 0, otherwise parity selects one of two appearances."),
+        ),
     ),
     // newserv: 0x02BD TObjLaboMapWarp, the visible same-map warp between the Lab and city.
     LabMapWarp(
@@ -3807,7 +3848,7 @@ enum class ObjectType(
         ),
     ),
     Ep4LightSource(
-        uniqueName = "Ep. IV Light Source",
+        uniqueName = "Ep4 Particle",
         areaIds = mapOf(
             Episode.IV to listOf(1, 2, 3, 4, 5, 6, 7, 8, 9),
         ),
@@ -3882,7 +3923,7 @@ enum class ObjectType(
         ),
     ),
     UnknownItem898(
-        uniqueName = "Unknown Item (898)",
+        uniqueName = "Sea Lily",
         areaIds = mapOf(
             Episode.IV to listOf(6, 7, 8),
         ),
@@ -3921,7 +3962,7 @@ enum class ObjectType(
         ),
     ),
     UnknownItem903(
-        uniqueName = "Unknown Item (903)",
+        uniqueName = "Quicksand",
         areaIds = mapOf(
             Episode.IV to listOf(6, 7, 8),
         ),
@@ -3934,7 +3975,7 @@ enum class ObjectType(
         ),
     ),
     UnknownItem904(
-        uniqueName = "Unknown Item (904)",
+        uniqueName = "Push Zone",
         areaIds = mapOf(
             Episode.IV to listOf(6, 7, 8),
         ),
@@ -4048,7 +4089,7 @@ enum class ObjectType(
         ),
     ),
     Ep4TestParticle(
-        uniqueName = "EP4 Test Particle",
+        uniqueName = "Fireball Launcher",
         areaIds = mapOf(
             Episode.IV to listOf(6, 7, 8),
         ),
@@ -4094,7 +4135,7 @@ enum class ObjectType(
         ),
     ),
     TopOfSaintMillionEgg(
-        uniqueName = "Top of Saint Million Egg",
+        uniqueName = "Saint-Milion Core",
         areaIds = mapOf(
             Episode.IV to listOf(9),
         ),

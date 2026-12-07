@@ -44,6 +44,10 @@ class QuestNpcModel(
         _resolvedTypeRevision.value++
     }
 
+    override fun onRotationDataChanged() {
+        if (isStageNpc) refreshResolvedType()
+    }
+
     /**
      * Whether this NPC is a StageNPC (typeId=0x33).
      *

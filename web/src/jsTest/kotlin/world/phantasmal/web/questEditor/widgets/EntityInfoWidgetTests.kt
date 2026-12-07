@@ -30,6 +30,47 @@ import kotlin.test.assertTrue
 
 class EntityInfoWidgetTests : WebTestSuite {
     @Test
+    fun legacy_object_already_in_a_newer_quest_remains_editable() = testAsync {
+        val obj = createQuestObjectModel(ObjectType.Battery)
+        val store = components.questEditorStore
+        store.setCurrentQuest(createQuestModel(version = Version.BB_V4, objects = listOf(obj)))
+        store.setSelectedEntity(obj)
+        val controller = disposer.add(EntityInfoController(
+            components.areaStore, store, components.questEditorUiStore, components.asmStore,
+        ))
+        val model = controller.props.value.filterIsInstance<EntityInfoPropModel.F32>()
+            .single { it.label == "Model:" }
+        model.setValue(1.0)
+        assertEquals(1f, obj.entity.data.getFloat(40))
+    }
+
+    @Test
+    fun integer_angle_parameters_replace_only_their_rotation_rows() = testAsync {
+        val store = components.questEditorStore
+        val controller = disposer.add(EntityInfoController(
+            components.areaStore, store, components.questEditorUiStore, components.asmStore,
+        ))
+        val widget = disposer.add(EntityInfoWidget(controller))
+        for ((id, hidden, labels) in listOf(
+            Triple(36, listOf(true, false, false), listOf("Effect subtype:")),
+            Triple(38, listOf(true, true, false), listOf("Trigger action:", "Chat match mode:")),
+            Triple(340, listOf(false, false, true), listOf("Alternate effect:")),
+        )) {
+            val obj = createQuestObjectModel(ObjectType.VALUES.single { it.typeId?.toInt() == id })
+            store.setCurrentQuest(createQuestModel(objects = listOf(obj)))
+            store.setSelectedEntity(obj)
+            val header = widget.element.querySelectorAll("th").asList()
+                .single { it.textContent == "Rotation:" }.parentElement as HTMLElement
+            val rows = generateSequence(header.nextElementSibling) { it.nextElementSibling }
+                .take(3).map { (it as HTMLElement).hidden }.toList()
+            assertEquals(hidden, rows, "object $id")
+            for (label in labels) {
+                assertTrue(controller.props.value.any { it is EntityInfoPropModel.I32 && it.label == label }, label)
+                assertEquals(1, widget.element.querySelectorAll("th").asList().count { it.textContent == label }, label)
+            }
+        }
+    }
+    @Test
     fun event_id_button_activates_events_and_scrolls_to_the_exact_event_card() = testAsync {
         val objectModel = createQuestObjectModel(ObjectType.EventCollision)
         val event = QuestEventModel(100, 0, 7, 4, 0, 0, mutableListOf())

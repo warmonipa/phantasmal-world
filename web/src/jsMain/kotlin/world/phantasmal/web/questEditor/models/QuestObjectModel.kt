@@ -2,12 +2,22 @@ package world.phantasmal.web.questEditor.models
 
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.fileFormats.quest.QuestObject
+import world.phantasmal.psolib.fileFormats.quest.ObjectSemanticVariant
+import world.phantasmal.psolib.fileFormats.quest.resolveObjectSemanticVariant
 import world.phantasmal.cell.Cell
 import world.phantasmal.cell.mutableCell
 import world.phantasmal.web.core.rendering.conversion.vec3ToThree
 import world.phantasmal.web.externals.three.Vector3
 
 class QuestObjectModel(obj: QuestObject) : QuestEntityModel<ObjectType, QuestObject>(obj) {
+    fun semanticVariant(quest: QuestModel?): ObjectSemanticVariant {
+        if (quest == null) return ObjectSemanticVariant(type, type.uniqueName, type.properties)
+        val area = quest.floorToVariantMap[floorId]
+        return resolveObjectSemanticVariant(
+            type, quest.version, area?.episode ?: quest.effectiveEpisode, area?.area?.id ?: floorId,
+        )
+    }
+
     val hasDestination = obj.destinationPositionOffset != -1
 
     private val _model = mutableCell(if (obj.modelOffset == -1) null else obj.model)

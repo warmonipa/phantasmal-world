@@ -10,7 +10,7 @@ class DeleteEntityCommand(
     private val quest: QuestModel,
     private val entity: QuestEntityModel<*, *>,
 ) : Command {
-    override val description: String = "Delete ${entity.type.name}"
+    override val description: String = "Delete ${entity.type.uniqueName}"
 
     override fun execute() {
         questEditorStore.removeEntity(quest, entity)

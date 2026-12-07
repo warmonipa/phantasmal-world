@@ -29,6 +29,27 @@ import kotlin.test.*
 
 class EntityInfoControllerTests : WebTestSuite {
     @Test
+    fun poison_id_has_boss_warp_semantics_only_in_vol_opt_area() = testAsync {
+        val ctrl = disposer.add(EntityInfoController(
+            components.areaStore,
+            components.questEditorStore,
+            components.questEditorUiStore,
+            components.asmStore,
+        ))
+        val boss = createQuestObjectModel(ObjectType.Poison, floorId = 13)
+        components.questEditorStore.setCurrentQuest(createQuestModel(objects = listOf(boss)))
+        components.questEditorStore.setSelectedEntity(boss)
+        assertEquals("Boss Warp", ctrl.name.value)
+        assertTrue(ctrl.props.value.isEmpty())
+
+        val fog = createQuestObjectModel(ObjectType.Poison, floorId = 8)
+        components.questEditorStore.setCurrentQuest(createQuestModel(objects = listOf(fog)))
+        components.questEditorStore.setSelectedEntity(fog)
+        assertEquals("Poison Fog", ctrl.name.value)
+        assertTrue(ctrl.props.value.any { it.label == "Radius:" })
+    }
+
+    @Test
     fun forest_door_packed_param4_is_exposed_as_two_editable_properties() = testAsync {
         val ctrl = disposer.add(EntityInfoController(
             components.areaStore,

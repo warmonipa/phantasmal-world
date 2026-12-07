@@ -377,6 +377,9 @@ class EntityInfoController(
                 map(entity.resolvedTypeRevision, questEditorUiStore.ultimate) { _, ult ->
                     entity.type.displayName(ult)
                 }
+            is QuestObjectModel -> questEditorStore.currentQuest.map { quest ->
+                entity.semanticVariant(quest).name
+            }
             null -> cell("")
             else -> questEditorUiStore.ultimate.map { ult -> entity.type.displayName(ult) }
         }
@@ -426,6 +429,15 @@ class EntityInfoController(
     val rotationHidden: Cell<Boolean> =
         questEditorStore.selectedEntity.map { it != null && !it.hasRotation }
 
+    val rotationXHidden: Cell<Boolean> = rotationAxisHidden(28)
+    val rotationYHidden: Cell<Boolean> = rotationAxisHidden(32)
+    val rotationZHidden: Cell<Boolean> = rotationAxisHidden(36)
+
+    private fun rotationAxisHidden(offset: Int): Cell<Boolean> =
+        questEditorStore.selectedEntity.map { entity ->
+            entity != null && (!entity.hasRotation || entity.type.properties.any { it.offset == offset })
+        }
+
     val boxItemEditor: Cell<BoxItemEditorModel?> = questEditorStore.selectedEntity.map { entity ->
         if (entity is QuestObjectModel && BoxItemEditorModel.supports(entity.type)) {
             BoxItemEditorModel(questEditorStore, entity)
@@ -433,16 +445,18 @@ class EntityInfoController(
     }
 
     val props: ListCell<EntityInfoPropModel> =
-        questEditorStore.selectedEntity.flatMapToList { entity ->
+        flatMapToList(questEditorStore.selectedEntity, questEditorStore.currentQuest) { entity, quest ->
             entity?.properties?.filteredCell { prop ->
                 val ordinary = entity !is QuestObjectModel || !BoxItemEditorModel.supports(entity.type) ||
                     prop.offset !in 52..60 ||
                     (entity.type == ObjectType.DesertFixedTypeBoxBreakableCrystals && prop.offset == 52)
-                if (ordinary && entity is QuestObjectModel &&
+                val semantic = entity !is QuestObjectModel ||
+                    entity.semanticVariant(quest).properties.any { it.offset == prop.offset }
+                if (ordinary && semantic && entity is QuestObjectModel &&
                     entity.type == ObjectType.DesertFixedTypeBoxBreakableCrystals && prop.offset == 52
                 ) {
                     entity.properties.value.single { it.offset == 40 }.value.map { !BoxItemEditorModel.isDesertItemMode(it as Float) }
-                } else cell(ordinary)
+                } else cell(ordinary && semantic)
             }?.listMap(::toInfoPropModel) ?: emptyListCell()
         }
 

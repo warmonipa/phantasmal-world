@@ -13,7 +13,7 @@ class ObjectVisualClassTests {
         assertEquals(39, counts[ObjectVisualClass.InvisibleLogic])
         assertEquals(21, counts[ObjectVisualClass.RuntimeVisual])
         assertEquals(2, counts[ObjectVisualClass.OutsideBlueBurst])
-        assertEquals(7, counts[ObjectVisualClass.UnavailableModel])
+        assertEquals(6, counts[ObjectVisualClass.UnavailableModel])
         assertEquals(6, counts[ObjectVisualClass.Unverified])
     }
 
@@ -35,6 +35,7 @@ class ObjectVisualClassTests {
         assertEquals(ObjectVisualClass.OutsideBlueBurst, objectVisualClass(ObjectType.GBAStation))
         assertEquals(ObjectVisualClass.OutsideBlueBurst, objectVisualClass(ObjectType.Battery))
         assertEquals(ObjectVisualClass.UnavailableModel, objectVisualClass(ObjectType.EnemyTypeBoxYellow))
+        assertEquals(ObjectVisualClass.StaticModel, objectVisualClass(ObjectType.Ep4TestDoor))
         assertEquals(ObjectVisualClass.StaticModel, objectVisualClass(ObjectType.DesertPlantHasCollision))
         assertEquals(ObjectVisualClass.StaticModel, objectVisualClass(ObjectType.JungleDesign))
         for (type in listOf(

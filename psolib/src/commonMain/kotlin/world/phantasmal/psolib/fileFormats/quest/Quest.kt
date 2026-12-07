@@ -872,15 +872,14 @@ private fun extractScriptEntryPoints(
 }
 
 /**
- * Extracts persistent map-object particles. PSOBB's TObjParticle constructor truncates param1 to a
- * particle ID, accepts IDs 0..575, and keeps the emitter attached to the object's position.
- * Type 0x0240 is a BB alias whose constructor is identical to type 0x0001.
+ * Extracts persistent map-object particles. TObjParticle uses param1 as the effect ID; its
+ * 0x0240 alias has the same constructor. TObjItemLight always spawns effect 0x1CA.
  */
 private fun extractDatObjectParticleSpawns(objects: List<QuestObject>): List<ParticleSpawn> =
     objects.mapNotNull { obj ->
         val typeId = obj.typeId.toInt() and 0xFFFF
-        if (typeId != 0x0001 && typeId != 0x0240) return@mapNotNull null
-        val particleId = obj.data.getFloat(40).toInt()
+        if (typeId != 0x0001 && typeId != 0x0240 && typeId != 0x0016) return@mapNotNull null
+        val particleId = if (typeId == 0x0016) 0x1CA else obj.data.getFloat(40).toInt()
         if (particleId !in 0 until 0x240) return@mapNotNull null
 
         ParticleSpawn(
@@ -892,7 +891,7 @@ private fun extractDatObjectParticleSpawns(objects: List<QuestObject>): List<Par
             lifetimeFrames = null,
             source = ParticleSpawnSource.DatObject(typeId, obj.id.toInt()),
             // param4 == 1 raises the client's distance-related emitter flag and draw range.
-            hasExtendedDrawRange = obj.data.getInt(52) == 1,
+            hasExtendedDrawRange = typeId != 0x0016 && obj.data.getInt(52) == 1,
             executionFloorIds = setOf(obj.floorId),
         )
     }

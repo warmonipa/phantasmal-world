@@ -19,10 +19,13 @@ class RangeCircleRenderer {
         radius: Float,
         color: Int = BRIGHT_RED_COLOR,
         makeBolder: Boolean = false,
+        opacity: Double = 0.8,
+        elevation: Float = 15f,
+        alwaysOnTop: Boolean = true,
     ): Object3D {
         val ringThickness = if (makeBolder) 4.0f else 2.0f
         val geometry = createRingGeometry(
-            innerRadius = radius - ringThickness,
+            innerRadius = maxOf(0f, radius - ringThickness),
             outerRadius = radius + ringThickness,
             segments = SEGMENTS,
         )
@@ -31,35 +34,36 @@ class RangeCircleRenderer {
             this.color = Color(color)
             transparent = true
             forceSinglePass = true
-            this.opacity = 0.8
+            this.opacity = opacity
             side = DoubleSide
         })
-        material.asDynamic().depthTest = false
+        material.asDynamic().depthTest = !alwaysOnTop
         material.asDynamic().depthWrite = false
 
-        val elevatedY = centerY + 15.0f
+        val elevatedY = centerY + elevation
         return Mesh(geometry, material).apply {
             position.set(centerX.toDouble(), elevatedY.toDouble(), centerZ.toDouble())
             name = if (makeBolder) "RangeRingBold" else "RangeRing"
-            renderOrder = 1000
+            renderOrder = if (alwaysOnTop) 1000 else 0
             frustumCulled = false
         }
     }
 
-    /**
-     * Updates the position of an existing range circle.
-     * Note: For radius changes, it's better to recreate the circle.
-     */
-    fun updateRangeCircle(
-        circle: Object3D,
-        centerX: Float,
-        centerY: Float,
-        centerZ: Float
-    ) {
-        // Use same fixed height offset as when creating the circle
-        val elevatedY = centerY + 15.0f
-        circle.position.set(centerX.toDouble(), elevatedY.toDouble(), centerZ.toDouble())
-        // Note: Radius updates are complex with the current ThreeJS bindings.
-        // For now, we only update position. Radius changes should recreate the circle.
+    fun createRangeFill(centerX: Float, centerY: Float, centerZ: Float, radius: Float): Object3D {
+        val material = MeshBasicMaterial(obj {
+            color = Color(0x7293AC)
+            transparent = true
+            forceSinglePass = true
+            opacity = 0.11
+            side = DoubleSide
+        })
+        material.asDynamic().depthWrite = false
+        return Mesh(createRingGeometry(0f, radius, SEGMENTS), material).apply {
+            position.set(centerX.toDouble(), centerY + 0.35, centerZ.toDouble())
+            name = "RangeFill"
+            renderOrder = 999
+            frustumCulled = false
+        }
     }
+
 }

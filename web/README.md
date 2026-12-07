@@ -243,6 +243,9 @@ Hildebear/Hildeblue, Grass Assassin, Evil/Pal/Guil Shark, Sinow Beat/Gold, Delsa
 and NPC Enemy (0x33), with no town NPCs or bosses. An NPC Enemy's subtype selects the monster from
 the per-map NPC51 table in `StageNpcMapping.kt`.
 
+The object palette offers Battery, Floating Soul, and Butterfly only for DC v1/v2 and PC v2
+quests. Objects already present in a quest remain selectable and editable on every version.
+
 Viewer geometry, textures, and animations have independent request revisions. Results and failures
 may update only the outputs their request still owns; disposal invalidates all pending work.
 Local imports also check the content revision so newer selections or imports supersede older file
@@ -380,8 +383,9 @@ table (`src/Map.cc`):
   instant).
 - `0x0018` TObjFogCollisionSwitch: as `0x0007`, plus param3 (1 or more: fog is on while the switch
   flag is on, otherwise while it is off) and param6 switch flag.
-- `0x0160` TObjFogCollisionPoison: as `0x0018`, plus param2 poison power. On the Episode I Vol Opt
-  floor `0x0160` is the TObjWarpBoss03 exit and is not drawn.
+- `0x0160` Poison Fog (TObjFogCollisionPoison): as `0x0018`, plus param2 poison power. On the
+  Episode I Vol Opt floor it is Boss Warp (TObjWarpBoss03), with no fog parameters and a fixed
+  XZ range of 20; the warp itself is not drawn.
 - `0x0391` Heat: same parameters as `0x0160`.
 
 A fog entry number lower than the current fog number does nothing; a number of `0x1000` or more is
@@ -518,9 +522,41 @@ without a position change must not trigger another plan.
 An object without a static model is not necessarily invisible. `ObjectVisualClass` distinguishes
 static models, editor-only markers, invisible logic, runtime-generated visuals, known unavailable
 models, types outside the BB visual baseline, and unverified types. The Editor and Viewer share this
-classification so model availability cannot drift between them. The yellow cylinder remains the
-generic fallback representation for the non-static classes until each class receives a dedicated
-editor marker.
+classification so model availability cannot drift between them. The Quest Editor resolves the 76
+non-static types through `ObjectMarkerSpec`; the scene and Objects palette use the same loader.
+Unexpected missing object geometry still uses the legacy yellow fallback. Missing NPC geometry
+uses a native Booma hologram, including Stage NPCs without a valid map/subtype match.
+Valid Stage NPCs use the resolved monster model and refresh after subtype or floor mapping changes.
+
+Editor marker legend:
+
+| Family | Native model examples | Hologram tint and ground ring |
+| --- | --- | --- |
+| Event triggers | Forest switch, Rico message pod | Orchid `#F370FF` |
+| Sensors and menus | Ruins sensor, Forest console | Mint `#70FFDB` |
+| Sound and music | Lab console, message pod | Sky blue `#5AB2F2` |
+| Light | Warning light, Ruins sensor | Rose `#E6A8CC` |
+| Hazards | Popup trap, warning light | Hot pink `#FF4D97` |
+| Visual effects | Warning light, Caves sign | Electric blue `#4D4DFF` |
+| Logic | Forest console, Ep. II teleporter | Lime `#A6F25A` |
+| Unknown | Empty box with question plate | Cool gray `#AEB8C8` |
+| Collision volumes | Enemy box | Coral `#FF9470` |
+
+Editor-only proxies retain PSO geometry and textures with a translucent family tint, a faint
+emissive rim, a thin ring at their origin, and a native-texture type symbol when models are shared.
+They are distinct from opaque client objects.
+Actor Light also uses its quest RGB values in the scene. Particle, Ep. II Particle, and Item
+Light use the original particle table and texture atlas; palette thumbnails use verified effect
+`0x1CA`. Unknown types use the native empty box and a question plate. The generic NPC fallback
+uses a Booma hologram, while resolved monsters retain their opaque client models.
+
+Invisible objects with radius parameters show a faint ground ring when their room and section are
+visible. Selection or hover adds translucent fill. The helper geometry cannot be picked. `Obj Room ID`
+keeps its dedicated room label and range display. The object markers use original PSO assets.
+Return Telepipe places the slot-coloured Player Set figure over the textured ring from the
+original Teleporter asset. Its figure is a non-pickable helper; the ring is the pick target.
+EP4 Test Door uses `objects/910.nj` and `910.xvm`, extracted from the BB
+`bm_obj_ep4_door.bml` model and texture entry with the repository's BML/PRS/Ninja parsers.
 
 Player Sets use a shared, untextured HUmar body and head mesh in the relaxed bind pose used by
 script NPCs. Hair and accessories are omitted, and one Lambert material gives the whole figure
@@ -546,16 +582,16 @@ never matches it, so the templates now use type 0 like the released Pioneer II m
 The short ground arrow points in the entity's facing direction. Figure and arrow colors, position,
 and facing update with property edits and undo/redo. The property panel shows the numeric arrival
 type; the 3D view has no overhead text. If the character asset fails to load, the editor logs a
-warning and uses the generic cylinder.
+warning and uses the reserved editor marker.
 
 The untextured bind-pose figure is a prototype marker and may show visible mesh artifacts.
 
 Object IDs, names, and visual semantics follow newserv's `Map.cc` definitions as the authoritative
 cross-version reference; qedit labels are reference material only. In particular, `0x0180` is the
-Lobby Game Menu Collision, `0x0212` is Seagull, `0x0213` is Jungle Design, and `0x02BA` is Quest
+Lobby Warp Menu Trigger, `0x0212` is Seagull, `0x0213` is Jungle Design, and `0x02BA` is Quest
 Collision 2.
 
-The 76 object types that intentionally do not load a static model are distributed as follows. These
+The 75 object types that do not load a static model are distributed as follows. These
 counts describe object types, not the number or spatial distribution of instances on a particular
 quest floor.
 
@@ -565,17 +601,14 @@ quest floor.
 | `InvisibleLogic` | 39 | Non-rendered triggers, collisions, controllers, and forced transitions | Event Collision, Quest Collision 2, EP4 push, game-flag and HP-drain zones |
 | `RuntimeVisual` | 21 | Client- or map-specific visuals without a standalone editor object model | Particle, Lens Flare, Seagull, Barba Ray Teleporter |
 | `OutsideBlueBurst` | 2 | Registration outside the BB asset baseline | GC GBA Station, V0–V2 Battery |
-| `UnavailableModel` | 7 | Visible or model-backed objects for which the editor has no usable model mapping | Ruins enemy boxes, EP4 test door |
+| `UnavailableModel` | 6 | Visible or model-backed objects for which the editor has no usable model mapping | Ruins enemy boxes |
 | `Unverified` | 6 | Object types whose visual semantics have not been confirmed | Unknown type IDs, EP4 test moving-platform objects |
-| **Total** | **76** | All explicitly classified non-static object types | |
+| **Total** | **75** | All explicitly classified non-static object types; EP4 test door now has an extracted model | |
 
 `StaticModel` objects normally render their loaded asset and are not included in the table. A
-non-static class, or a static asset that loads but contains no usable geometry, falls back to the
-yellow cylinder. A missing static asset or load failure remains an error instead of silently becoming a
-marker. Consequently, a yellow cylinder usually means "no usable static model was rendered"; it does not by
-itself mean that the game object is invisible. The number and placement of yellow cylinders in a
-scene depend on the object instances in the loaded quest and floor. Player Sets also use that
-fallback when their character asset fails to load.
+static asset that loads but contains no usable geometry falls back to the yellow cylinder. A
+missing static asset or load failure remains an error. Player Sets use an editor marker if their
+character asset fails to load.
 
 ## Quest Editor Box Items
 

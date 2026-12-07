@@ -90,7 +90,6 @@ internal fun objectVisualClass(type: ObjectType): ObjectVisualClass =
         ObjectType.EnemyTypeBoxYellow,
         ObjectType.EnemyTypeBoxBlue,
         ObjectType.EmptyTypeBoxBlue,
-        ObjectType.Ep4TestDoor,
         ObjectType.TopOfSaintMillionEgg,
         -> ObjectVisualClass.UnavailableModel
 

@@ -33,7 +33,7 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
     private val _worldPosition = mutableCell(_position.value)
     private val _rotation = mutableCell(
         if (entity.type.anglesAreParameters()) Euler(0.0, 0.0, 0.0, "ZXY")
-        else vec3ToEuler(entity.rotation)
+        else spatialRotation(vec3ToEuler(entity.rotation))
     )
     private val _worldRotation = mutableCell(_rotation.value)
 
@@ -172,6 +172,22 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
      */
     val hasRotation: Boolean get() = !type.anglesAreParameters()
 
+    private fun spatialRotation(rot: Euler): Euler = Euler(
+        if (type.properties.any { it.offset == 28 }) 0.0 else rot.x,
+        if (type.properties.any { it.offset == 32 }) 0.0 else rot.y,
+        if (type.properties.any { it.offset == 36 }) 0.0 else rot.z,
+        "ZXY",
+    )
+
+    private fun writeSpatialRotation(rot: Euler) {
+        val parameterBytes = type.properties.mapNotNull { prop ->
+            prop.offset.takeIf { it == 28 || it == 32 || it == 36 }
+                ?.let { it to entity.data.getInt(it) }
+        }
+        entity.setRotation(rot.x.toFloat(), rot.y.toFloat(), rot.z.toFloat())
+        for ((offset, value) in parameterBytes) entity.data.setInt(offset, value)
+    }
+
     fun setRotation(rot: Euler) {
         if (!hasRotation) {
             mutate { updateRotationCells(Euler(0.0, 0.0, 0.0, "ZXY")) }
@@ -181,11 +197,15 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
         mutate {
             floorModEuler(rot)
 
-            entity.setRotation(rot.x.toFloat(), rot.y.toFloat(), rot.z.toFloat())
-            updateRotationCells(rot)
+            val spatial = spatialRotation(rot)
+            writeSpatialRotation(spatial)
+            updateRotationCells(spatial)
             refreshAnglePropertyValues()
+            onRotationDataChanged()
         }
     }
+
+    protected open fun onRotationDataChanged() {}
 
     /**
      * Re-reads the rotation from the entity's data without writing back to it. For properties that
@@ -195,7 +215,7 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
         if (!hasRotation) return
 
         mutate {
-            updateRotationCells(vec3ToEuler(entity.rotation))
+            updateRotationCells(spatialRotation(vec3ToEuler(entity.rotation)))
         }
     }
 
@@ -250,9 +270,14 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
                 return@mutate
             }
 
-            entity.setRotation(relRot.x.toFloat(), relRot.y.toFloat(), relRot.z.toFloat())
-            _worldRotation.value = rot
-            _rotation.value = relRot
+            val spatial = spatialRotation(relRot)
+            writeSpatialRotation(spatial)
+            if (type.properties.any { it.offset == 28 || it.offset == 32 || it.offset == 36 }) {
+                updateRotationCells(spatial)
+            } else {
+                _worldRotation.value = rot
+                _rotation.value = relRot
+            }
             refreshAnglePropertyValues()
         }
     }

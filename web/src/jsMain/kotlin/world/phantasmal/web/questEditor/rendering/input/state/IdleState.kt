@@ -10,6 +10,7 @@ import world.phantasmal.web.externals.three.Intersection
 import world.phantasmal.web.externals.three.Vector2
 import world.phantasmal.web.externals.three.Vector3
 import world.phantasmal.web.questEditor.models.QuestEntityModel
+import world.phantasmal.web.questEditor.models.QuestObjectModel
 import world.phantasmal.web.questEditor.rendering.EntityInstanceContainer
 import world.phantasmal.web.questEditor.rendering.input.*
 
@@ -211,7 +212,8 @@ class IdleState(
 
     override fun beforeRender() {
         if (shouldCheckHighlight) {
-            ctx.setHighlightedEntity(pickEntity(pointerDevicePosition)?.entity)
+            val hoveredEntity = pickEntity(pointerDevicePosition)?.entity
+            ctx.setHighlightedEntity(hoveredEntity)
 
             // Update particle marker tooltip via the canvas's title attribute. The browser
             // shows a native tooltip after the user hovers for ~1s.
@@ -239,9 +241,9 @@ class IdleState(
                     }
                     .let { if (it.isEmpty()) "" else ", $it" }
                 "Particle ${particle.particleId} @ $origin, $lifetime$drawRange$events"
-            } else {
-                ""
-            }
+            } else if (hoveredEntity is QuestObjectModel) {
+                hoveredEntity.semanticVariant(ctx.quest.value).name
+            } else hoveredEntity?.type?.uniqueName ?: ""
 
             shouldCheckHighlight = false
         }

@@ -89,6 +89,8 @@ class QuestEntityPropModel(private val entity: QuestEntityModel<*, *>, prop: Ent
 
         if (affectsRotation) {
             entity.syncRotationFromData()
+            if (entity is QuestNpcModel && entity.entity.typeId.toInt() == 0x33 &&
+                overlaps(32, 4)) entity.refreshResolvedType()
         }
 
         if (affectsModel) {

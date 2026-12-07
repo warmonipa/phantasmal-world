@@ -138,13 +138,29 @@ class EntityParamSemanticsTests : LibTestSuite {
     }
 
     @Test
-    fun countdown_object_flags_and_particle_ranges_and_shop_type() {
+    fun countdown_object_flags_and_particle_ranges_and_city_service() {
         ObjectType.CountDownObject.prop(52).assertIs("Trigger switch flag", EntityPropType.U16)
         ObjectType.CountDownObject.prop(58).assertIs("Output switch flag 2", EntityPropType.U16)
         ObjectType.CountDownObject.prop(62).assertIs("Output switch flag 3", EntityPropType.U16)
         ObjectType.Particle.prop(52).assertIs("Long range", EntityPropType.I32, "1500", "400")
         ObjectType.Particle.prop(60).assertIs("Extra long range", EntityPropType.I32, "10000")
-        ObjectType.MenuActivation.prop(52).assertIs("Shop type", EntityPropType.I32, "shop_type")
+        ObjectType.MenuActivation.prop(52).assertIs("City service index", EntityPropType.I32, "out of range")
+    }
+
+    @Test
+    fun corrected_object_parameters_expose_client_fields() {
+        ObjectType.RadarCollision.prop(52).assertIs("Radar region ID", EntityPropType.I32, "low 16 bits")
+        ObjectType.EffectObject.prop(28).assertIs("Effect subtype", EntityPropType.I32, "0-20")
+        ObjectType.ChatSensor.prop(28).assertIs("Trigger action", EntityPropType.I32, "quest label")
+        ObjectType.ChatSensor.prop(32).assertIs("Chat match mode", EntityPropType.I32, "any chat")
+        ObjectType.PopupTrapNoTech.prop(36).assertIs("Alternate effect", EntityPropType.I32)
+        ObjectType.PopupTrapNoTech.prop(52).assertIs("Reset duration delta", EntityPropType.I32, "30")
+        ObjectType.EnvSoundEx.prop(48).assertIs("Camera radius", EntityPropType.F32, "200")
+        ObjectType.Rainbow.prop(60).assertIs("Visibility distance² delta", EntityPropType.I32, "40000")
+        ObjectType.LightningController.prop(48).assertIs("Lightning size scale", EntityPropType.F32, "1.3")
+        ObjectType.OrangeBird.prop(52).assertIs("Path pattern", EntityPropType.I32, "negative")
+        ObjectType.Battery.prop(40).assertIs("Model", EntityPropType.F32, "0..1")
+        ObjectType.FloatingSoul.prop(60).assertIs("Drift phase speed 2", EntityPropType.I32)
     }
 
     @Test

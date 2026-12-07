@@ -135,9 +135,9 @@ class EntityInfoWidget(private val ctrl: EntityInfoController) : Widget(enabled 
                     hidden(ctrl.rotationHidden)
                     th { colSpan = 2; textContent = "Rotation:" }
                 }
-                createCoordRow("X:", ctrl.rotX, ctrl::setRotX, ctrl.rotationHidden)
-                createCoordRow("Y:", ctrl.rotY, ctrl::setRotY, ctrl.rotationHidden)
-                createCoordRow("Z:", ctrl.rotZ, ctrl::setRotZ, ctrl.rotationHidden)
+                createCoordRow("X:", ctrl.rotX, ctrl::setRotX, ctrl.rotationXHidden)
+                createCoordRow("Y:", ctrl.rotY, ctrl::setRotY, ctrl.rotationYHidden)
+                createCoordRow("Z:", ctrl.rotZ, ctrl::setRotZ, ctrl.rotationZHidden)
             }
             table {
                 className = "pw-quest-editor-entity-info-specific-props"

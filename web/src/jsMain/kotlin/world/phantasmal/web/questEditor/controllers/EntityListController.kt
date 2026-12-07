@@ -6,6 +6,7 @@ import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.fileFormats.quest.EntityType
 import world.phantasmal.psolib.fileFormats.quest.NpcType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
+import world.phantasmal.psolib.fileFormats.quest.Version
 import world.phantasmal.psolib.fileFormats.quest.isAvailableIn
 import world.phantasmal.web.questEditor.models.AreaModel
 import world.phantasmal.web.questEditor.models.QuestModel
@@ -29,7 +30,11 @@ class EntityListController(store: QuestEditorStore, uiStore: QuestEditorUiStore,
 
             entityTypes.filter { entityType ->
                 filter(entityType, episode, area, omnispawn) &&
-                    (version == null || entityType !is NpcType || entityType.isAvailableIn(version))
+                    (version == null || when (entityType) {
+                        is NpcType -> entityType.isAvailableIn(version)
+                        is ObjectType -> entityType !in DC_V1_V2_OBJECTS || version in V1_V2_VERSIONS
+                        else -> true
+                    })
             }
         }
 
@@ -64,5 +69,10 @@ class EntityListController(store: QuestEditorStore, uiStore: QuestEditorUiStore,
                 return entityType.areaIds[episode]?.contains(areaId) == true
             }
         }
+    }
+
+    companion object {
+        private val DC_V1_V2_OBJECTS = setOf(ObjectType.Battery, ObjectType.FloatingSoul, ObjectType.Butterfly)
+        private val V1_V2_VERSIONS = setOf(Version.DC_V1, Version.DC_V2, Version.PC_V2)
     }
 }

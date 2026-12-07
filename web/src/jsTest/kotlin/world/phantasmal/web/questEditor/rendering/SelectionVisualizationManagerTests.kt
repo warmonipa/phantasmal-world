@@ -13,12 +13,35 @@ import kotlin.test.assertEquals
 
 class SelectionVisualizationManagerTests : WebTestSuite {
     @Test
+    fun boss_warp_range_is_fixed_20_in_vol_opt_area() = testAsync {
+        val boss = createQuestObjectModel(ObjectType.Poison, floorId = 13).apply { setRoomInitialized() }
+        boss.properties.value.single { it.offset == 40 }.setValue(90f)
+        components.questEditorStore.setCurrentQuest(createQuestModel(objects = listOf(boss)))
+        val context = QuestRenderContext(
+            document.createElement("canvas").unsafeCast<HTMLCanvasElement>(),
+            PerspectiveCamera(),
+        )
+        val manager = disposer.add(SelectionVisualizationManager(
+            components.questEditorStore, context, RoomIdRenderer(),
+        ))
+        disposer.add(context)
+        components.questEditorStore.setSelectedEntity(boss)
+        manager.setVisibleObjects(listOf(boss))
+        assertVisualizations(context, rings = 1, fills = 1, roomIdRanges = 0)
+        assertEquals(22.0, outerRingHorizontalRadius(context.helpers.children.single { it.name == "RangeRing" }), 0.01)
+    }
+
+    @Test
     fun visualizations_follow_selection_and_rendered_object_visibility() = testAsync {
         val obj = createQuestObjectModel(ObjectType.ObjRoomID).apply {
             entity.data.setFloat(40, 2.0f)
             setRoomInitialized()
         }
-        components.questEditorStore.setCurrentQuest(createQuestModel(objects = listOf(obj)))
+        val other = createQuestObjectModel(ObjectType.EventCollision).apply {
+            properties.value.single { it.offset == 40 }.setValue(25.0f)
+            setRoomInitialized()
+        }
+        components.questEditorStore.setCurrentQuest(createQuestModel(objects = listOf(obj, other)))
         val context = QuestRenderContext(
             document.createElement("canvas").unsafeCast<HTMLCanvasElement>(),
             PerspectiveCamera(),
@@ -33,16 +56,25 @@ class SelectionVisualizationManagerTests : WebTestSuite {
         disposer.add(context)
 
         components.questEditorStore.setSelectedEntity(obj)
-        assertEquals(0, context.helpers.children.size)
+        assertVisualizations(context, rings = 0, fills = 0, roomIdRanges = 0)
 
-        manager.setVisibleObjects(listOf(obj))
-        assertEquals(1, context.helpers.children.size)
+        manager.setVisibleObjects(listOf(obj, other))
+        assertVisualizations(context, rings = 2, fills = 1, roomIdRanges = 1)
+
+        components.questEditorStore.setSelectedEntity(null)
+        assertVisualizations(context, rings = 2, fills = 0, roomIdRanges = 0)
+
+        components.questEditorStore.setHighlightedEntity(obj)
+        assertVisualizations(context, rings = 2, fills = 1, roomIdRanges = 0)
 
         manager.setVisibleObjects(emptyList())
-        assertEquals(0, context.helpers.children.size)
+        assertVisualizations(context, rings = 0, fills = 0, roomIdRanges = 0)
 
         manager.setVisibleObjects(listOf(obj))
-        assertEquals(1, context.helpers.children.size)
+        assertVisualizations(context, rings = 1, fills = 1, roomIdRanges = 0)
+
+        components.questEditorStore.setHighlightedEntity(null)
+        assertVisualizations(context, rings = 1, fills = 0, roomIdRanges = 0)
     }
 
     @Test
@@ -108,14 +140,30 @@ class SelectionVisualizationManagerTests : WebTestSuite {
 
         components.questEditorStore.setSelectedEntity(trap)
         manager.setVisibleObjects(listOf(trap))
-        assertEquals(1, context.helpers.children.size)
+        assertVisualizations(context, rings = 1, fills = 1, roomIdRanges = 0)
         // 40 / 2 + 30 = 50; the ring is drawn 2 units thick on each side.
-        assertEquals(52.0, outerRingRadius(context.helpers.children[0]), 0.01)
+        assertEquals(52.0, outerRingRadius(context.helpers.children.single { it.name == "RangeRing" }), 0.01)
 
         // Editing the property redraws the circle.
         trap.properties.value.single { it.offset == 40 }.setValue(100.0f)
-        assertEquals(1, context.helpers.children.size)
-        assertEquals(82.0, outerRingRadius(context.helpers.children[0]), 0.01)
+        assertVisualizations(context, rings = 1, fills = 1, roomIdRanges = 0)
+        assertEquals(82.0, outerRingRadius(context.helpers.children.single { it.name == "RangeRing" }), 0.01)
+
+        components.questEditorStore.setSelectedEntity(null)
+        assertVisualizations(context, rings = 1, fills = 0, roomIdRanges = 0)
+    }
+
+    private fun assertVisualizations(
+        context: QuestRenderContext,
+        rings: Int,
+        fills: Int,
+        roomIdRanges: Int,
+    ) {
+        val names = context.helpers.children.map { it.name }
+        assertEquals(rings, names.count { it == "RangeRing" }, "Always-on rings")
+        assertEquals(fills, names.count { it == "RangeFill" }, "Selected or hovered fills")
+        assertEquals(roomIdRanges, names.count { it.startsWith("RoomIdRangeVisualization_") }, "Selected room ID ranges")
+        assertEquals(rings + fills + roomIdRanges, names.size, "Unexpected helper visualizations")
     }
 
     private fun outerRingRadius(ring: dynamic): Double {
@@ -126,6 +174,17 @@ class SelectionVisualizationManagerTests : WebTestSuite {
             val y = positions[i + 1].toDouble()
             val z = positions[i + 2].toDouble()
             max = maxOf(max, kotlin.math.sqrt(x * x + y * y + z * z))
+        }
+        return max
+    }
+
+    private fun outerRingHorizontalRadius(ring: dynamic): Double {
+        val positions = ring.geometry.getAttribute("position").array.unsafeCast<Array<Float>>()
+        var max = 0.0
+        for (i in positions.indices step 3) {
+            val x = positions[i].toDouble()
+            val z = positions[i + 2].toDouble()
+            max = maxOf(max, kotlin.math.sqrt(x * x + z * z))
         }
         return max
     }

@@ -2,6 +2,7 @@ package world.phantasmal.web.questEditor.controllers
 
 import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.fileFormats.quest.NpcType
+import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.fileFormats.quest.Version
 import world.phantasmal.web.test.WebTestContext
 import world.phantasmal.web.test.WebTestSuite
@@ -12,6 +13,24 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class EntityListControllerTests : WebTestSuite {
+    @Test
+    fun legacy_objects_are_available_only_in_v1_v2_palettes_including_omnispawn() = testAsync {
+        val store = components.questEditorStore
+        val ui = components.questEditorUiStore
+        val ctrl = disposer.add(EntityListController(store, ui, npcs = false))
+        val legacy = setOf(ObjectType.Battery, ObjectType.FloatingSoul, ObjectType.Butterfly)
+        val supported = setOf(Version.DC_V1, Version.DC_V2, Version.PC_V2)
+        for (version in Version.entries) {
+            store.setCurrentQuest(createQuestModel(version = version))
+            for ((area, expected) in listOf(1 to setOf(ObjectType.Battery), 14 to legacy - ObjectType.Battery)) {
+                store.setCurrentArea(components.areaStore.getArea(Episode.I, area)!!)
+                ui.setOmnispawn(false)
+                assertEquals(if (version in supported) expected else emptySet(), ctrl.entities.value.toSet().intersect(legacy), "$version area $area")
+                ui.setOmnispawn(true)
+                assertEquals(if (version in supported) legacy else emptySet(), ctrl.entities.value.toSet().intersect(legacy), "$version omnispawn")
+            }
+        }
+    }
     @Test
     fun episode_one_battle_palettes_match_client_factories() = testAsync {
         val store = components.questEditorStore

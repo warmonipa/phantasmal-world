@@ -16,12 +16,12 @@ Object	LightCollision	40	F32	Red	Red part of the light color. Adding 10000 makes
 Object	LightCollision	44	F32	Green	Green part of the light color. Adding 10000 makes the light angle oscillate by up to 70 degrees; rotation takes precedence if Red also has 10000 added.
 Object	LightCollision	48	F32	Blue	
 Object	LightCollision	52	U16	Angular step per frame	Low half of param4. Rotation or oscillation speed; only used when Red or Green has 10000 added.
-Object	LightCollision	54	U16	Influence radius factor	High half of param4. Actual influence radius = value * 5.
+Object	LightCollision	54	I16	Influence radius factor	High half of param4. Actual influence radius = value * 5; negative values act by absolute value.
 Object	LightCollision	56	U16	Initial angle Y	Low half of param5. Initial light angle around the Y axis.
-Object	LightCollision	58	U16	Blend strength delta	High half of param5. Radial blend strength = value / 10 + 1.
+Object	LightCollision	58	I16	Blend strength delta	High half of param5. Radial blend strength = value / 10 + 1.
 Object	LightCollision	60	I32	Initial angle Z	Initial light angle around the Z axis.
 Object	EnvSound	48	F32	Radius	
-Object	EnvSound	52	I32	Sound ID	
+Object	EnvSound	52	I32	Area sound table index	Actual cue and mode come from the area table.
 Object	EnvSound	56	I32	Volume	
 Object	FogCollision	40	F32	Radius	
 Object	FogCollision	52	I32	Fog entry index	0x1000 or more: subtract 0x1000 and override the later fog entry.
@@ -52,8 +52,8 @@ Object	LargeElementalTrap	52	I32	Trap power
 Object	LargeElementalTrap	56	I32	Damage type	
 Object	LargeElementalTrap	60	I32	Explosion delay (frames)	
 Object	ObjRoomID	40	F32	Radius factor (x10)	Formerly SCL_TAMA. Effective radius = value * 10. Updates the player's current room ID when their XZ distance from this object is strictly less than that radius.
-Object	ObjRoomID	44	F32	Forward room	Player's current room ID when the XZ vector from this object to the player has a positive dot product with the direction vector. Does not mean the next room in a sequence.
-Object	ObjRoomID	48	F32	Reverse room	Player's current room ID when the XZ vector from this object to the player has a zero or negative dot product with the direction vector. Includes the dividing line; does not record the previously visited room.
+Object	ObjRoomID	44	F32	Front-side room	Player's current room ID when the XZ vector from this object to the player has a positive dot product with the direction vector. Does not mean the next room in a sequence.
+Object	ObjRoomID	48	F32	Back-side room	Player's current room ID when the XZ vector from this object to the player has a zero or negative dot product with the direction vector. Includes the dividing line; does not record the previously visited room.
 Object	ObjRoomID	56	Angle	Direction angle	Rotates (0, 0, -1) around Y to choose the room ID from the player's position, not facing direction. Independent of the object's Rotation Y.
 Object	ObjRoomID	60	I32	Room update mode	Ignored in v2 and earlier. In v3 and later, 65536 (0x00010000) writes only the first player room field and sets flag 0x02000000. In BB, this skips one automatic room update, then clears. Other values use the normal setter, also updating the second room field on special maps such as Forest and the CCA family.
 Object	Sensor	40	F32	Radius delta	Actual activation radius = value + 50 (minimum 0).
@@ -68,7 +68,8 @@ Object	MapCollision	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enemies 
 Object	MapCollision	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
 Object	ScriptCollisionA	40	F32	Radius	
 Object	ScriptCollisionA	52	I32	Script label	
-Object	ItemLight	40	F32	Radius	Negative = 30.
+Object	ItemLight	40	F32	Radius	XZ distance at which the glow disappears when a player approaches. Negative = 30; 0 = no range.
+Object	RadarCollision	52	I32	Radar region ID	Hidden on creation, revealed once when a player enters the XZ radius; low 16 bits used.
 Object	RadarCollision	40	F32	Radius	
 Object	FogCollisionSW	40	F32	Radius	
 Object	FogCollisionSW	48	F32	Fog on with switch	1 or more: the fog is on while the switch flag is on. Otherwise it's on while the flag is off.
@@ -83,6 +84,13 @@ Object	QuestWarp	40	F32	Target arrival type	Matches the destination Player Set's
 Object	QuestWarp	52	I32	Destination floor	
 Object	QuestWarp	60	I32	Color	0 = blue, 1 = red.
 Object	Epilogue	60	I32	Color	
+Object	StarLight2D	40	F32	Trail parameter 1	Meaning unverified.
+Object	StarLight2D	44	F32	Trail parameter 2	Meaning unverified.
+Object	StarLight2D	48	F32	Alpha	Used as s8.
+Object	StarLight2D	52	I32	Red	Used as s8; channel order has medium confidence.
+Object	StarLight2D	56	I32	Green	Used as s8; channel order has medium confidence.
+Object	StarLight2D	60	I32	Blue	Used as s8; channel order has medium confidence.
+Object	LensFlare2	40	F32	Flare color preset	<0 grey, >=10 brown, otherwise orange.
 Object	RadarHideCollision	40	F32	Radius	
 Object	BoxDetectObject	40	F32	Radius	
 Object	BoxDetectObject	52	I32	Switch flag	
@@ -97,12 +105,13 @@ Object	SymbolChatObject	60	U16	Symbol chat 3	Entry index of the symbol chat show
 Object	SymbolChatObject	62	U16	Symbol chat 3 switch flag	Switch flag that triggers the symbol chat (high half of the packed value).
 Object	TouchPlateObject	40	F32	Radius delta	Actual activation radius = value + 10.
 Object	TouchPlateObject	52	I32	Switch flag	
-Object	TouchPlateObject	56	I32	Sticky	Negative: the switch flag turns off when the player leaves. Zero or more: it stays on.
+Object	TouchPlateObject	56	I32	Reset on leaving	Negative: the switch turns off when no player on the floor is in range. Zero or more: stays on once activated. Only applies when the switch flag is 0-255; otherwise it always stays on. No action button needed.
 Object	TargetableObject	40	F32	Enable switch flag	Attackable only while this switch flag is on. Outside 0 to 255 = always attackable.
 Object	TargetableObject	44	F32	Show target reticle	Below 0 = no reticle.
 Object	TargetableObject	48	F32	Destroyed switch flag	Switch flag set when the required hits are taken.
 Object	TargetableObject	52	I32	Hits required minus 1	Number of hits needed minus 1.
 Object	TargetableObject	60	I32	Script label	
+Object	EffectObject	28	I32	Effect subtype	0-20, otherwise 0. Rotation X has no spatial effect.
 Object	EffectObject	40	F32	Damage radius	
 Object	EffectObject	44	F32	Damage	
 Object	EffectObject	48	F32	Visual size	
@@ -116,20 +125,26 @@ Object	CountDownObject	52	U16	Trigger switch flag	Switch flag that starts the ti
 Object	CountDownObject	54	U16	Output switch flag 1	Switch flag switched on when the timer expires (high half of param4). Only used when Trigger mode is nonzero; 0x100 or more = none.
 Object	CountDownObject	58	U16	Output switch flag 2	Switch flag switched on when the timer expires (high half of param5; the low half is unused). Only used when Trigger mode is nonzero; 0x100 or more = none.
 Object	CountDownObject	62	U16	Output switch flag 3	Switch flag switched on when the timer expires (high half of param6; the low half is unused). Only used when Trigger mode is nonzero; 0x100 or more = none.
+Object	ChatSensor	28	I32	Trigger action	0 quest label, 1 switch, other values act as 0.
+Object	ChatSensor	32	I32	Chat match mode	0 keyword, 1 any chat, other values never trigger.
 Object	ChatSensor	40	F32	Radius	
-Object	ChatSensor	52	I32	Label or switch flag	The switch flag to set or the quest label to call; angle x selects which.
+Object	ChatSensor	52	I32	Label or switch flag	The switch flag to set or the quest label to call; Trigger action selects which.
 Object	ChatSensor	56	I32	Trigger string	
 Object	RadarIcon	40	F32	Scale	
 Object	RadarIcon	44	F32	Unused (param2)	Not read by the game. The icon is scaled uniformly by Scale.
 Object	RadarIcon	52	I32	Use custom color	More than 0 = always use Custom color (ARGB). 0 or less = red while any switch flag in Switch flag range is off, green when all are on.
 Object	RadarIcon	56	I32	Switch flag range	Packed value. High 16 bits: number of switch flags (up to 12). Low 16 bits: first switch flag.
 Object	RadarIcon	60	I32	Custom color (ARGB)	
-Object	EnvSoundEx	52	I32	Sound ID	
-Object	EnvSoundGlobal	52	I32	Sound ID	
-Object	MenuActivation	52	I32	Shop type	Which counter this is: shop, bank, Hunter's Guild and so on (newserv shop_type).
-Object	TelepipeLocation	52	I32	Player slot	Owner slot 0 to 3 (newserv client_id), 4 for the extra owner.
+Object	EnvSoundEx	44	F32	Fade step	Absolute value.
+Object	EnvSoundEx	48	F32	Camera radius	XZ radius tested against the camera; <=0 uses 200.
+Object	EnvSoundEx	56	I32	Max volume	Clamped to -127..127.
+Object	EnvSoundEx	52	I32	Area sound table index	Actual cue and mode come from the area table.
+Object	EnvSoundGlobal	56	I32	Volume	Clamped to -127..127; plays continuously, no range.
+Object	EnvSoundGlobal	52	I32	Area sound table index	Actual cue and mode come from the area table.
+Object	MenuActivation	52	I32	City service index	0-6; out of range destroys the object.
+Object	TelepipeLocation	52	I32	Telepipe owner slot	0-3 player slot, 4 extra owner, >4 invalid.
 Object	BGMCollision	40	F32	Radius	
-Object	BGMCollision	52	I32	Music	0 = shop, 1 = guild, 2 = medical center, 3 = government, 4 = city (or its holiday variant), 5 = lab. Other values wrap around modulo 6.
+Object	BGMCollision	52	I32	Music	0 = shop, 1 = guild, 2 = medical center, 3 = government, 4 = city (or its holiday variant), 5 = lab. Non-negative values wrap modulo 6; a negative remainder becomes 0.
 Object	MainRagolTeleporter	56	I32	Main warp type	
 Object	PrincipalWarp	40	F32	Destination X	
 Object	PrincipalWarp	44	F32	Destination Y	
@@ -168,6 +183,7 @@ Object	LightRays	40	F32	Vertical scroll speed
 Object	LightRays	44	F32	Vertical scale	
 Object	LightRays	48	F32	Horizontal scale	
 Object	Probe	40	F32	Model (even = crashed)	Even = crashed, odd = intact.
+Object	Battery	40	F32	Model	Clamped to 0..1.
 Object	ForestConsole	52	I32	Script label	
 Object	ForestConsole	56	I32	Model	
 Object	BlackSlidingDoor	40	F32	Total distance	Total distance, divided evenly among the switch flags.
@@ -213,6 +229,8 @@ Object	CavesSmashingPillar	52	I32	Switch flag
 Object	CavesSmashingPillar	56	I32	Global sync	
 Object	CavesSmashingPillar	60	I32	Behavior	
 Object	WarningLightObject	40	F32	Rotation speed	Degrees per frame.
+Object	Rainbow	52	I32	Fade speed delta	Step = 1/(29.999998 + value/1024).
+Object	Rainbow	60	I32	Visibility distance² delta	XZ² < 40000 + value; default radius 200; non-positive threshold never triggers.
 Object	Rainbow	40	F32	Scale X	
 Object	Rainbow	44	F32	Scale Y	
 Object	Rainbow	48	F32	Scale Z	
@@ -288,7 +306,9 @@ Object	RuinsPoisonBlob	44	F32	Spew duration (frames)	Poison-spewing time in fram
 Object	RuinsPoisonBlob	48	F32	Poison radius squared	Squared poison radius = value + 399.
 Object	RuinsPoisonBlob	60	I32	Particle interval (frames)	Frames between particle bursts while spewing = value + 4.
 Object	RuinsPillarTrap	40	F32	Trigger radius delta	Actual trigger radius = value / 2 + 30.
-Object	PopupTrapNoTech	40	F32	Trigger radius delta	Actual trigger radius = value / 2 + 30.
+Object	PopupTrapNoTech	36	I32	Alternate effect	Positive values use the other effect.
+Object	PopupTrapNoTech	52	I32	Reset duration delta	max(0, 30 + value); unit unverified.
+Object	PopupTrapNoTech	40	F32	Trigger radius delta	Actual trigger radius = |value / 2 + 30|.
 Object	RuinsCrystal	60	I32	Script label	
 Object	Poison	40	F32	Radius	
 Object	Poison	44	F32	Poison power	Scaled by difficulty: Normal x1, Hard x2, Very Hard x3, Ultimate x6.
@@ -311,7 +331,13 @@ Object	PopupTrapsTechs	60	I32	Technique
 Object	FlyingWhiteBird	52	I32	Bird count delta	The flock has value + 3 birds, clamped to 1 to 6; -3 gives none.
 Object	FloatingRocks	40	F32	Spawn range delta	Horizontal spawn range = value + 50.
 Object	FloatingRocks	52	I32	Rock count	Clamped to 1 to 8.
-Object	Butterfly	60	I32	Model number	
+Object	FloatingSoul	40	F32	Drift amplitude X	
+Object	FloatingSoul	44	F32	Drift amplitude Y	
+Object	FloatingSoul	48	F32	Drift amplitude Z	
+Object	FloatingSoul	52	I32	Appearance	Sign selects appearance.
+Object	FloatingSoul	56	I32	Drift phase speed 1	
+Object	FloatingSoul	60	I32	Drift phase speed 2	
+Object	Butterfly	60	I32	Model number	0-2, three appearances (clamped).
 Object	LobbyGameMenuCollision	40	F32	Radius	
 Object	LobbyWarpObject	56	I32	Hide beams	
 Object	Lobby1EventObjectDefaultTree	52	I32	Default decoration	The decoration shown when no lobby event is active.
@@ -377,11 +403,13 @@ Object	Medium3StoneWall	52	I32	Wall type	0 = custom (see Flags), 1 = blocks enem
 Object	Medium3StoneWall	56	I32	Flags	Collision bit field, only used when Wall type is 0. Wall types 1 to 4 correspond to 0x8000 (enemies only), 0x8900 (enemies and players), 0x0800 (enemies and players, enemies see through) and 0x2000 (players only).
 Object	SpiderPlant	52	I32	Model number	0 or 1.
 Object	CcaAreaTeleporter	60	I32	Color	On GameCube, 0 = red and 1 = blue.
-Object	LightningController	40	F32	Strike distance	How far from the player lightning strikes.
+Object	LightningController	40	F32	Horizontal radius (world origin)	Lightning appears on a circle of this radius around the world origin, direction follows the camera; not relative to the player.
 Object	LightningController	44	F32	Lightning height	
+Object	LightningController	48	F32	Lightning size scale	Multiplied by a random value from 1 to 1.3.
 Object	LightningController	52	I32	Min strike delay (frames)	Minimum frames between strikes.
 Object	LightningController	56	I32	Interval randomness	
-Object	WhiteBird	52	I32	Path pattern	Which movement path the bird follows (0 to 2).
+Object	WhiteBird	52	I32	Path pattern	0-2; negative -> 0, >2 -> 2.
+Object	OrangeBird	52	I32	Path pattern	0-2; negative -> 0, >2 -> 2.
 Object	ContainerJungEnemy	52	I32	Event ID	The wave event triggered when the box is opened.
 Object	ContainerJungEnemy	56	I32	Model number	
 Object	Saw	44	F32	Base damage	
@@ -392,7 +420,7 @@ Object	Saw	60	I32	Sweep mode and delay	Packed value. High 16 bits non-zero = ful
 Object	LaserDetect	48	F32	Large model	
 Object	LaserDetect	52	I32	Switch flag	
 Object	LaserDetect	56	I32	Rotation range and speed	Packed value. High 16 bits: rotation range (16-bit angle). Low 16 bits: rotation speed.
-Object	Seagull	52	I32	Path pattern	Which movement path the seagull follows (0 to 2).
+Object	Seagull	52	I32	Path pattern	0-2; negative -> 0, >2 -> 2.
 Object	JungleDesign	52	I32	Model number	
 Object	SeabedDoorWithBlueEdges	40	F32	Scale X	
 Object	SeabedDoorWithBlueEdges	44	F32	Scale Y	
@@ -436,6 +464,7 @@ Object	InstaWarp	60	I32	Hide floor number	0 or less: show the floor number after
 Object	QuestCollision2	40	F32	Radius	
 Object	QuestCollision2	52	I32	Script label	
 Object	QuestCollision2	56	I32	Script manager	0 or less = quest script manager, more than 0 = free play script.
+Object	AreaWarpEndingJung	60	I32	Portal color variant	Negative -> 0, otherwise parity selects one of two appearances.
 Object	LabMapWarp	40	F32	Destination X	
 Object	LabMapWarp	44	F32	Destination Y	
 Object	LabMapWarp	48	F32	Destination Z	

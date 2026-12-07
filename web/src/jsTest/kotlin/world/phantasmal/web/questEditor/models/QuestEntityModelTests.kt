@@ -18,6 +18,42 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class QuestEntityModelTests : WebTestSuite {
+    @Test
+    fun actor_light_signed_halfwords_round_trip_without_touching_neighbors() = test {
+        val light = createQuestObjectModel(ObjectType.LightCollision)
+        val data = light.entity.data
+        data.setShort(52, 0x1234)
+        data.setShort(56, 0x5678)
+        val radius = light.properties.value.single { it.offset == 54 }
+        val strength = light.properties.value.single { it.offset == 58 }
+        radius.setValue(-7)
+        strength.setValue(-11)
+        assertEquals(-7, data.getShort(54).toInt())
+        assertEquals(-11, data.getShort(58).toInt())
+        assertEquals(0x1234, data.getShort(52).toInt())
+        assertEquals(0x5678, data.getShort(56).toInt())
+        radius.updateValue()
+        strength.updateValue()
+        assertEquals(-7, radius.value.value)
+        assertEquals(-11, strength.value.value)
+    }
+
+    @Test
+    fun spatial_rotation_preserves_angle_fields_used_as_integer_parameters() = test {
+        for ((type, offsets) in listOf(
+            ObjectType.EffectObject to listOf(28),
+            ObjectType.ChatSensor to listOf(28, 32),
+            ObjectType.PopupTrapNoTech to listOf(36),
+        )) {
+            val obj = createQuestObjectModel(type)
+            for (offset in offsets) obj.entity.data.setInt(offset, 123456 + offset)
+            obj.syncRotationFromData()
+            obj.setRotation(euler(0.4, 0.6, 0.8))
+            obj.setWorldRotation(euler(0.8, 0.4, 0.6))
+            for (offset in offsets) assertEquals(123456 + offset, obj.entity.data.getInt(offset))
+        }
+    }
+
     private fun bytesOf(data: world.phantasmal.psolib.buffer.Buffer): List<Byte> =
         List(data.size) { data.getByte(it) }
 

@@ -39,6 +39,7 @@ class EntityMeshManager(
     private val scope = addDisposable(DisposableSupervisedScope(this::class, Dispatchers.Main))
 
     private val playerSetMarkers = PlayerSetMarkers(renderContext)
+    private val telepipeMannequins = addDisposable(TelepipeLocationMannequins(renderContext, entityMeshLoader))
 
     private val directionIndicators = addDisposable(
         EntityDirectionIndicatorContainer(questEditorUiStore.showEntityDirections).also {
@@ -64,6 +65,10 @@ class EntityMeshManager(
                         renderVariant,
                     )
                 }
+                // Live particles come from ParticleMarkerManager. The fixed-effect mesh is only
+                // a palette thumbnail and must not appear on top of the instance emitter.
+                if (type == ObjectType.Particle || type == ObjectType.Ep2Particle ||
+                    type == ObjectType.ItemLight) mesh.visible = false
                 renderContext.entities.add(mesh)
                 EntityInstanceContainer(mesh, modelChanged = { entity ->
                     // When an entity's model changes, add it again. At this point it has already
@@ -107,6 +112,8 @@ class EntityMeshManager(
      * Entity meshes that are currently being loaded.
      */
     private val loadingEntities = mutableMapOf<QuestEntityModel<*, *>, Job>()
+    private val hologramDecorations =
+        mutableMapOf<QuestEntityModel<*, *>, Pair<Object3D, Disposable>>()
 
     /**
      * Entities rejected by a full [EntityInstanceContainer], with the observers that add them again
@@ -160,6 +167,7 @@ class EntityMeshManager(
         renderContext.helpers.remove(warpLines)
         renderContext.scene.remove(highlightedBox)
         renderContext.scene.remove(selectedBox)
+        clearHologramDecorations()
         disposeObject3DResources(warpLines)
         disposeObject3DResources(highlightedBox)
         disposeObject3DResources(selectedBox)
@@ -192,6 +200,20 @@ class EntityMeshManager(
                     }
 
                     if (entity is QuestObjectModel) playerSetMarkers.add(entity)
+                    if (entity is QuestObjectModel) telepipeMannequins.add(entity)
+                    removeHologramDecoration(entity)
+                    val markerColor = entityInstancedMesh.mesh.userData.asDynamic().markerColor as? Int
+                    if (markerColor != null) {
+                        val decoration = createHologramDecoration(
+                            markerColor,
+                            entityInstancedMesh.mesh.userData.asDynamic().markerQuestion == true,
+                            entityInstancedMesh.mesh.userData.asDynamic().markerSymbol as? Int,
+                            markerNativeTexture(entityInstancedMesh.mesh),
+                        )
+                        val observer = entity.worldPosition.observeNow { decoration.position.copy(it) }
+                        renderContext.helpers.add(decoration)
+                        hologramDecorations[entity] = decoration to observer
+                    }
 
                     if (entity == questEditorStore.selectedEntity.value) {
                         markSelected(instance)
@@ -226,8 +248,10 @@ class EntityMeshManager(
         forgetRejection(entity)
 
         detachMarkersFor(entity)
+        removeHologramDecoration(entity)
         directionIndicators.removeInstance(entity)
         if (entity is QuestObjectModel) playerSetMarkers.remove(entity)
+        if (entity is QuestObjectModel) telepipeMannequins.remove(entity)
 
         entityMeshCache.getIfPresentNow(renderKey(entity))?.removeInstance(entity)
 
@@ -251,6 +275,8 @@ class EntityMeshManager(
         destinationInstanceContainer.clearInstances()
         directionIndicators.clearInstances()
         playerSetMarkers.clear()
+        telepipeMannequins.clear()
+        clearHologramDecorations()
     }
 
     private fun retryAfterRenderKeyChange(entity: QuestEntityModel<*, *>) {
@@ -266,12 +292,25 @@ class EntityMeshManager(
     }
 
     private fun detachMarkersFor(entity: QuestEntityModel<*, *>) {
+        removeHologramDecoration(entity)
         if (selectedEntityInstance?.entity === entity) {
             markSelected(null)
         }
         if (highlightedEntityInstance?.entity === entity) {
             markHighlighted(null)
         }
+    }
+
+    private fun removeHologramDecoration(entity: QuestEntityModel<*, *>) {
+        hologramDecorations.remove(entity)?.let { (decoration, observer) ->
+            observer.dispose()
+            renderContext.helpers.remove(decoration)
+            disposeObject3DResources(decoration)
+        }
+    }
+
+    private fun clearHologramDecorations() {
+        hologramDecorations.keys.toList().forEach(::removeHologramDecoration)
     }
 
     private fun markHighlighted(instance: EntityInstance?) {

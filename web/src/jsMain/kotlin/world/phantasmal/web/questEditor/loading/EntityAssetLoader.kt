@@ -60,11 +60,16 @@ interface EntityMeshLoader {
 }
 
 class EntityAssetLoader internal constructor(
+    particleAssetLoader: ParticleAssetLoader? = null,
     private val loadArrayBuffer: suspend (String) -> ArrayBuffer,
 ) :
     DisposableContainer(),
     EntityMeshLoader {
-    constructor(assetLoader: AssetLoader) : this(assetLoader::loadArrayBuffer)
+    constructor(assetLoader: AssetLoader) : this(
+        ParticleAssetLoader(assetLoader), assetLoader::loadArrayBuffer
+    )
+
+    private val particleAssets = addDisposable(particleAssetLoader ?: ParticleAssetLoader(AssetLoader()))
 
     private val characterClassAssetLoader =
         addDisposable(CharacterClassAssetLoader(loadArrayBuffer))
@@ -87,7 +92,11 @@ class EntityAssetLoader internal constructor(
         LoadingCache<EntityMeshKey, InstancedMesh>(
             { key ->
                 loadMesh(key.type, key.model, key.ultimate, key.renderVariant)
-                    ?: if (key.type is NpcType) DEFAULT_NPC_MESH else DEFAULT_OBJECT_MESH
+                    ?: if (key.type is NpcType) {
+                        loadMesh(NpcType.Booma, null, false, null)
+                            ?.also { applyHologram(it, MarkerColors.NPC); it.name = "GenericNpcMarker" }
+                            ?: DEFAULT_OBJECT_MESH
+                    } else DEFAULT_OBJECT_MESH
             },
             ::disposeObject3DResources
         )
@@ -243,11 +252,47 @@ class EntityAssetLoader internal constructor(
         model: Int?,
         ultimate: Boolean,
         renderVariant: Int?,
+        partOverride: String? = null,
     ): InstancedMesh? {
+        if (type is ObjectType) {
+            objectMarkerSpec(type)?.takeUnless { it.clientModel == type }?.let { spec ->
+                if (spec.effectId != null) {
+                    return loadEffectMarker(spec.effectId).apply { name = type.uniqueName }
+                }
+                val mesh = try {
+                    loadMesh(spec.clientModel ?: error("Marker has no asset: $type"), null, ultimate, null, spec.clientPart)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    logger.warn(e) { "Couldn't load client marker ${spec.clientModel} for $type." }
+                    null
+                } ?: return null
+                val geometry = mesh.geometry
+                geometry.computeBoundingBox()
+                geometry.boundingBox?.let { bounds ->
+                    val height = bounds.max.y - bounds.min.y
+                    if (height > 0.0) {
+                        geometry.translate(0.0, -bounds.min.y, 0.0)
+                        geometry.scale(18.0 / height * spec.scale, 18.0 / height * spec.scale, 18.0 / height * spec.scale)
+                        geometry.computeBoundingBox()
+                        geometry.computeBoundingSphere()
+                    }
+                }
+                if (spec.hologram) {
+                    applyHologram(mesh, if (type == ObjectType.LightCollision) 0xFFFFFF else spec.color!!)
+                    mesh.userData.asDynamic().markerColor = spec.color
+                    mesh.userData.asDynamic().markerQuestion = spec.question
+                    mesh.userData.asDynamic().markerSymbol = type.typeId?.toInt()?.and(0xFFFF) ?: 1023
+                }
+                mesh.name = type.uniqueName
+                return mesh
+            }
+        }
         val geomFormat = entityTypeToGeometryFormat(type)
 
         val lowerSeabedObject = (type == ObjectType.LittleCryotube || type == ObjectType.WideGlassWallBreakable) && renderVariant == 1
-        val parts = if (type is ObjectType && originalObjectGeometrySuffix(type, model) != null) listOf(null) else geometryParts(type)
+        val parts = if (partOverride != null) listOf(partOverride)
+                    else if (type is ObjectType && originalObjectGeometrySuffix(type, model) != null) listOf(null)
+                    else geometryParts(type)
         val geomParts = parts.mapNotNull { suffix ->
             val selectedSuffix = when {
                 lowerSeabedObject -> "-lower-${model ?: 0}"
@@ -283,6 +328,51 @@ class EntityAssetLoader internal constructor(
             // Apply entity-specific scaling
             applyEntityTypeScale(type)
         }
+    }
+
+    private fun applyHologram(mesh: InstancedMesh, color: Int) {
+        val materials = if (mesh.material is Array<*>) {
+            mesh.material.unsafeCast<Array<Material>>().toList()
+        } else listOf(mesh.material.unsafeCast<Material>())
+        for (material in materials) {
+            val shader = material.asDynamic()
+            shader.color.multiply(Color(color))
+            shader.emissive = Color(color)
+            shader.emissiveIntensity = 0.18
+            shader.transparent = true
+            shader.opacity = 0.54
+            shader.depthWrite = false
+            shader.side = DoubleSide
+            shader.needsUpdate = true
+        }
+        mesh.userData.asDynamic().editorHologram = true
+        mesh.userData.asDynamic().markerColor = color
+    }
+
+    /** A verified global effect thumbnail; placed DAT particles are emitted by ParticleMarkerManager. */
+    private suspend fun loadEffectMarker(effectId: Int): InstancedMesh {
+        val assets = particleAssets.load(0)
+        val effect = requireNotNull(assets.effect(effectId)) { "Missing particle effect $effectId" }
+        val texture = requireNotNull(assets.texturesById[effect.textureId]) {
+            "Missing particle XVR ${effect.textureId} for effect $effectId"
+        }
+        val ownedTexture = texture.texture.asDynamic().clone().unsafeCast<Texture>()
+        ownedTexture.needsUpdate = true
+        return InstancedMesh(
+            PlaneGeometry(16.0, 16.0).apply {
+                translate(0.0, 9.0, 0.0)
+                computeBoundingBox()
+                computeBoundingSphere()
+            },
+            MeshBasicMaterial(obj {
+                map = ownedTexture
+                color = Color(0xFFFFFF)
+                transparent = true
+                side = DoubleSide
+                depthWrite = false
+            }),
+            300,
+        ).apply { count = 0 }
     }
 
     /**
@@ -383,7 +473,6 @@ class EntityAssetLoader internal constructor(
         private val DEFAULT_NPC_COLOR = Color(0xFF0000)
         private val DEFAULT_OBJECT_COLOR = Color(0xFFFF00)
 
-        private val DEFAULT_NPC_MESH = createCylinder(DEFAULT_NPC_COLOR)
         private val DEFAULT_OBJECT_MESH = createCylinder(DEFAULT_OBJECT_COLOR)
 
         private fun createCylinder(color: Color) =
@@ -588,6 +677,7 @@ private fun entityTypeToGeometryFormat(type: EntityType): GeomFormat =
                 ObjectType.Dolphin,
                 ObjectType.Cactus,
                 ObjectType.BigBrownRock,
+                ObjectType.Ep4TestDoor,
                 ObjectType.PoisonPlant,
                 ObjectType.BigBlackRocks,
                 ObjectType.FallingRock,

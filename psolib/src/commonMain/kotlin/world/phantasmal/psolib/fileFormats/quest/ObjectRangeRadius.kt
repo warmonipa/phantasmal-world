@@ -1,13 +1,50 @@
 package world.phantasmal.psolib.fileFormats.quest
 
 /**
- * Converts the raw radius-like parameter (param1, stored at offset 40) of an object to the radius
- * the game actually uses. Several objects store a delta or a scaled value rather than the radius
- * itself; the formulas come from newserv's object tables (Map.cc).
+ * Converts an object's radius parameter to the effective radius. Most radii are at offset 40;
+ * [parameterOffset] covers the exceptions. Scaled and delta formulas follow the object tables.
  */
 object ObjectRangeRadius {
-    /** Whether [type] has a radius parameter at offset 40 that can be shown as a range circle. */
-    fun supports(type: ObjectType): Boolean = when (type) {
+    fun parameterOffset(variant: ObjectSemanticVariant): Int? =
+        if (variant.fixedRangeRadius != null) null else parameterOffset(variant.type)
+
+    fun radius(variant: ObjectSemanticVariant, rawParameter: Float?): Float? =
+        variant.fixedRangeRadius ?: rawParameter?.let { radius(variant.type, it) }
+
+    /** Byte offset of a radius parameter, when the object has one. */
+    fun parameterOffset(type: ObjectType): Int? = when (type) {
+        ObjectType.EnvSound -> 48
+        ObjectType.LightCollision -> 54
+        else -> if (supportsParam1(type)) 40 else null
+    }
+
+    /** Whether [type] has a radius that can be shown as a range circle. */
+    fun supports(type: ObjectType): Boolean = parameterOffset(type) != null
+
+    private fun supportsParam1(type: ObjectType): Boolean = when (type) {
+        ObjectType.ScriptCollisionA,
+        ObjectType.RadarCollision,
+        ObjectType.RadarHideCollision,
+        ObjectType.BoxDetectObject,
+        ObjectType.SymbolChatObject,
+        ObjectType.ChatSensor,
+        ObjectType.Pioneer2InvisibleTouchplate,
+        ObjectType.LobbyGameMenuCollision,
+        ObjectType.QuestCollision2,
+        ObjectType.BGMCollision,
+        ObjectType.FogCollision,
+        ObjectType.FogCollisionSW,
+        ObjectType.EffectObject,
+        ObjectType.Poison,
+        ObjectType.Heat,
+        ObjectType.UnknownItem903,
+        -> true
+
+        else -> supportsExisting(type)
+    }
+
+    /** Existing radius-bearing static objects. */
+    private fun supportsExisting(type: ObjectType): Boolean = when (type) {
         ObjectType.EventCollision,
         ObjectType.ScriptCollision,
         ObjectType.ElementalTrap,
@@ -28,22 +65,43 @@ object ObjectRangeRadius {
     }
 
     /**
-     * The effective radius in game units for the raw [param1] of an object of [type], or null when
+     * The effective radius in game units for the raw radius parameter of [type], or null when
      * the object has no (positive) finite radius to draw.
      */
     fun radius(type: ObjectType, param1: Float): Float? {
         val radius = when (type) {
             ObjectType.EventCollision,
             ObjectType.ScriptCollision,
+            ObjectType.ScriptCollisionA,
+            ObjectType.RadarCollision,
+            ObjectType.RadarHideCollision,
+            ObjectType.BoxDetectObject,
+            ObjectType.SymbolChatObject,
+            ObjectType.ChatSensor,
+            ObjectType.Pioneer2InvisibleTouchplate,
+            ObjectType.LobbyGameMenuCollision,
+            ObjectType.QuestCollision2,
+            ObjectType.BGMCollision,
+            ObjectType.FogCollision,
+            ObjectType.FogCollisionSW,
+            ObjectType.EffectObject,
+            ObjectType.Heat,
+            ObjectType.EnvSound,
+            ObjectType.UnknownItem903,
             -> param1
+
+            ObjectType.Poison -> kotlin.math.abs(param1)
+
+            ObjectType.LightCollision -> kotlin.math.abs(param1) * 5f
 
             ObjectType.ElementalTrap,
             ObjectType.StatusTrap,
             ObjectType.HealTrap,
-            ObjectType.PopupTrapNoTech,
             ObjectType.PopupTrapsTechs,
             ObjectType.RuinsPillarTrap,
             -> param1 / 2f + 30f
+
+            ObjectType.PopupTrapNoTech -> kotlin.math.abs(param1 / 2f + 30f)
 
             ObjectType.LargeElementalTrap -> param1 / 2f + 60f
             ObjectType.TouchPlateObject -> param1 + 10f
@@ -57,6 +115,6 @@ object ObjectRangeRadius {
             else -> return null
         }
 
-        return if (radius > 0f) radius else null
+        return if (radius > 0f && radius.isFinite()) radius else null
     }
 }
