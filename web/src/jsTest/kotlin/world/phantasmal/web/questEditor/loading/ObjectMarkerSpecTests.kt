@@ -60,6 +60,10 @@ class ObjectMarkerSpecTests : WebTestSuite {
                         material.opacity.unsafeCast<Double>() > 0.0 &&
                             material.color.getHex().unsafeCast<Int>() == expectedSymbolColor(logicSymbol(type))
                     }, "${type.uniqueName} must use its symbol color")
+                    if (logicSymbol(type) != LogicSymbol.Bolt) {
+                        assertTrue(materials.none { it.opacity.unsafeCast<Double>() == 0.85 },
+                            "${type.uniqueName} unexpectedly has a fill")
+                    }
                     mesh.count = 1
                     mesh.setMatrixAt(0, Matrix4())
                     mesh.updateMatrixWorld(true)
@@ -75,15 +79,27 @@ class ObjectMarkerSpecTests : WebTestSuite {
     }
 
     @Test
-    fun event_symbol_has_depth_and_translucent_wire_materials_with_invisible_pick_volume() {
+    fun event_symbol_has_solid_fill_and_translucent_wire_materials_with_invisible_pick_volume() {
         val mesh = createLogicSymbol(ObjectType.EventCollision)
         try {
             val materials = mesh.material.unsafeCast<Array<dynamic>>()
             val opacities = materials.map { it.opacity.unsafeCast<Double>() }.toSet()
-            assertTrue(opacities.containsAll(setOf(0.0, 0.3, 0.35, 0.8)))
+            assertTrue(opacities.containsAll(setOf(0.0, 0.3, 0.35, 0.8, 0.85)))
+            val fillIndex = materials.indexOfFirst {
+                it.opacity.unsafeCast<Double>() == 0.85 &&
+                    it.color.getHex().unsafeCast<Int>() == 0xE8D25A
+            }
+            assertTrue(fillIndex >= 0, "Bolt fill must be muted yellow at 85% opacity")
+            assertEquals(true, materials[fillIndex].transparent.unsafeCast<Boolean>())
+            assertEquals(false, materials[fillIndex].depthWrite.unsafeCast<Boolean>())
+            assertTrue(materials.any {
+                it.opacity.unsafeCast<Double>() == 0.8 &&
+                    it.color.getHex().unsafeCast<Int>() == 0xFFF3A0
+            }, "Bolt outline must be pale yellow")
             assertTrue(materials.all { it.map == null })
             val groups = mesh.geometry.asDynamic().groups
             assertEquals(materials.size, groups.length.unsafeCast<Int>())
+            assertTrue(groups[fillIndex].count.unsafeCast<Int>() > 0)
             val position = mesh.geometry.asDynamic().getAttribute("position").array
             var minZ = Double.POSITIVE_INFINITY
             var maxZ = Double.NEGATIVE_INFINITY

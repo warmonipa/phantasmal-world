@@ -26,7 +26,17 @@ const S={
 'Bulb':(g)=>{L(g,[...arc(60,72,30,-50,230,16),[46,42],[74,42]],C.amber);L(g,[[46,34],[74,34]],C.amber,{closed:false});L(g,[[50,26],[70,26]],C.amber,{closed:false});},
 'Speaker':(g)=>{L(g,[[18,48],[36,48],[58,30],[58,90],[36,72],[18,72]],C.green);L(g,arc(62,60,18,-45,45,6),C.green,{closed:false});L(g,arc(62,60,34,-45,45,8),C.green,{closed:false});},
 'Cloud':(g)=>L(g,cloudPts(0,0,1),C.purple),
-'Bolt':(g)=>L(g,boltPts,C.yel),
+'Bolt':(g)=>{
+ const shape=new T.Shape();
+ boltPts.forEach(([x,y],i)=>i===0?shape.moveTo(x,y):shape.lineTo(x,y));
+ shape.closePath();
+ const fill=new T.ExtrudeGeometry(shape,{depth:12,bevelEnabled:false});
+ fill.translate(-60,-60,-6);
+ const positions=Array.from(fill.attributes.position.array,(v,i)=>v/6+(i%3===1?12:0));
+ buckets[C.yel+':0.85']={color:C.yel,opacity:.85,positions};
+ fill.dispose();
+ L(g,boltPts,0xFFF3A0);
+},
 'Wall':(g)=>{L(g,[[14,24],[106,24],[106,96],[14,96]],C.grey);[[48],[72]].forEach(([y])=>L(g,[[14,y],[106,y]],C.grey,{closed:false}));[[60,72,96],[37,48,72],[83,48,72],[60,24,48]].forEach(([x,a,b])=>L(g,[[x,a],[x,b]],C.grey,{closed:false}));},
 'Code':(g)=>{L(g,[[40,86],[16,60],[40,34]],C.blue,{closed:false});L(g,[[80,86],[104,60],[80,34]],C.blue,{closed:false});L(g,[[68,92],[52,28]],C.blue,{closed:false});},
 'Chat':(g)=>L(g,[[14,40],[34,40],[28,20],[54,40],[106,40],[106,100],[14,100]],C.blue),

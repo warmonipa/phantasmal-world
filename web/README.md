@@ -254,15 +254,15 @@ The object palette offers Battery, Floating Soul, and Butterfly only for DC v1/v
 quests. It offers GBA Station only for GC v3 quests, in Episode I Pioneer II and Episode II Lab.
 Objects already present in a quest remain selectable and editable on every version.
 
-Logic objects use camera-facing, 20-world-unit-tall 3D wireframe symbols as their scene pick
-targets and palette markers. Each symbol starts about 2 units above its object and grows with
-camera distance when needed to keep visible artwork around 28 screen pixels tall. An invisible
-box covers its rendered bounds for raycast picking. Symbols turn horizontally toward the camera
-with a fixed −0.45-radian yaw offset to reveal their front and back lines. Their geometry and
-materials are shared across instances; no canvas icon texture or filled symbol is used. Palette
-thumbnails use the same geometry, yaw, and a fixed 30° reference camera. Event Collision uses a
-muted yellow lightning bolt. Script triggers use blue code brackets; Obj Room ID uses a cyan door;
-sound, light, hazard, radar, chat, timing, plate, and collision objects use corresponding
+Logic objects use camera-facing, roughly 20-world-unit 3D symbols as their scene pick targets
+and palette markers. Each symbol starts about 2 units above its object and keeps its world size
+as the map zooms. An invisible box covers its fixed bounds for raycast picking. Symbols turn
+horizontally toward the camera with a fixed −0.45-radian yaw offset to reveal their front and back lines. Their geometry and
+materials are shared across instances; no canvas icon texture is used. Palette thumbnails use
+the same geometry, yaw, and a fixed 30° reference camera. Event Collision uses a solid muted
+yellow lightning bolt with a pale yellow wireframe outline. Script triggers use blue code brackets;
+Obj Room ID uses a cyan door; sound, light, hazard, radar, chat, timing, plate, and collision objects
+use corresponding
 map-legend symbols. City Service Trigger uses a wireframe menu, Trade Range opposite arrows,
 Lobby Warp Menu Trigger a list, and Insta-Warp a curved arrow.
 Ground Item Sensor uses a box, Targetable a crosshair, Effect sparkles, Image Board a picture,

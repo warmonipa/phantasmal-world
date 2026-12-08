@@ -17,10 +17,10 @@ class EntityInstanceContainer(
      */
     private val modelChanged: (QuestEntityModel<*, *>) -> Unit,
 ) : InstanceContainer<QuestEntityModel<*, *>, EntityInstance>(mesh) {
-    fun updateLogicSymbols(camera: PerspectiveCamera, viewportHeight: Int) {
+    fun updateLogicSymbols(camera: PerspectiveCamera) {
         if (mesh.name.startsWith("LogicSymbol")) {
             for (index in 0 until mesh.count) {
-                getInstanceAt(index).updateLogicSymbol(camera, viewportHeight)
+                getInstanceAt(index).updateLogicSymbol(camera)
             }
         }
     }

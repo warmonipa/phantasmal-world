@@ -247,7 +247,7 @@ class EntityMeshManager(
 
     fun beforeRender() {
         val camera = renderContext.camera as? PerspectiveCamera ?: return
-        entityMeshCache.loadedValues.forEach { it.updateLogicSymbols(camera, renderContext.height) }
+        entityMeshCache.loadedValues.forEach { it.updateLogicSymbols(camera) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
