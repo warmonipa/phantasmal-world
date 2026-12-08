@@ -79,6 +79,24 @@ backing buffer's capacity. Reads cannot escape that view. `BufferCursor` can gro
 buffer for writes; `ArrayBufferCursor` remains bounded by its fixed backing `ArrayBuffer`.
 Keep read-boundary checks aligned across the common and JS implementations.
 
+Model, texture, and archive formats are read-only; psolib has no writers for them and does not
+convert between model formats:
+
+| Format | Read | Write | Notes |
+| --- | --- | --- | --- |
+| NJ (DC/PC/BB, big-endian GC NJ, NJ inside REL) | Yes | No | Weighted vertices are combined per polygon draw. |
+| XJ (Xbox/BB) | Yes | No | |
+| GJ (GC Ginja) | Yes | No | Parsed into the same structures as XJ. |
+| XVM/XVR (PC/BB textures) | Yes | No | |
+| GVM/GVR (GC textures) | Yes | No | Only the pixel formats used by the shipped object assets. |
+| NJM motions | Yes | No | The editor uses frame 0 as a static pose. |
+| BML, AFS, GSL, IFF, REL | Yes | No | Archive and container formats. |
+| Area render and collision geometry | Yes | No | |
+| Quest BIN/DAT/QST | Yes | Yes | Byte-for-byte round trip. |
+
+Converting between NJ, XJ, and GJ is outside this repository. Doing it here would require NJ, XJ,
+and GJ writers in psolib.
+
 The quest loader accepts DC, PC, GC, Xbox, and Blue Burst QST containers, including encrypted
 download quests. Xbox uses the V3 BIN/DAT layout. QST writes emit online `0x13` or download
 `0xA7` chunks with a declared size of `0x0418` (DC/PC/GC/Xbox) or `0x041C` (BB). BB chunks
