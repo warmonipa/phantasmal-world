@@ -5,10 +5,23 @@ import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.web.externals.three.Color
 import world.phantasmal.web.externals.three.InstancedMesh
 import world.phantasmal.web.externals.three.Object3D
+import world.phantasmal.web.externals.three.PerspectiveCamera
+import world.phantasmal.web.externals.three.Vector3
+import world.phantasmal.web.core.instancesChanged
 import world.phantasmal.web.questEditor.loading.entityTextureVariant
 import world.phantasmal.web.questEditor.models.QuestEntityModel
 import world.phantasmal.web.questEditor.models.QuestNpcModel
 import world.phantasmal.web.questEditor.models.QuestObjectModel
+import kotlin.math.PI
+import kotlin.math.atan2
+import kotlin.math.tan
+
+/** The wire symbol is 20 world units tall; 40 projected pixels leave about 28 visible pixels. */
+internal fun logicSymbolScale(depth: Double, fovDegrees: Double, viewportHeight: Int): Double {
+    if (depth <= 0.0 || viewportHeight <= 0) return 1.0
+    val worldUnitsPerPixel = 2.0 * depth * tan(fovDegrees * PI / 360.0) / viewportHeight
+    return (40.0 * worldUnitsPerPixel / 20.0).coerceAtLeast(1.0)
+}
 
 class EntityInstance(
     entity: QuestEntityModel<*, *>,
@@ -16,6 +29,29 @@ class EntityInstance(
     instanceIndex: Int,
     modelChanged: (instanceIndex: Int) -> Unit,
 ) : Instance<QuestEntityModel<*, *>>(entity, mesh, instanceIndex) {
+    private val symbolBillboard = if (mesh.name.startsWith("LogicSymbol")) Object3D() else null
+
+    /** Uses the same instance matrix for drawing and raycast picking. */
+    fun updateLogicSymbol(camera: PerspectiveCamera, viewportHeight: Int) {
+        val billboard = symbolBillboard ?: return
+        val position = entity.worldPosition.value
+        camera.getWorldDirection(viewDirection)
+        val depth = (position.x - camera.position.x) * viewDirection.x +
+            (position.y + 12.0 - camera.position.y) * viewDirection.y +
+            (position.z - camera.position.z) * viewDirection.z
+        billboard.position.copy(position)
+        val yaw = atan2(camera.position.x - position.x, camera.position.z - position.z)
+        billboard.rotation.set(0.0, yaw - 0.45, 0.0)
+        billboard.scale.asDynamic().setScalar(logicSymbolScale(depth, camera.fov, viewportHeight))
+        billboard.updateMatrix()
+        mesh.setMatrixAt(instanceIndex, billboard.matrix)
+        mesh.instancesChanged()
+        follower?.let {
+            it.position.copy(position)
+            it.quaternion.copy(billboard.quaternion)
+            it.scale.copy(billboard.scale)
+        }
+    }
     init {
         if (entity.type == ObjectType.PlayerSet && entity is QuestObjectModel &&
             mesh.userData.asDynamic().playerSetFallback != true) {
@@ -27,20 +63,6 @@ class EntityInstance(
             updateColor()
             addDisposables(slot.value.observeChange { updateColor() })
         }
-        if (entity.type == ObjectType.LightCollision && entity is QuestObjectModel) {
-            val channels = (40..48 step 4).map { offset -> entity.properties.value.first { it.offset == offset } }
-            fun updateLightColor() {
-                fun channel(index: Int): Double {
-                    var value = channels[index].value.value as Float
-                    if (value >= 10000f) value -= 10000f
-                    return (if (value > 1f) value / 255f else value).coerceIn(0f, 1f).toDouble()
-                }
-                mesh.asDynamic().setColorAt(instanceIndex, Color(channel(0), channel(1), channel(2)))
-                mesh.asDynamic().instanceColor.needsUpdate = true
-            }
-            updateLightColor()
-            channels.forEach { channel -> addDisposables(channel.value.observeChange { updateLightColor() }) }
-        }
         addDisposables(
             *observeEntityRenderKey(entity) { modelChanged(this.instanceIndex) }.toTypedArray(),
             entity.worldPosition.observeChange { updateMatrix() },
@@ -50,12 +72,18 @@ class EntityInstance(
 
     override fun updateObjectMatrix(obj: Object3D) {
         obj.position.copy(entity.worldPosition.value)
-        if (entity.type == ObjectType.PlayerSet) {
+        if (entity.type == ObjectType.UnknownItem898) {
+            obj.rotation.set(0.0, 0.0, 0.0)
+        } else if (entity.type == ObjectType.PlayerSet) {
             obj.rotation.set(0.0, entity.worldRotation.value.y, 0.0)
         } else {
             obj.rotation.copy(entity.worldRotation.value)
         }
         obj.updateMatrix()
+    }
+
+    companion object {
+        private val viewDirection = Vector3()
     }
 }
 

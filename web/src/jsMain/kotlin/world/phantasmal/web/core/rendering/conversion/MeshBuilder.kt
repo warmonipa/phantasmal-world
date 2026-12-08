@@ -15,6 +15,7 @@ class MeshBuilder(
     private val textureCache: UnsafeMap<Int, Texture?> = UnsafeMap(),
     private val anisotropy: Int = 1,
     private val textureIndexOverrides: Map<Int, Int> = emptyMap(),
+    private val predecodedTextures: List<Texture?>? = null,
 ) {
     private val positions = mutableListOf<Vector3>()
     private val normals = mutableListOf<Vector3>()
@@ -264,9 +265,10 @@ class MeshBuilder(
                 tex = textureCache.get(group.textureIndex)
 
                 if (tex == null) {
-                    tex = textures.getOrNull(group.textureIndex)?.let { xvm ->
-                        xvrTextureToThree(xvm, anisotropy = anisotropy)
-                    }
+                    tex = predecodedTextures?.getOrNull(group.textureIndex)
+                        ?: textures.getOrNull(group.textureIndex)?.let { xvm ->
+                            xvrTextureToThree(xvm, anisotropy = anisotropy)
+                        }
                     textureCache.set(group.textureIndex, tex)
                 }
             }

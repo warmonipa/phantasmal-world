@@ -18,6 +18,7 @@ import world.phantasmal.psolib.fileFormats.ninja.NinjaObject
 import world.phantasmal.psolib.fileFormats.ninja.NjArgb
 import world.phantasmal.psolib.fileFormats.ninja.NjModel
 import world.phantasmal.psolib.fileFormats.ninja.NjObject
+import world.phantasmal.psolib.fileFormats.ninja.NjMotion
 import world.phantasmal.psolib.fileFormats.ninja.XjModel
 import world.phantasmal.psolib.fileFormats.ninja.XjMesh
 import world.phantasmal.psolib.fileFormats.ninja.XjObject
@@ -141,14 +142,19 @@ fun ninjaObjectToInstancedMesh(
     boundingVolumes: Boolean = false,
     anisotropy: Int = 1,
     textureIndexOverrides: Map<Int, Int> = emptyMap(),
+    predecodedTextures: List<Texture?>? = null,
+    motion: NjMotion? = null,
+    motionFrame: Double = 0.0,
+    motionRoot: NinjaObject<*, *> = ninjaObject,
 ): InstancedMesh {
     val builder = MeshBuilder(
         textures,
+        predecodedTextures = predecodedTextures,
         anisotropy = anisotropy,
         textureIndexOverrides = textureIndexOverrides,
     )
     defaultMaterial?.let { builder.defaultMaterial(defaultMaterial) }
-    ninjaObjectToMeshBuilder(ninjaObject, builder)
+    NinjaToMeshConverter(builder, false, motion, motionFrame, motionRoot).convert(ninjaObject)
     return builder.buildInstancedMesh(maxInstances, boundingVolumes)
 }
 
@@ -381,15 +387,33 @@ fun collisionGeometryToGroup(
 private class NinjaToMeshConverter(
     private val builder: MeshBuilder,
     private val environmentMapping: Boolean,
+    private val motion: NjMotion? = null,
+    private val motionFrame: Double = 0.0,
+    private val motionRoot: NinjaObject<*, *>? = null,
 ) {
     private val vertexHolder = VertexHolder()
     private var boneIndex = 0
+    private var pose: Map<Int, Map<String, Float32Array>> = emptyMap()
+    private var poseBase: Int? = null
 
     fun convert(ninjaObject: NinjaObject<*, *>) {
+        motion?.let { animation ->
+            val channels = mutableMapOf<Int, MutableMap<String, Float32Array>>()
+            for (track in createAnimationClip(motionRoot ?: ninjaObject, animation).tracks) {
+                val name = track.asDynamic().name as String
+                val match = Regex("\\.bones\\[(\\d+)\\]\\.(position|quaternion|scale)").matchEntire(name)
+                    ?: continue
+                val values = track.asDynamic().createInterpolant().evaluate(motionFrame / PSO_FRAME_RATE_DOUBLE).unsafeCast<Float32Array>()
+                channels.getOrPut(match.groupValues[1].toInt()) { mutableMapOf() }[match.groupValues[2]] = values
+            }
+            pose = channels
+        }
         convertObject(ninjaObject, null, Matrix4())
     }
 
     private fun convertObject(obj: NinjaObject<*, *>, parentBone: Bone?, parentMatrix: Matrix4) {
+        val startsPose = motion != null && obj === motionRoot
+        if (startsPose) poseBase = boneIndex
         val ef = obj.evaluationFlags
 
         val euler = Euler(
@@ -398,11 +422,18 @@ private class NinjaToMeshConverter(
             obj.rotation.z.toDouble(),
             if (ef.zxyRotationOrder) "ZXY" else "ZYX",
         )
+        val channels = if (ef.skip) null else poseBase?.let { pose[boneIndex - it] }
+        val position = channels?.get("position")?.let { Vector3(it.asDynamic()[0] as Double, it.asDynamic()[1] as Double, it.asDynamic()[2] as Double) }
+            ?: vec3ToThree(obj.position)
+        val rotation = channels?.get("quaternion")?.let { Quaternion(it.asDynamic()[0] as Double, it.asDynamic()[1] as Double, it.asDynamic()[2] as Double, it.asDynamic()[3] as Double) }
+            ?: euler.toQuaternion()
+        val scale = channels?.get("scale")?.let { Vector3(it.asDynamic()[0] as Double, it.asDynamic()[1] as Double, it.asDynamic()[2] as Double) }
+            ?: vec3ToThree(obj.scale)
         val matrix = Matrix4()
             .compose(
-                if (ef.noTranslate) NO_TRANSLATION else vec3ToThree(obj.position),
-                if (ef.noRotate) NO_ROTATION else euler.toQuaternion(),
-                if (ef.noScale) NO_SCALE else vec3ToThree(obj.scale),
+                if (ef.noTranslate) NO_TRANSLATION else position,
+                if (ef.noRotate) NO_ROTATION else rotation,
+                if (ef.noScale) NO_SCALE else scale,
             )
             .premultiply(parentMatrix)
 
@@ -438,6 +469,7 @@ private class NinjaToMeshConverter(
                 convertObject(child, bone, matrix)
             }
         }
+        if (startsPose) poseBase = null
     }
 
     private fun convertModel(model: NinjaModel, matrix: Matrix4) =
@@ -490,8 +522,23 @@ private class NinjaToMeshConverter(
                     }
                 } else {
                     val vertex = vertices.last()
-                    val normal =
-                        vertex.normal ?: meshVertex.normal?.let(::vec3ToThree) ?: DEFAULT_NORMAL
+                    val weighted = vertices.filter { it.boneWeight != null }
+                    val totalWeight = weighted.sumOf { (it.boneWeight ?: 0f).toDouble() }.toFloat()
+                    val position = if (weighted.isNotEmpty() && totalWeight > 0f) {
+                        Vector3().also { result ->
+                            for (part in weighted) {
+                                result.addScaledVector(part.position, ((part.boneWeight ?: 0f) / totalWeight).toDouble())
+                            }
+                        }
+                    } else vertex.position
+                    val weightedNormal = Vector3()
+                    if (weighted.isNotEmpty()) {
+                        for (part in weighted) {
+                            part.normal?.let { weightedNormal.addScaledVector(it, (part.boneWeight ?: 0f).toDouble()) }
+                        }
+                    }
+                    val normal = if (weightedNormal.length() > 0.0) weightedNormal.normalize()
+                                 else vertex.normal ?: meshVertex.normal?.let(::vec3ToThree) ?: DEFAULT_NORMAL
                     val index = builder.vertexCount
 
                     val boneIndices = IntArray(4)
@@ -507,10 +554,10 @@ private class NinjaToMeshConverter(
                         }
                     }
 
-                    val totalWeight = boneWeights.sum()
+                    val totalBoneWeight = boneWeights.sum()
 
-                    if (totalWeight > 0f) {
-                        val weightFactor = 1f / totalWeight
+                    if (totalBoneWeight > 0f) {
+                        val weightFactor = 1f / totalBoneWeight
 
                         for (j in boneWeights.indices) {
                             boneWeights[j] *= weightFactor
@@ -518,7 +565,7 @@ private class NinjaToMeshConverter(
                     }
 
                     builder.vertex(
-                        vertex.position,
+                        position,
                         normal,
                         meshVertex.texCoords?.let(::vec2ToThree) ?: DEFAULT_UV,
                         boneIndices,
@@ -610,12 +657,11 @@ private class NinjaToMeshConverter(
                     tmpNormal.negate()
                 }
 
-                val oppositeCount =
-                    (if (tmpNormal dot na < 0) 1 else 0) +
-                            (if (tmpNormal dot nb < 0) 1 else 0) +
-                            (if (tmpNormal dot nc < 0) 1 else 0)
-
-                if (oppositeCount >= 2) {
+                val authoredNormals = listOf(a to na, b to nb, c to nc).filter { (index, _) ->
+                    model.vertices[index - indexOffset].normal != null
+                }
+                val oppositeCount = authoredNormals.count { (_, normal) -> tmpNormal dot normal < 0 }
+                if (authoredNormals.size >= 2 && oppositeCount >= 2) {
                     clockwise = !clockwise
                 }
 
@@ -669,10 +715,14 @@ private class VertexHolder {
             }
 
             if (vertex != null) {
+                if (vertex.boneWeight == null || vertex.boneWeightStatus == 0) {
+                    buffer[i].clear()
+                }
+                buffer[i].removeAll { it.boneWeightStatus == vertex.boneWeightStatus }
                 buffer[i].add(vertex)
             }
         }
     }
 
-    fun get(index: Int): List<Vertex> = buffer[index]
+    fun get(index: Int): List<Vertex> = buffer.getOrNull(index) ?: emptyList()
 }

@@ -11,6 +11,7 @@ const zlib = require("zlib");
 config.resolve = config.resolve || {};
 config.resolve.alias = Object.assign({}, config.resolve.alias, {
     three$: path.resolve(require.resolve("three"), "../three.module.js"),
+    "logic-symbol-geometry$": path.resolve(__dirname, "../../../../web/src/jsMain/logic-symbol-geometry.js"),
 });
 
 config.module.rules.push({

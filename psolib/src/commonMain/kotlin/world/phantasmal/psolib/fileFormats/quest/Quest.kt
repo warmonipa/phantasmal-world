@@ -873,12 +873,13 @@ private fun extractScriptEntryPoints(
 
 /**
  * Extracts persistent map-object particles. TObjParticle uses param1 as the effect ID; its
- * 0x0240 alias has the same constructor. TObjItemLight always spawns effect 0x1CA.
+ * 0x0240 alias has the same constructor. Episode IV's 0x0300 constructor also reads param1
+ * as its effect ID. TObjItemLight always spawns effect 0x1CA.
  */
 private fun extractDatObjectParticleSpawns(objects: List<QuestObject>): List<ParticleSpawn> =
     objects.mapNotNull { obj ->
         val typeId = obj.typeId.toInt() and 0xFFFF
-        if (typeId != 0x0001 && typeId != 0x0240 && typeId != 0x0016) return@mapNotNull null
+        if (typeId != 0x0001 && typeId != 0x0240 && typeId != 0x0300 && typeId != 0x0016) return@mapNotNull null
         val particleId = if (typeId == 0x0016) 0x1CA else obj.data.getFloat(40).toInt()
         if (particleId !in 0 until 0x240) return@mapNotNull null
 

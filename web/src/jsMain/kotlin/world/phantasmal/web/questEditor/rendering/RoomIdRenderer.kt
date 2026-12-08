@@ -1,7 +1,6 @@
 package world.phantasmal.web.questEditor.rendering
 
 import kotlinx.browser.document
-import org.khronos.webgl.Float32Array
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
 import world.phantasmal.web.externals.three.*
@@ -205,6 +204,12 @@ class RoomIdRenderer {
         }
     }
 
+    /** The same text mesh used by ordinary room ID labels. */
+    fun createRoomNumberText(roomId: Int): Mesh =
+        createTextPlane(roomId.toString(), TEXT_COLOR, TEXT_SIZE).apply {
+            userData.asDynamic().roomId = roomId
+        }
+
     /**
      * Creates a playback action label (for door unlock/lock/spawn events) at the given position.
      * Uses a wider canvas than room-ID labels because the text is longer (e.g. "Unlock #5").
@@ -332,116 +337,6 @@ class RoomIdRenderer {
             userData = js("{}")
             userData.asDynamic().baseScale = 1.0
             userData.asDynamic().targetScreenSize = PLAYBACK_LABEL_TEXT_SIZE
-        }
-    }
-
-    /**
-     * Shows the ObjRoomID param1 range in the XZ plane, with a radius line and
-     * the effective radius (stored value * 10). This is a range aid, not a
-     * simulation of room selection or player update order.
-     */
-    fun createRoomIdRangeVisualization(
-        centerX: Float,
-        centerY: Float,
-        centerZ: Float,
-        radiusDividedByTen: Float
-    ): Group {
-        val group = Group()
-        val calculatedRadius = radiusDividedByTen * 10.0f
-
-        // Create transparent circle outline at ground level
-        val circle = createGroundLevelCircle(calculatedRadius, CIRCLE_COLOR, CIRCLE_OPACITY)
-        group.add(circle)
-
-        // Create single radius line at ground level
-        val radiusLine = createGroundLevelRadiusLine(calculatedRadius)
-        group.add(radiusLine)
-
-        // Create value text at the end of the line, slightly elevated above ground
-        val valueText = createSimpleValueText(calculatedRadius)
-        valueText.position.set(calculatedRadius.toDouble(), 2.0, 0.0) // Slightly above ground
-        group.add(valueText)
-
-        // Position the entire group at entity position with fixed height offset like roomId labels
-        val elevatedY = centerY + 15.0f // Same offset as range circles for consistency
-        group.position.set(centerX.toDouble(), elevatedY.toDouble(), centerZ.toDouble())
-        group.name = "RoomIdRangeVisualization_${radiusDividedByTen.hashCode()}"
-
-        // Rendering settings
-        group.renderOrder = 9999
-        group.frustumCulled = false
-
-        return group
-    }
-
-    /**
-     * Creates simple value text display (just the number).
-     */
-    private fun createSimpleValueText(radiusValue: Float): Mesh {
-        val valueText = "${(radiusValue * 10).toInt() / 10.0f}" // Just the number, no "R:" prefix
-        return createTextPlane(valueText, 0xFFFF00, (TEXT_SIZE * 0.8f).toDouble()).apply {
-            name = "RoomIdRangeSimpleText"
-            frustumCulled = false
-        }
-    }
-
-    /**
-     * Creates a transparent circle at ground level using thick cylinder geometry for better visibility.
-     */
-    private fun createGroundLevelCircle(radius: Float, color: Int, opacity: Double): Object3D {
-        // Create a thick ring using cylinder geometry
-        val ringThickness = 2.0f  // Slightly thinner than room circles for ground level
-        val outerRadius = radius + ringThickness
-        val height = 1.0f  // Very thin height for ring appearance
-
-        val geometry =
-            CylinderGeometry(outerRadius.toDouble(), outerRadius.toDouble(), height.toDouble(), CIRCLE_SEGMENTS)
-
-        val material = MeshBasicMaterial(obj {
-            this.color = Color(color)
-            transparent = true
-            forceSinglePass = true
-            this.opacity = opacity
-            side = DoubleSide  // Use proper DoubleSide constant
-        })
-
-        // Force material settings after creation
-        material.asDynamic().depthTest = false
-        material.asDynamic().depthWrite = false
-
-        return Mesh(geometry, material).apply {
-            name = "RoomIdRangeGroundCircle"
-            renderOrder = 1000 // Same as EventCollision range circles
-            frustumCulled = false
-        }
-    }
-
-    /**
-     * Creates a single radius line at ground level.
-     */
-    private fun createGroundLevelRadiusLine(radius: Float): LineSegments {
-        val points = FloatArray(6) // 1 line * 2 points * 3 coordinates
-        var index = 0
-
-        // Single line from center to east at ground level
-        points[index++] = 0f; points[index++] = 0f; points[index++] = 0f
-        points[index++] = radius; points[index++] = 0f; points[index++] = 0f
-
-        val geometry = BufferGeometry().apply {
-            setAttribute("position", Float32BufferAttribute(Float32Array(points.toTypedArray()), 3))
-        }
-
-        val material = LineBasicMaterial(obj {
-            color = Color(1.0, 0.8, 0.0) // Golden color for radius line
-            transparent = true
-            opacity = 0.8
-            linewidth = 3.0 // Thicker line for better visibility
-        })
-
-        return LineSegments(geometry, material).apply {
-            name = "RoomIdRangeGroundRadiusLine"
-            renderOrder = 1000 // Same as EventCollision range circles
-            frustumCulled = false
         }
     }
 

@@ -14,6 +14,26 @@ import kotlin.test.assertTrue
 
 class EntityListControllerTests : WebTestSuite {
     @Test
+    fun gba_station_is_offered_only_in_gc_v3_city_palettes() = testAsync {
+        val store = components.questEditorStore
+        val ui = components.questEditorUiStore
+        val ctrl = disposer.add(EntityListController(store, ui, npcs = false))
+
+        for (episode in listOf(Episode.I, Episode.II)) {
+            for (version in listOf(Version.GC_V3, Version.BB_V4, Version.DC_V2)) {
+                store.setCurrentQuest(createQuestModel(episode = episode, version = version))
+                store.setCurrentArea(components.areaStore.getArea(episode, 0)!!)
+                ui.setOmnispawn(false)
+                assertEquals(version == Version.GC_V3, ObjectType.GBAStation in ctrl.entities.value,
+                    "$version $episode floor 0")
+                ui.setOmnispawn(true)
+                assertEquals(version == Version.GC_V3, ObjectType.GBAStation in ctrl.entities.value,
+                    "$version $episode omnispawn")
+            }
+        }
+    }
+
+    @Test
     fun legacy_objects_are_available_only_in_v1_v2_palettes_including_omnispawn() = testAsync {
         val store = components.questEditorStore
         val ui = components.questEditorUiStore

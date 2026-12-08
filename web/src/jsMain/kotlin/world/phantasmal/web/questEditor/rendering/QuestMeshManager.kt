@@ -202,7 +202,10 @@ abstract class QuestMeshManager protected constructor(
      * Called before each render to update text scales for constant screen size.
      */
     open fun beforeRender() {
+        npcMeshManager.beforeRender()
+        objectMeshManager.beforeRender()
         labelManager.beforeRender()
+        selectionVisualizationManager.beforeRender()
         particleMarkerManager.beforeRender()
 
         // Update origin point axis labels (billboard + constant screen size)

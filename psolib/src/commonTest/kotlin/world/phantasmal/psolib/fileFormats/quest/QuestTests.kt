@@ -56,6 +56,18 @@ class QuestTests : LibTestSuite {
     }
 
     @Test
+    fun episode_four_particle_uses_its_dat_effect_id() = test {
+        val source = QuestObject(ObjectType.Ep4LightSource, floorId = 36).apply {
+            id = 27
+            data.setFloat(40, 0x1CA.toFloat())
+        }
+        val spawn = getQuestParticleSpawns(BytecodeIr(emptyList()), listOf(source), emptyList()).single()
+        assertEquals(0x1CA, spawn.particleId)
+        assertEquals(0x0300, (spawn.source as ParticleSpawnSource.DatObject).objectTypeId)
+        assertEquals(setOf(36), spawn.executionFloorIds)
+    }
+
+    @Test
     fun parseBinDatToQuest_with_towards_the_future() = testAsync {
         val result = parseBinDatToQuest(readFile("/quests/ep1/vr/towards the future.bin"), readFile("/quests/ep1/vr/towards the future.dat"))
 

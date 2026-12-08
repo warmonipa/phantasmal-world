@@ -2,6 +2,7 @@ package world.phantasmal.psolib.fileFormats.ninja
 
 import mu.KotlinLogging
 import world.phantasmal.core.isBitSet
+import world.phantasmal.psolib.Endianness
 import world.phantasmal.psolib.cursor.Cursor
 import world.phantasmal.psolib.fileFormats.Vec2
 import world.phantasmal.psolib.fileFormats.Vec3
@@ -26,7 +27,7 @@ fun parseNjModel(cursor: Cursor, cachedChunks: MutableMap<Int, List<NjChunk>>): 
     if (vlistOffset != 0) {
         cursor.seekStart(vlistOffset)
 
-        for (chunk in parseChunks(cursor)) {
+        for (chunk in parseChunks(cursor, vertexList = true)) {
             if (chunk is NjChunk.Vertex) {
                 for (vertex in chunk.vertices) {
                     while (vertices.size <= vertex.index) {
@@ -144,19 +145,22 @@ private class PolygonChunkProcessor(
     }
 }
 
-private fun parseChunks(cursor: Cursor): List<NjChunk> {
+private fun parseChunks(cursor: Cursor, vertexList: Boolean = false): List<NjChunk> {
     val chunks: MutableList<NjChunk> = mutableListOf()
 
     do {
         val chunkStartPosition = cursor.position
-        val typeId = cursor.uByte().toInt()
-        val flags = cursor.uByte().toInt()
-        val chunkDataPosition = cursor.position
+        val bigVertex = vertexList && cursor.endianness == Endianness.Big
+        val header = if (bigVertex) cursor.int() else cursor.uShort().toInt()
+        val typeId = header and 0xff
+        val flags = (header ushr 8) and 0xff
+        val chunkDataPosition = chunkStartPosition + 2
         var size = 0
         val chunk: NjChunk
 
         when (typeId) {
             0 -> {
+                if (bigVertex) size = 6
                 chunk = NjChunk.Null
             }
             1 -> {
@@ -251,7 +255,7 @@ private fun parseChunks(cursor: Cursor): List<NjChunk> {
                 )
             }
             in 32..50 -> {
-                size = 2 + 4 * cursor.short()
+                size = 2 + 4 * if (bigVertex) (header ushr 16) else cursor.uShort().toInt()
                 chunk = NjChunk.Vertex(
                     typeId,
                     vertices = parseVertexChunk(cursor, typeId, flags),
@@ -274,6 +278,7 @@ private fun parseChunks(cursor: Cursor): List<NjChunk> {
                 )
             }
             255 -> {
+                if (bigVertex) size = 2
                 chunk = NjChunk.End
             }
             else -> {
@@ -310,8 +315,12 @@ private fun parseVertexChunk(
     val boneWeightStatus = flags and 0b11
     val calcContinue = (flags and 0x80) != 0
 
-    val index = cursor.uShort()
-    val vertexCount = cursor.uShort()
+    val (index, vertexCount) = if (cursor.endianness == Endianness.Big) {
+        val packed = cursor.int()
+        Pair((packed and 0xffff).toUShort(), (packed ushr 16).toUShort())
+    } else {
+        Pair(cursor.uShort(), cursor.uShort())
+    }
 
     val vertices: MutableList<NjChunkVertex> = mutableListOf()
 

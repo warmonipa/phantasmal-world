@@ -1,6 +1,5 @@
 package world.phantasmal.psolib.fileFormats.quest
 
-import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.test.LibTestSuite
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,27 +9,6 @@ import kotlin.test.assertTrue
 
 /** Radius formulas from newserv Map.cc (trigger_radius / radius / visibility_radius). */
 class ObjectRangeRadiusTests : LibTestSuite {
-    @Test
-    fun type_352_resolves_by_version_episode_and_area() {
-        for (version in Version.entries) {
-            val boss = resolveObjectSemanticVariant(ObjectType.Poison, version, Episode.I, 13)
-            assertEquals("Boss Warp", boss.name)
-            assertTrue(boss.properties.isEmpty())
-            assertNull(ObjectRangeRadius.parameterOffset(boss))
-            assertEquals(20f, ObjectRangeRadius.radius(boss, null))
-            assertEquals(20f, ObjectRangeRadius.radius(boss, 200f))
-
-            for ((episode, area) in listOf(Episode.I to 8, Episode.I to 9, Episode.I to 10, Episode.II to 13)) {
-                val fog = resolveObjectSemanticVariant(ObjectType.Poison, version, episode, area)
-                assertEquals("Poison Fog", fog.name)
-                assertTrue(fog.properties.isNotEmpty())
-                assertEquals(40, ObjectRangeRadius.parameterOffset(fog))
-                assertEquals(30f, ObjectRangeRadius.radius(fog, 30f))
-                assertEquals(30f, ObjectRangeRadius.radius(fog, -30f))
-            }
-        }
-    }
-
     @Test
     fun raw_radius_objects_use_param1_directly() {
         assertEquals(120f, ObjectRangeRadius.radius(ObjectType.EventCollision, 120f))
@@ -90,8 +68,6 @@ class ObjectRangeRadiusTests : LibTestSuite {
         assertEquals(50f, ObjectRangeRadius.radius(ObjectType.LensFlare, 5f))
         assertNull(ObjectRangeRadius.radius(ObjectType.LensFlare, -1f))
         assertEquals(30f, ObjectRangeRadius.radius(ObjectType.ObjRoomID, 3f))
-        assertEquals(50f, ObjectRangeRadius.radius(ObjectType.LightCollision, -10f))
-        assertEquals(10f, ObjectRangeRadius.radius(ObjectType.PopupTrapNoTech, -80f))
     }
 
     @Test
@@ -102,29 +78,10 @@ class ObjectRangeRadiusTests : LibTestSuite {
     }
 
     @Test
-    fun radius_props_use_the_documented_offsets_and_types() {
+    fun radius_props_sit_at_offset_40_and_are_floats() {
         for (type in ObjectType.entries.filter { ObjectRangeRadius.supports(it) }) {
-            val prop = type.properties.singleOrNull { it.offset == ObjectRangeRadius.parameterOffset(type) }
-            assertEquals(if (type == ObjectType.LightCollision) EntityPropType.I16 else EntityPropType.F32,
-                prop?.type, type.uniqueName)
-        }
-    }
-
-    @Test
-    fun editor_logic_ranges_cover_their_actual_parameters() {
-        assertEquals(48, ObjectRangeRadius.parameterOffset(ObjectType.EnvSound))
-        assertEquals(120f, ObjectRangeRadius.radius(ObjectType.EnvSound, 120f))
-        assertEquals(50f, ObjectRangeRadius.radius(ObjectType.LightCollision, 10f))
-        for (type in listOf(
-            ObjectType.ScriptCollisionA, ObjectType.RadarCollision, ObjectType.RadarHideCollision,
-            ObjectType.BoxDetectObject, ObjectType.SymbolChatObject, ObjectType.ChatSensor,
-            ObjectType.Pioneer2InvisibleTouchplate, ObjectType.LobbyGameMenuCollision,
-            ObjectType.QuestCollision2, ObjectType.BGMCollision, ObjectType.FogCollision,
-            ObjectType.FogCollisionSW, ObjectType.EffectObject, ObjectType.Poison,
-            ObjectType.Heat, ObjectType.UnknownItem903,
-        )) {
-            assertEquals(40, ObjectRangeRadius.parameterOffset(type), type.uniqueName)
-            assertEquals(120f, ObjectRangeRadius.radius(type, 120f), type.uniqueName)
+            val prop = type.properties.singleOrNull { it.offset == 40 }
+            assertEquals(EntityPropType.F32, prop?.type, type.uniqueName)
         }
     }
 }

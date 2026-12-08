@@ -9,17 +9,21 @@ import world.phantasmal.web.externals.three.Object3D
 fun disposeObject3DResources(obj: Object3D) {
     val dynObj = obj.asDynamic()
 
-    dynObj.geometry?.dispose()
+    if (dynObj.geometry?.userData?.logicSymbolShared != true) dynObj.geometry?.dispose()
     dynObj.skeleton?.dispose()
 
     if (dynObj.material is Array<*>) {
         for (material in dynObj.material) {
-            material.map?.dispose()
-            material.dispose()
+            if (material.userData?.logicSymbolShared != true) {
+                material.map?.dispose()
+                material.dispose()
+            }
         }
     } else if (dynObj.material != null) {
-        dynObj.material.map?.dispose()
-        dynObj.material.dispose()
+        if (dynObj.material.userData?.logicSymbolShared != true) {
+            dynObj.material.map?.dispose()
+            dynObj.material.dispose()
+        }
     }
 
     if (dynObj.dispose != null) {

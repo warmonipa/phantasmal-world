@@ -4,8 +4,10 @@ import kotlinx.coroutines.launch
 import org.w3c.dom.Node
 import world.phantasmal.cell.map
 import world.phantasmal.cell.observeNow
+import world.phantasmal.core.disposable.Disposer
 import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.fileFormats.quest.EntityType
+import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.psolib.fileFormats.quest.displayName
 import world.phantasmal.psolib.fileFormats.quest.isBossArea
 import world.phantasmal.psolib.fileFormats.quest.isPioneer2OrLab
@@ -123,12 +125,22 @@ class EntityListWidget(
                     style.visibility = "hidden"
                     style.asDynamic().pointerEvents = "none"
 
-                    scope.launch {
-                        src = entityImageRenderer.renderToImage(entityType)
-                        style.visibility = ""
-
-                        addDisposable(this@div.entityDndSource(entityType, src))
-                    }
+                    val dragSource = addDisposable(Disposer())
+                    var generation = 0
+                    addDisposable(ctrl.currentArea.observeNow { area ->
+                        val request = ++generation
+                        scope.launch {
+                            val imageUrl = entityImageRenderer.renderToImage(
+                                entityType,
+                                bossWarp = entityType == ObjectType.Poison && area?.id == 13,
+                            )
+                            if (request != generation) return@launch
+                            src = imageUrl
+                            style.visibility = ""
+                            dragSource.disposeAll()
+                            dragSource.add(this@div.entityDndSource(entityType, imageUrl))
+                        }
+                    })
                 }
 
                 span {

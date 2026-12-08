@@ -124,12 +124,15 @@ or evidence of Sega's original design rationale.
 5. Test both directions, edge paths, warp arrival, enemy targeting, and relevant
    doors/events in the client.
 
-For example, with `param5 = 0x4000` the normal points along +X: the east side
-selects `param2`, and the west side or divider selects `param3`, while in range.
+For example, with `param5 = 0x4000` the normal points along -X: the west side
+selects `param2`, and the east side or divider selects `param3`, while in range.
 
-The editor's `RoomIdRange` helper displays the effective radius in the XZ
-plane. It is a range aid, not a simulation of room selection or client update
-order. It preserves the existing `param1 * 10` visualization formula.
+When selected, the editor shows a red ring at the formal `param1 * 10` radius,
+the dividing diameter perpendicular to the rotated normal, and two translucent
+half-discs. Cyan marks the positive-dot front side (`param2`); purple marks the
+zero-or-negative back side (`param3`). Each half displays its room number as an
+integer. This display updates with the parameters and object position. It is
+hidden when the object is unselected and does not simulate player update order.
 
 ## Unknown parameter and evidence limits
 

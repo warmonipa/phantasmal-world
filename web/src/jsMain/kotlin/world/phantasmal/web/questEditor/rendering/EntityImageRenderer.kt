@@ -6,6 +6,10 @@ import org.w3c.dom.url.URL
 import world.phantasmal.core.math.degToRad
 import world.phantasmal.psolib.fileFormats.quest.EntityType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
+import world.phantasmal.psolib.fileFormats.quest.ObjectSemanticVariant
+import world.phantasmal.psolib.fileFormats.quest.ObjectTriggerShape
+import world.phantasmal.psolib.fileFormats.quest.QuestObject
+import world.phantasmal.psolib.fileFormats.quest.TriggerShape
 import world.phantasmal.web.core.instancesChanged
 import world.phantasmal.web.core.rendering.DisposableThreeRenderer
 import world.phantasmal.web.core.rendering.LEGACY_LIGHT_SCALE
@@ -13,7 +17,8 @@ import world.phantasmal.web.core.rendering.disposeObject3DResources
 import world.phantasmal.web.core.timesAssign
 import world.phantasmal.web.externals.three.*
 import world.phantasmal.web.questEditor.loading.EntityAssetLoader
-import world.phantasmal.web.questEditor.loading.MarkerColors
+import world.phantasmal.web.questEditor.loading.ObjectMarkerSpec
+import world.phantasmal.web.questEditor.loading.objectMarkerSpec
 import world.phantasmal.web.core.loading.LoadingCache
 import world.phantasmal.webui.DisposableContainer
 import world.phantasmal.webui.obj
@@ -26,12 +31,12 @@ class EntityImageRenderer(
     private val threeRenderer = addDisposable(
         createThreeRenderer(document.createElement("CANVAS") as HTMLCanvasElement)
     ).renderer.apply {
-        setClearColor(Color(0x000000), alpha = 0.0)
+        setClearColor(Color(THUMBNAIL_BACKGROUND), alpha = 1.0)
         autoClearColor = false
         setSize(100.0, 100.0)
     }
 
-    private val cache: LoadingCache<EntityType, String> = addDisposable(
+    private val cache: LoadingCache<Pair<EntityType, Boolean>, String> = addDisposable(
         LoadingCache(::renderToDataUrl) { URL.revokeObjectURL(it) }
     )
 
@@ -42,39 +47,40 @@ class EntityImageRenderer(
     private val cameraPos = Vector3(1.0, 1.0, 2.0).normalize()
     private val cameraDistFactor = 1.3 / tan(degToRad(camera.fov) / 2)
 
-    suspend fun renderToImage(type: EntityType): String = cache.get(type)
+    suspend fun renderToImage(type: EntityType, bossWarp: Boolean = false): String = cache.get(type to bossWarp)
 
-    private suspend fun renderToDataUrl(type: EntityType): String {
-        // First render a flat version of the model with the same color as the background. Then
-        // render the final version on top of that. We do this to somewhat fix issues with
-        // additive alpha blending on a transparent background.
-
+    private suspend fun renderToDataUrl(key: Pair<EntityType, Boolean>): String {
+        val (type, bossWarp) = key
+        val objectData = if (type is ObjectType) QuestObject(type, 0).data else null
+        val triggerShapes = if (type is ObjectType && objectMarkerSpec(type) == ObjectMarkerSpec.Logic) {
+            val variant = ObjectSemanticVariant(type, type.uniqueName, type.properties)
+            ObjectTriggerShape.shapes(variant, requireNotNull(objectData))
+        } else emptyList()
+        val triggerColor = if (type is ObjectType) {
+            ObjectTriggerShape.family(ObjectSemanticVariant(type, type.uniqueName, type.properties)).color
+        } else 0x8C8C8C
+        val triggerVisuals = if (type is ObjectType && objectMarkerSpec(type) == ObjectMarkerSpec.Logic) {
+            val variant = ObjectSemanticVariant(type, type.uniqueName, type.properties)
+            triggerShapes.map { TriggerShapeRenderer.createShape(it, triggerColor, true, ObjectTriggerShape.isFogFamily(variant)) }
+        } else emptyList()
         val mesh = if (type == ObjectType.PlayerSet) entityAssetLoader.loadPlayerSetMesh()
-                   else entityAssetLoader.loadInstancedMesh(type, model = null)
+                   else entityAssetLoader.loadInstancedMesh(type, model = null, renderVariant = if (bossWarp) -13 else null)
+        val wireSymbol = mesh.name.startsWith("LogicSymbol")
         val telepipeFigure = if (type == ObjectType.TelepipeLocation)
             entityAssetLoader.loadPlayerSetMesh() else null
         val arrow = if (type == ObjectType.PlayerSet) Mesh(
             createPlayerSetArrowGeometry(),
             MeshBasicMaterial(obj { color = Color(PlayerSetMarkerColors.FORWARD); side = DoubleSide }),
         ) else null
-        val origMaterial = mesh.material
-        val markerColor = mesh.userData.asDynamic().markerColor as? Int
-        val decoration = markerColor?.let {
-            createHologramDecoration(
-                it,
-                mesh.userData.asDynamic().markerQuestion == true,
-                mesh.userData.asDynamic().markerSymbol as? Int,
-                markerNativeTexture(mesh),
-            )
-        }
-
         try {
             mesh.count = 1
-            mesh.setMatrixAt(0, Matrix4())
+            val symbolPose = Object3D().apply {
+                if (wireSymbol) rotation.y = -0.45
+                updateMatrix()
+            }
+            mesh.setMatrixAt(0, symbolPose.matrix)
             if (type == ObjectType.PlayerSet) {
                 mesh.asDynamic().setColorAt(0, Color(PlayerSetMarkerColors.P1))
-            } else if (type == ObjectType.LightCollision) {
-                mesh.asDynamic().setColorAt(0, Color(MarkerColors.LIGHT))
             }
             mesh.instancesChanged()
             telepipeFigure?.let { figure ->
@@ -85,41 +91,51 @@ class EntityImageRenderer(
             }
             scene.clear()
             scene.add(light, mesh)
-            decoration?.let { scene.add(it) }
+            triggerVisuals.forEach { scene.add(it) }
             arrow?.let { scene.add(it) }
             telepipeFigure?.let { scene.add(it) }
 
             // Compute camera position.
             val bSphere = mesh.geometry.boundingSphere!!
-            camera.position.copy(cameraPos)
             val figureSphere = telepipeFigure?.geometry?.boundingSphere
-            camera.position *= maxOf(bSphere.radius, figureSphere?.radius ?: 0.0) * cameraDistFactor
-            camera.lookAt(figureSphere?.center ?: bSphere.center)
+            val target = figureSphere?.center ?: bSphere.center
+            camera.position.copy(target)
+            val triggerRadius = triggerShapes.maxOfOrNull { shape -> when (shape) {
+                is TriggerShape.XzCircle -> shape.radius.toDouble()
+                is TriggerShape.Sphere -> shape.radius.toDouble()
+                is TriggerShape.Box -> maxOf(shape.halfX.toDouble(), shape.halfZ.toDouble(), shape.maxY.toDouble())
+                is TriggerShape.Walls -> maxOf(shape.halfX.toDouble(), shape.halfZ.toDouble(), shape.maxY.toDouble())
+                is TriggerShape.Quad -> maxOf(shape.halfWidth.toDouble(), shape.halfHeight.toDouble())
+            } } ?: 0.0
+            // These two objects have ranges far larger than their identifying markers. Frame the
+            // marker so it remains recognizable in the small palette cell.
+            val framingRadius = if (type is ObjectType && objectMarkerSpec(type) == ObjectMarkerSpec.Logic) {
+                bSphere.radius
+            } else {
+                maxOf(bSphere.radius, figureSphere?.radius ?: 0.0, triggerRadius)
+            }
+            if (wireSymbol) {
+                // Equivalent to the approved 120-unit reference viewed from (0, 90, 260).
+                // The scene geometry is uniformly scaled to 20 units for placed objects.
+                camera.position.add(Vector3(0.0, 15.0, 260.0 / 6.0))
+            } else {
+                camera.position.add(cameraPos.clone().multiplyScalar(framingRadius * cameraDistFactor))
+            }
+            camera.lookAt(target)
 
-            // Render the flat model.
-            mesh.material = BACKGROUND_MATERIAL
             threeRenderer.clearColor()
-            threeRenderer.render(scene, camera)
-
-            // Render the textured model.
-            mesh.material = origMaterial
             threeRenderer.render(scene, camera)
 
             return threeRenderer.domElement.toDataURL()
         } finally {
-            // Ensure we dispose the original material and not the background material.
-            mesh.material = origMaterial
             disposeObject3DResources(mesh)
+            triggerVisuals.forEach(::disposeObject3DResources)
             arrow?.let(::disposeObject3DResources)
             telepipeFigure?.let(::disposeObject3DResources)
-            decoration?.let(::disposeObject3DResources)
         }
     }
 
     companion object {
-        private val BACKGROUND_MATERIAL = MeshBasicMaterial(obj {
-            color = Color(0x262626)
-            side = DoubleSide
-        })
+        internal const val THUMBNAIL_BACKGROUND = 0x262626
     }
 }

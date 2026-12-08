@@ -26,6 +26,34 @@ import kotlin.test.assertTrue
 
 class EntityAssetLoaderTests : WebTestSuite {
     @Test
+    fun native_motion_frame_zero_bounds_match_independent_asset_evaluation() = testAsync {
+        // f77/eval.py independently traverses the NJ/GJ node tree and NJM 0 at frame 0.
+        // These two assets have equal bind and frame-0 bounds; the synthetic rotation
+        // replacement test in NinjaGeometryConversionTests guards the channel semantics.
+        val cases = listOf(
+            Triple(ObjectType.UnknownItem898, doubleArrayOf(-20.73953, -38.05935, -100.65318),
+                doubleArrayOf(62.33579, -5.30911, 124.04858)),
+            Triple(ObjectType.Camera, doubleArrayOf(-88.0, 63.0, -88.0),
+                doubleArrayOf(88.0, 98.0, 88.000003)),
+        )
+        val loader = EntityAssetLoader(AssetLoader(basePath = "/assets"))
+        try {
+            for ((type, min, max) in cases) {
+                val mesh = loader.loadInstancedMesh(type, model = null)
+                try {
+                    val bounds = requireNotNull(mesh.geometry.boundingBox)
+                    assertEquals(min[0], bounds.min.x, 0.02, "$type min.x")
+                    assertEquals(min[1], bounds.min.y, 0.02, "$type min.y")
+                    assertEquals(min[2], bounds.min.z, 0.02, "$type min.z")
+                    assertEquals(max[0], bounds.max.x, 0.02, "$type max.x")
+                    assertEquals(max[1], bounds.max.y, 0.02, "$type max.y")
+                    assertEquals(max[2], bounds.max.z, 0.02, "$type max.z")
+                } finally { disposeObject3DResources(mesh) }
+            }
+        } finally { loader.dispose() }
+    }
+
+    @Test
     fun player_set_loads_untextured_humar_body_and_head_without_hair() = testAsync {
         val delegate = AssetLoader(basePath = "/assets")
         val requested = mutableListOf<String>()

@@ -1,6 +1,7 @@
 package world.phantasmal.psolib.fileFormats.ninja
 
 import world.phantasmal.core.isBitSet
+import world.phantasmal.psolib.Endianness
 import world.phantasmal.psolib.cursor.Cursor
 import world.phantasmal.psolib.fileFormats.Vec3
 import world.phantasmal.psolib.fileFormats.vec3Float
@@ -66,25 +67,23 @@ sealed class NjKeyframe {
     ) : NjKeyframe()
 }
 
-fun parseNjm(cursor: Cursor): NjMotion =
-    if (cursor.int() == NMDM) {
-        parseNjmV2(cursor)
-    } else {
-        cursor.seekStart(0)
-        parseNjmBb(cursor)
+fun parseNjm(cursor: Cursor): NjMotion {
+    // The NMDM container header is always little-endian, including GC assets whose
+    // motion payload is big-endian.
+    val payloadEndianness = cursor.endianness
+    cursor.endianness = Endianness.Little
+    val magic = cursor.int()
+    if (magic == NMDM) {
+        val chunkSize = cursor.int()
+        cursor.endianness = payloadEndianness
+        return parseMotion(cursor.take(chunkSize), v2Format = true)
     }
-
-/**
- * Format used by PSO v2 and for the enemies in PSO:BB.
- */
-private fun parseNjmV2(cursor: Cursor): NjMotion {
-    val chunkSize = cursor.int()
-    return parseMotion(cursor.take(chunkSize), v2Format = true)
+    cursor.endianness = payloadEndianness
+    cursor.seekStart(0)
+    return parseNjmBb(cursor)
 }
 
-/**
- * Format used by PSO:BB plymotiondata.rlc.
- */
+/** Format used by PSO:BB plymotiondata.rlc. */
 private fun parseNjmBb(cursor: Cursor): NjMotion {
     cursor.seekEnd(16)
     val offset1 = cursor.int()

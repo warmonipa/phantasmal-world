@@ -32,7 +32,11 @@ class EntityListController(store: QuestEditorStore, uiStore: QuestEditorUiStore,
                 filter(entityType, episode, area, omnispawn) &&
                     (version == null || when (entityType) {
                         is NpcType -> entityType.isAvailableIn(version)
-                        is ObjectType -> entityType !in DC_V1_V2_OBJECTS || version in V1_V2_VERSIONS
+                        is ObjectType -> when {
+                            entityType in DC_V1_V2_OBJECTS -> version in V1_V2_VERSIONS
+                            entityType == ObjectType.GBAStation -> version == Version.GC_V3
+                            else -> true
+                        }
                         else -> true
                     })
             }

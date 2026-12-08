@@ -25,6 +25,7 @@ import world.phantasmal.web.core.models.objectVisualClass
 import world.phantasmal.web.core.rendering.conversion.DEFAULT_TEXTURE_ANISOTROPY
 import world.phantasmal.web.core.rendering.conversion.ninjaObjectToInstancedMesh
 import world.phantasmal.web.core.rendering.conversion.ninjaObjectToSkinnedMesh
+import world.phantasmal.web.core.rendering.conversion.gvrTextureToThree
 import world.phantasmal.web.core.rendering.disposeObject3DResources
 import world.phantasmal.web.externals.three.*
 import world.phantasmal.web.shared.dto.SectionId
@@ -93,9 +94,7 @@ class EntityAssetLoader internal constructor(
             { key ->
                 loadMesh(key.type, key.model, key.ultimate, key.renderVariant)
                     ?: if (key.type is NpcType) {
-                        loadMesh(NpcType.Booma, null, false, null)
-                            ?.also { applyHologram(it, MarkerColors.NPC); it.name = "GenericNpcMarker" }
-                            ?: DEFAULT_OBJECT_MESH
+                        DEFAULT_NPC_MESH
                     } else DEFAULT_OBJECT_MESH
             },
             ::disposeObject3DResources
@@ -111,7 +110,7 @@ class EntityAssetLoader internal constructor(
         // Types without a texture variant share one cache entry regardless of renderVariant.
         val normalizedVariant = when {
             type == ObjectType.LittleCryotube || type == ObjectType.WideGlassWallBreakable -> renderVariant
-            entityTextureVariant(type) != null -> renderVariant
+            entityTextureVariant(type) != null || type == ObjectType.Poison -> renderVariant
             else -> null
         }
         val normalizedModel = if (type is ObjectType) originalObjectVariant(type, model) ?: model else model
@@ -254,40 +253,23 @@ class EntityAssetLoader internal constructor(
         renderVariant: Int?,
         partOverride: String? = null,
     ): InstancedMesh? {
-        if (type is ObjectType) {
-            objectMarkerSpec(type)?.takeUnless { it.clientModel == type }?.let { spec ->
-                if (spec.effectId != null) {
-                    return loadEffectMarker(spec.effectId).apply { name = type.uniqueName }
-                }
-                val mesh = try {
-                    loadMesh(spec.clientModel ?: error("Marker has no asset: $type"), null, ultimate, null, spec.clientPart)
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    logger.warn(e) { "Couldn't load client marker ${spec.clientModel} for $type." }
-                    null
-                } ?: return null
-                val geometry = mesh.geometry
-                geometry.computeBoundingBox()
-                geometry.boundingBox?.let { bounds ->
-                    val height = bounds.max.y - bounds.min.y
-                    if (height > 0.0) {
-                        geometry.translate(0.0, -bounds.min.y, 0.0)
-                        geometry.scale(18.0 / height * spec.scale, 18.0 / height * spec.scale, 18.0 / height * spec.scale)
-                        geometry.computeBoundingBox()
-                        geometry.computeBoundingSphere()
-                    }
-                }
-                if (spec.hologram) {
-                    applyHologram(mesh, if (type == ObjectType.LightCollision) 0xFFFFFF else spec.color!!)
-                    mesh.userData.asDynamic().markerColor = spec.color
-                    mesh.userData.asDynamic().markerQuestion = spec.question
-                    mesh.userData.asDynamic().markerSymbol = type.typeId?.toInt()?.and(0xFFFF) ?: 1023
+        if (type is ObjectType) when (objectMarkerSpec(type)) {
+            ObjectMarkerSpec.Logic -> return createLogicSymbol(type, renderVariant == -13)
+            ObjectMarkerSpec.Particle -> return loadEffectMarker(0x1CA).apply { name = type.uniqueName }
+            ObjectMarkerSpec.Telepipe -> {
+                val mesh = loadMesh(ObjectType.Teleporter, null, ultimate, null) ?: return null
+                mesh.geometry = mesh.geometry.clone().apply {
+                    scale(0.35, 0.35, 0.35)
+                    computeBoundingBox()
+                    computeBoundingSphere()
                 }
                 mesh.name = type.uniqueName
                 return mesh
             }
+            else -> Unit
         }
         val geomFormat = entityTypeToGeometryFormat(type)
+        val motionTypeId = (type as? ObjectType)?.typeId?.toInt()
 
         val lowerSeabedObject = (type == ObjectType.LittleCryotube || type == ObjectType.WideGlassWallBreakable) && renderVariant == 1
         val parts = if (partOverride != null) listOf(partOverride)
@@ -302,20 +284,63 @@ class EntityAssetLoader internal constructor(
             loadAssetBuffer(type, AssetType.Geometry, selectedSuffix, model, geomFormat, ultimate)
         }
 
+        val gcTextures = if (geomFormat == GeomFormat.Gj || geomFormat == GeomFormat.GcNj) {
+            loadGvmTextures(type, geomFormat)
+        } else null
+
+        var motionRoot: NinjaObject<*, *>? = null
         val ninjaObject = when (geomFormat) {
             GeomFormat.Nj -> parseGeometry(type, geomParts, ::parseNj)
+            GeomFormat.GcNj -> parseGeometry(type, geomParts, ::parseGcNj)
             GeomFormat.Xj -> parseGeometry(type, geomParts, ::parseXj)
+            GeomFormat.Gj -> if ((type == ObjectType.FloatingBlueLight || motionTypeId == 522 || motionTypeId == 700) && geomParts.size == 2) {
+                val first = parseGeometry(type, geomParts.take(1), ::parseGj)
+                val second = parseGeometry(type, geomParts.drop(1), ::parseGj)
+                if (first != null && second != null) {
+                    first.evaluationFlags.breakChildTrace = false
+                    val child = if (type == ObjectType.FloatingBlueLight)
+                        shiftTextureIds(second, gcTextures?.first?.size ?: 0) else second
+                    first.addChild(child)
+                    if (motionTypeId == 522 || motionTypeId == 700) motionRoot = child
+                }
+                first
+            } else parseGeometry(type, geomParts, ::parseGj)
             GeomFormat.Rel -> parseGeometry(type, geomParts, ::parseRelNj)
         } ?: return null
 
-        val textures = loadTextures(type, model, ultimate, lowerSeabedObject)
+        val textures = if (gcTextures == null) loadTextures(type, model, ultimate, lowerSeabedObject)
+                       else emptyList()
+        val decodedTextures = gcTextures?.let { (primary, secondary) ->
+            (primary + secondary).map { gvrTextureToThree(it, DEFAULT_TEXTURE_ANISOTROPY) }
+        }
+        // Verified model / motion 0 / starting frame 0 pairings (part suffix shown):
+        // 898: BB Psobb.exe-05112026.c:544790-544806, 544858-544873, 475005-475020.
+        // 400: BB Psobb.exe-05112026.c:507117-507152, 507159-507234;
+        //      GC TObjCamera_8017F80C.cpp:125-146.
+        // 524: GC LobbyPigeonPath.cpp:1213, 1248-1266.
+        // 525: GC LobbyPigeonPath.cpp:999, 1035-1053.
+        // 530: GC LobbyPigeonPath.cpp:801, 854-861.
+        // 529: GC TOBiwaMushi.cpp:131-145; TODragonflyCave01.cpp:297-305;
+        //      TOKey_8015845C.cpp:77.
+        // 522 (-2): GC TObjWarpJungMain.cpp:279-281, 310-316, 339-343.
+        // 700 (-2): GC TObjAreaWarpEndingJung.cpp:509-511, 539, 850-858;
+        //      TObjWarpJungMain.cpp:339-343; text_801A0520.cpp:60.
+        val motionEndianness = when (motionTypeId) {
+            898 -> Endianness.Little
+            400, 522, 524, 525, 529, 530, 700 -> Endianness.Big
+            else -> null
+        }
+        val motion = motionEndianness?.let {
+            val suffix = if (motionTypeId == 522 || motionTypeId == 700) "-2" else ""
+            parseNjm(loadArrayBuffer("/objects/$motionTypeId$suffix.njm").cursor(it))
+        }
 
         return ninjaObjectToInstancedMesh(
             ninjaObject,
             textures,
             maxInstances = 300,
             defaultMaterial = MeshLambertMaterial(obj {
-                color = if (type is NpcType) DEFAULT_NPC_COLOR else DEFAULT_OBJECT_COLOR
+                color = if (type is NpcType) DEFAULT_NPC_COLOR else Color(0xFFFFFF)
                 side = DoubleSide
             }),
             boundingVolumes = true,
@@ -323,6 +348,9 @@ class EntityAssetLoader internal constructor(
             textureIndexOverrides = renderVariant
                 ?.let { entityTextureVariant(type)?.textureIndexOverrides(it) }
                 ?: emptyMap(),
+            predecodedTextures = decodedTextures,
+            motion = motion,
+            motionRoot = motionRoot ?: ninjaObject,
         ).apply {
             name = type.uniqueName
             // Apply entity-specific scaling
@@ -330,23 +358,15 @@ class EntityAssetLoader internal constructor(
         }
     }
 
-    private fun applyHologram(mesh: InstancedMesh, color: Int) {
-        val materials = if (mesh.material is Array<*>) {
-            mesh.material.unsafeCast<Array<Material>>().toList()
-        } else listOf(mesh.material.unsafeCast<Material>())
-        for (material in materials) {
-            val shader = material.asDynamic()
-            shader.color.multiply(Color(color))
-            shader.emissive = Color(color)
-            shader.emissiveIntensity = 0.18
-            shader.transparent = true
-            shader.opacity = 0.54
-            shader.depthWrite = false
-            shader.side = DoubleSide
-            shader.needsUpdate = true
+    private suspend fun loadGvmTextures(type: EntityType, geomFormat: GeomFormat): Pair<List<GvrTexture>, List<GvrTexture>> {
+        suspend fun bank(suffix: String): List<GvrTexture> {
+            val (_, data) = loadAssetBuffer(type, AssetType.Texture, suffix, null, geomFormat, false)
+                ?: return emptyList()
+            return parseGvm(data.cursor(Endianness.Little)).textures
         }
-        mesh.userData.asDynamic().editorHologram = true
-        mesh.userData.asDynamic().markerColor = color
+        val primary = bank("")
+        val secondary = if (type == ObjectType.FloatingBlueLight) bank("-2") else emptyList()
+        return primary to secondary
     }
 
     /** A verified global effect thumbnail; placed DAT particles are emitted by ParticleMarkerManager. */
@@ -366,11 +386,22 @@ class EntityAssetLoader internal constructor(
             },
             MeshBasicMaterial(obj {
                 map = ownedTexture
-                color = Color(0xFFFFFF)
+                color = Color(
+                    effect.red.toDouble().coerceIn(0.0, 1.0),
+                    effect.green.toDouble().coerceIn(0.0, 1.0),
+                    effect.blue.toDouble().coerceIn(0.0, 1.0),
+                )
                 transparent = true
+                forceSinglePass = true
                 side = DoubleSide
                 depthWrite = false
-            }),
+                blending = if ((texture.metadata.flags and 2) == 0) CustomBlending else NormalBlending
+            }).apply {
+                if ((texture.metadata.flags and 2) == 0) {
+                    asDynamic().blendSrc = OneFactor
+                    asDynamic().blendDst = OneFactor
+                }
+            },
             300,
         ).apply { count = 0 }
     }
@@ -471,9 +502,8 @@ class EntityAssetLoader internal constructor(
 
     companion object {
         private val DEFAULT_NPC_COLOR = Color(0xFF0000)
-        private val DEFAULT_OBJECT_COLOR = Color(0xFFFF00)
-
-        private val DEFAULT_OBJECT_MESH = createCylinder(DEFAULT_OBJECT_COLOR)
+        private val DEFAULT_OBJECT_MESH = createLogicSymbol(ObjectType.Unknown)
+        private val DEFAULT_NPC_MESH = createCylinder(DEFAULT_NPC_COLOR)
 
         private fun createCylinder(color: Color) =
             InstancedMesh(
@@ -503,6 +533,12 @@ class EntityAssetLoader internal constructor(
  */
 internal fun cloneInstancedMeshWithOwnedResources(source: InstancedMesh): InstancedMesh {
     val clone = source.clone().unsafeCast<InstancedMesh>()
+    if (source.name.startsWith("LogicSymbol")) {
+        // The cached wire geometry and materials are immutable and shared by all instances.
+        clone.geometry = source.geometry
+        clone.material = source.material
+        return clone
+    }
     val clonedTextures = UnsafeMap<Texture, Texture>()
     clone.geometry = source.geometry.clone()
     clone.material = if (source.material is Array<*>) {
@@ -558,12 +594,46 @@ private data class EntityMeshKey(
     val renderVariant: Int?,
 )
 
+/** BML parts can carry their own texture banks; move the second part's indices into the
+ * concatenated in-memory bank without changing the extracted model bytes. */
+private fun shiftTextureIds(objectRoot: XjObject, offset: Int): XjObject {
+    val model = objectRoot.model?.let { source ->
+        XjModel(
+            source.vertices,
+            source.meshes.map { mesh ->
+                val material = mesh.material
+                XjMesh(
+                    XjMaterial(
+                        material.srcAlpha, material.dstAlpha,
+                        material.textureId?.plus(offset),
+                        material.diffuseR, material.diffuseG,
+                        material.diffuseB, material.diffuseA,
+                    ),
+                    mesh.indices,
+                    mesh.transparent,
+                )
+            },
+            source.collisionSpherePosition,
+            source.collisionSphereRadius,
+        )
+    }
+    return XjObject(
+        objectRoot.offset,
+        objectRoot.evaluationFlags,
+        model,
+        objectRoot.position,
+        objectRoot.rotation,
+        objectRoot.scale,
+        objectRoot.children.map { shiftTextureIds(it, offset) }.toMutableList(),
+    )
+}
+
 private enum class AssetType {
     Geometry, Texture
 }
 
 private enum class GeomFormat {
-    Nj, Xj, Rel
+    Nj, GcNj, Xj, Gj, Rel
 }
 
 /**
@@ -627,6 +697,12 @@ private fun geometryParts(type: EntityType): List<String?> =
         ObjectType.LaserDetect -> listOf("", "-2") // TODO: use correct part.
         ObjectType.LabMapWarp -> listOf("", "-2")
         ObjectType.BigBrownRock -> listOf("-0") // TODO: use correct part.
+        ObjectType.MainRagolTeleporterBattleInNextArea,
+        ObjectType.FloatingBlueLight,
+        ObjectType.CcaAreaTeleporter,
+        ObjectType.WarpInBarbaRayRoom,
+        ObjectType.AreaWarpEndingJung -> listOf("", "-2")
+        ObjectType.GBAStation -> listOf("", "-2", "-3", "-4")
         ObjectType.BigBlackRocks -> listOf("")
         ObjectType.BeeHive -> listOf("", "-0", "-1")
         ObjectType.ForestConsole -> listOf("") // All model variants share the same geometry.
@@ -666,6 +742,27 @@ private fun entityTypeToGeometryFormat(type: EntityType): GeomFormat =
 
         is ObjectType -> {
             when (type) {
+                ObjectType.MainRagolTeleporterBattleInNextArea,
+                ObjectType.Rainbow,
+                ObjectType.FloatingBlueLight,
+                ObjectType.PopupTrapNoTech,
+                ObjectType.EnemyTypeBoxYellow,
+                ObjectType.EnemyTypeBoxBlue,
+                ObjectType.EmptyTypeBoxBlue,
+                ObjectType.Camera,
+                ObjectType.CcaAreaTeleporter,
+                ObjectType.BiwaMushi,
+                ObjectType.WarpInBarbaRayRoom,
+                ObjectType.GBAStation,
+                ObjectType.AreaWarpEndingJung,
+                -> GeomFormat.Gj
+
+                ObjectType.WhiteBird, ObjectType.OrangeBird,
+                ObjectType.Seagull -> GeomFormat.GcNj
+
+                ObjectType.UnknownItem898,
+                ObjectType.TopOfSaintMillionEgg,
+                ObjectType.Ep4BossRockSpawner,
                 ObjectType.EasterEgg,
                 ObjectType.ChristmasTree,
                 ObjectType.ChristmasWreath,
@@ -717,12 +814,13 @@ private fun entityTypeToPath(
 
     val extension = when (assetType) {
         AssetType.Geometry -> when (geomFormat) {
-            GeomFormat.Nj -> "nj"
+            GeomFormat.Nj, GeomFormat.GcNj -> "nj"
             GeomFormat.Xj -> "xj"
+            GeomFormat.Gj -> "gj"
             GeomFormat.Rel -> "rel"
         }
 
-        AssetType.Texture -> "xvm"
+        AssetType.Texture -> if (geomFormat == GeomFormat.Gj || geomFormat == GeomFormat.GcNj) "gvm" else "xvm"
     }
 
     return when (type) {
@@ -841,7 +939,8 @@ private fun entityTypeToPath(
         }
 
         is ObjectType -> {
-            if (objectVisualClass(type) != ObjectVisualClass.StaticModel) {
+            if (objectVisualClass(type) != ObjectVisualClass.StaticModel &&
+                objectMarkerSpec(type) != ObjectMarkerSpec.NativeModel) {
                 null
             } else {
                 type.typeId?.let { typeId ->

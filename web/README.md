@@ -95,6 +95,13 @@ entity in a stale mesh. Instanced meshes have a fixed capacity; an entity that d
 and skipped, and is added again once a render-key change selects another mesh. Disposing an instance
 container also disposes its instances.
 
+For object models whose client draw uses motion 0 from the same archive, the asset loader reads
+the paired `.njm` beside the model and bakes the client's initial frame into the shared instanced
+mesh. The scene and object palette therefore use the same pose. The current verified pairs are
+types 898, 400, 524, 525, 530, 529, and the second model part of 522 and 700. The pose uses the
+Viewer's NJM parser and animation tracks; an animated position, rotation, or scale channel replaces
+the node's corresponding bind channel.
+
 Challenge seed previews use each DAT room table's declared location count. The original client's
 32-location implementation limit is not a file-format limit: patched Ephinea quests such as the AO
 series can contain larger tables, which remain editable, serializable, and seed-materializable.
@@ -244,7 +251,50 @@ and NPC Enemy (0x33), with no town NPCs or bosses. An NPC Enemy's subtype select
 the per-map NPC51 table in `StageNpcMapping.kt`.
 
 The object palette offers Battery, Floating Soul, and Butterfly only for DC v1/v2 and PC v2
-quests. Objects already present in a quest remain selectable and editable on every version.
+quests. It offers GBA Station only for GC v3 quests, in Episode I Pioneer II and Episode II Lab.
+Objects already present in a quest remain selectable and editable on every version.
+
+Logic objects use camera-facing, 20-world-unit-tall 3D wireframe symbols as their scene pick
+targets and palette markers. Each symbol starts about 2 units above its object and grows with
+camera distance when needed to keep visible artwork around 28 screen pixels tall. An invisible
+box covers its rendered bounds for raycast picking. Symbols turn horizontally toward the camera
+with a fixed −0.45-radian yaw offset to reveal their front and back lines. Their geometry and
+materials are shared across instances; no canvas icon texture or filled symbol is used. Palette
+thumbnails use the same geometry, yaw, and a fixed 30° reference camera. Event Collision uses a
+muted yellow lightning bolt. Script triggers use blue code brackets; Obj Room ID uses a cyan door;
+sound, light, hazard, radar, chat, timing, plate, and collision objects use corresponding
+map-legend symbols. City Service Trigger uses a wireframe menu, Trade Range opposite arrows,
+Lobby Warp Menu Trigger a list, and Insta-Warp a curved arrow.
+Ground Item Sensor uses a box, Targetable a crosshair, Effect sparkles, Image Board a picture,
+Radar Icon a pin, Firework a burst, Lightning Controller a cloud and bolt, Live Camera a camera,
+and Temple Map Detect a folded map. Poison Fog uses a cloud except in its floor-13 Boss Warp
+role, where it uses the warp arrow. Unverified logic types use a grey wireframe question mark.
+Legacy range rings appear only while selected, in bright red with the editor's existing radius
+formulas; Script Collision's ring is thicker. ObjRoomID shows a selected-only cyan formal-radius
+ring and dividing diameter, teal-green front and purple back translucent halves, and their room numbers;
+its palette thumbnail shows the door symbol. No pre-check circle is shown. Other trigger shapes appear only when selected.
+The palette uses shapes with the
+object's default DAT parameters. Shape kinds are an XZ circle
+(vertical cylinder with unrestricted Y), a sphere, a rotated box, four wall sides, or a quad.
+Both circles and spheres have one horizontal circular outline in their shape family colour. Non-fog
+spheres draw only that circle at the object position in the scene and palette, with no fill. Fog
+Collision, Fog Collision SW, Poison Fog outside floor 13, and Heat keep a translucent sphere and
+outline when selected and in the palette. The Sphere shape kind remains distinct in quest data.
+Secondary ranges use a dimmer outline. An anchor alone means no spatial range or no proven
+boundary at that object's DAT position; it does not imply a zero-sized trigger.
+
+Spatial shape outlines retain their separate, muted palette.
+
+| Anchor family | Colour | Typical objects |
+| --- | --- | --- |
+| Trigger, script, event, switch, chat, menu, service | `#4DA3FF` | Touch Plate |
+| Sound and BGM | `#3DDC84` | Env Sound, BGM Collision |
+| Light, visual effect, screen effect | `#FFB300` | Actor Light, Image Board |
+| Fog, heat, poison, ground hazard | `#C77DFF` | Fog Collision, Heat |
+| Collision, wall, door bounds | `#E0E0E0` | Chara Collision, Map Collision |
+| Radar, HUD, camera | `#1DE9B6` | Radar Collision, Live Camera |
+| Warp logic without a model | `#82B1FF` | Insta-Warp, Boss Warp on floor 13 |
+| Unknown or unverified | `#BDBDBD` | Unknown Item 16 |
 
 Viewer geometry, textures, and animations have independent request revisions. Results and failures
 may update only the outputs their request still owns; disposal invalidates all pending work.
@@ -519,40 +569,22 @@ without a position change must not trigger another plan.
 
 ## Quest Editor Object Visual Classes
 
-An object without a static model is not necessarily invisible. `ObjectVisualClass` distinguishes
-static models, editor-only markers, invisible logic, runtime-generated visuals, known unavailable
-models, types outside the BB visual baseline, and unverified types. The Editor and Viewer share this
-classification so model availability cannot drift between them. The Quest Editor resolves the 76
-non-static types through `ObjectMarkerSpec`; the scene and Objects palette use the same loader.
-Unexpected missing object geometry still uses the legacy yellow fallback. Missing NPC geometry
-uses a native Booma hologram, including Stage NPCs without a valid map/subtype match.
-Valid Stage NPCs use the resolved monster model and refresh after subtype or floor mapping changes.
+`ObjectMarkerSpec` selects the same visual source for the scene and Objects palette. Visible
+objects use their extracted client models and textures, including GC GJ/GVM and NJ/GVM resources.
+Particle, Ep. II Particle, Ep. IV Light Source, and Item Light use the particle table and texture
+atlas in the scene. Their palette thumbnails use verified effect `0x1CA` over the palette background.
+Other non-static object types, including invisible logic and unresolved types, use the shared
+wireframe symbols described above. Generic or unresolved NPCs use the original red cylinder.
+Valid Stage NPCs retain their resolved opaque monster models.
 
-Editor marker legend:
+The NJ converter combines weighted vertex contributions at each polygon draw. GJ strips without
+authored normals keep their native winding. Palette cameras frame the converted geometry around
+its bounding center. Some native assets contain many small parts spread across a large area, so
+their full-model thumbnails can still appear sparse at 100 × 100 pixels.
 
-| Family | Native model examples | Hologram tint and ground ring |
-| --- | --- | --- |
-| Event triggers | Forest switch, Rico message pod | Orchid `#F370FF` |
-| Sensors and menus | Ruins sensor, Forest console | Mint `#70FFDB` |
-| Sound and music | Lab console, message pod | Sky blue `#5AB2F2` |
-| Light | Warning light, Ruins sensor | Rose `#E6A8CC` |
-| Hazards | Popup trap, warning light | Hot pink `#FF4D97` |
-| Visual effects | Warning light, Caves sign | Electric blue `#4D4DFF` |
-| Logic | Forest console, Ep. II teleporter | Lime `#A6F25A` |
-| Unknown | Empty box with question plate | Cool gray `#AEB8C8` |
-| Collision volumes | Enemy box | Coral `#FF9470` |
-
-Editor-only proxies retain PSO geometry and textures with a translucent family tint, a faint
-emissive rim, a thin ring at their origin, and a native-texture type symbol when models are shared.
-They are distinct from opaque client objects.
-Actor Light also uses its quest RGB values in the scene. Particle, Ep. II Particle, and Item
-Light use the original particle table and texture atlas; palette thumbnails use verified effect
-`0x1CA`. Unknown types use the native empty box and a question plate. The generic NPC fallback
-uses a Booma hologram, while resolved monsters retain their opaque client models.
-
-Invisible objects with radius parameters show a faint ground ring when their room and section are
-visible. Selection or hover adds translucent fill. The helper geometry cannot be picked. `Obj Room ID`
-keeps its dedicated room label and range display. The object markers use original PSO assets.
+Legacy range objects show a faint ground ring when their room and section are visible; selection or
+hover adds translucent fill. Other trigger shapes appear when selected. The helper geometry cannot be picked. `Obj Room ID`
+shows its room divider and two room numbers only while selected. At direction `0x4000`, its front side points toward -X. The object markers use original PSO assets.
 Return Telepipe places the slot-coloured Player Set figure over the textured ring from the
 original Teleporter asset. Its figure is a non-pickable helper; the ring is the pick target.
 EP4 Test Door uses `objects/910.nj` and `910.xvm`, extracted from the BB

@@ -5,6 +5,7 @@ import world.phantasmal.core.Problem
 import world.phantasmal.core.PwResult
 import world.phantasmal.core.Severity
 import world.phantasmal.core.Success
+import world.phantasmal.psolib.Endianness
 import world.phantasmal.psolib.cursor.Cursor
 import world.phantasmal.psolib.fileFormats.Vec3
 import world.phantasmal.psolib.fileFormats.parseIff
@@ -15,6 +16,10 @@ private const val NJCM: Int = 0x4D434A4E
 
 fun parseNj(cursor: Cursor): PwResult<List<NjObject>> =
     parseNinja(cursor, ::parseNjModel, ::NjObject, mutableMapOf())
+
+/** Parses GameCube NJ files, whose model data is big endian. */
+fun parseGcNj(cursor: Cursor): PwResult<List<NjObject>> =
+    parseNinja(cursor, ::parseNjModel, ::NjObject, mutableMapOf(), Endianness.Big)
 
 fun parseXj(cursor: Cursor): PwResult<List<XjObject>> =
     parseNinja(cursor, { c, _ -> parseXjModel(c) }, ::XjObject, Unit)
@@ -55,6 +60,7 @@ private fun <Model : NinjaModel, Obj : NinjaObject<Model, Obj>, Context> parseNi
     parseModel: (cursor: Cursor, context: Context) -> Model,
     createObject: CreateObject<Model, Obj>,
     context: Context,
+    modelEndianness: Endianness = Endianness.Little,
 ): PwResult<List<Obj>> =
     when (val parseIffResult = parseIff(cursor)) {
         is Failure -> parseIffResult
@@ -64,6 +70,7 @@ private fun <Model : NinjaModel, Obj : NinjaObject<Model, Obj>, Context> parseNi
             val objects: MutableList<Obj> = mutableListOf()
 
             for (chunk in njcmChunks) {
+                chunk.data.endianness = modelEndianness
                 objects.addAll(parseSiblingObjects(chunk.data, parseModel, createObject, context))
             }
 

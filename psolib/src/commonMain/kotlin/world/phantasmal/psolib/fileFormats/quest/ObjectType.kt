@@ -3747,9 +3747,13 @@ enum class ObjectType(
         ),
         typeId = 694,
     ),
+    /** GC factories register 0x02B7 on floor_00 and floor_18 (Ep. II floor 0); see pso-decomp ObjectFactoryTables.cpp:323,1338. */
     GBAStation(
         uniqueName = "GBA Station",
-        areaIds = mapOf(),
+        areaIds = mapOf(
+            Episode.I to listOf(0),
+            Episode.II to listOf(0),
+        ),
         typeId = 695,
         properties = listOf(
             EntityProp(name = "Script label", offset = 52, type = EntityPropType.I32),

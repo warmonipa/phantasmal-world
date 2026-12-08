@@ -67,6 +67,8 @@ external class Vector3(
      */
     fun add(v: Vector3): Vector3
 
+    fun addScaledVector(v: Vector3, s: Double): Vector3
+
     /**
      * Subtracts [v] from this vector.
      */
@@ -645,6 +647,11 @@ external class SphereGeometry(
     thetaLength: Double = definedExternally,
 ) : BufferGeometry
 
+external class OctahedronGeometry(
+    radius: Double = definedExternally,
+    detail: Int = definedExternally,
+) : BufferGeometry
+
 external class RingGeometry(
     innerRadius: Double = definedExternally,
     outerRadius: Double = definedExternally,
@@ -960,6 +967,7 @@ external class AnimationClip(
     tracks: Array<KeyframeTrack> = definedExternally,
     blendMode: AnimationBlendMode = definedExternally,
 ) {
+    val tracks: Array<KeyframeTrack>
     fun optimize(): AnimationClip
 }
 
