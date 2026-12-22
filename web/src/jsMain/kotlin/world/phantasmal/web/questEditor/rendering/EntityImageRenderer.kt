@@ -6,10 +6,6 @@ import org.w3c.dom.url.URL
 import world.phantasmal.core.math.degToRad
 import world.phantasmal.psolib.fileFormats.quest.EntityType
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
-import world.phantasmal.psolib.fileFormats.quest.ObjectSemanticVariant
-import world.phantasmal.psolib.fileFormats.quest.ObjectTriggerShape
-import world.phantasmal.psolib.fileFormats.quest.QuestObject
-import world.phantasmal.psolib.fileFormats.quest.TriggerShape
 import world.phantasmal.web.core.instancesChanged
 import world.phantasmal.web.core.rendering.DisposableThreeRenderer
 import world.phantasmal.web.core.rendering.LEGACY_LIGHT_SCALE
@@ -19,10 +15,12 @@ import world.phantasmal.web.externals.three.*
 import world.phantasmal.web.questEditor.loading.EntityAssetLoader
 import world.phantasmal.web.questEditor.loading.ObjectMarkerSpec
 import world.phantasmal.web.questEditor.loading.objectMarkerSpec
+import world.phantasmal.web.questEditor.loading.geometry.createThumbnailClusterGeometry
 import world.phantasmal.web.core.loading.LoadingCache
 import world.phantasmal.webui.DisposableContainer
 import world.phantasmal.webui.obj
 import kotlin.math.tan
+import kotlin.js.unsafeCast
 
 class EntityImageRenderer(
     private val entityAssetLoader: EntityAssetLoader,
@@ -51,20 +49,16 @@ class EntityImageRenderer(
 
     private suspend fun renderToDataUrl(key: Pair<EntityType, Boolean>): String {
         val (type, bossWarp) = key
-        val objectData = if (type is ObjectType) QuestObject(type, 0).data else null
-        val triggerShapes = if (type is ObjectType && objectMarkerSpec(type) == ObjectMarkerSpec.Logic) {
-            val variant = ObjectSemanticVariant(type, type.uniqueName, type.properties)
-            ObjectTriggerShape.shapes(variant, requireNotNull(objectData))
-        } else emptyList()
-        val triggerColor = if (type is ObjectType) {
-            ObjectTriggerShape.family(ObjectSemanticVariant(type, type.uniqueName, type.properties)).color
-        } else 0x8C8C8C
-        val triggerVisuals = if (type is ObjectType && objectMarkerSpec(type) == ObjectMarkerSpec.Logic) {
-            val variant = ObjectSemanticVariant(type, type.uniqueName, type.properties)
-            triggerShapes.map { TriggerShapeRenderer.createShape(it, triggerColor, true, ObjectTriggerShape.isFogFamily(variant)) }
-        } else emptyList()
         val mesh = if (type == ObjectType.PlayerSet) entityAssetLoader.loadPlayerSetMesh()
                    else entityAssetLoader.loadInstancedMesh(type, model = null, renderVariant = if (bossWarp) -13 else null)
+        val clusteredThumbnail = type == ObjectType.Camera || type == ObjectType.UnknownItem898
+        if (clusteredThumbnail) {
+            val original = mesh.geometry
+            val clusterDistance = if (type == ObjectType.UnknownItem898) 8 else 28
+            mesh.geometry = createThumbnailClusterGeometry(original, clusterDistance)
+                .unsafeCast<BufferGeometry>()
+            original.dispose()
+        }
         val wireSymbol = mesh.name.startsWith("LogicSymbol")
         val telepipeFigure = if (type == ObjectType.TelepipeLocation)
             entityAssetLoader.loadPlayerSetMesh() else null
@@ -91,7 +85,6 @@ class EntityImageRenderer(
             }
             scene.clear()
             scene.add(light, mesh)
-            triggerVisuals.forEach { scene.add(it) }
             arrow?.let { scene.add(it) }
             telepipeFigure?.let { scene.add(it) }
 
@@ -100,26 +93,21 @@ class EntityImageRenderer(
             val figureSphere = telepipeFigure?.geometry?.boundingSphere
             val target = figureSphere?.center ?: bSphere.center
             camera.position.copy(target)
-            val triggerRadius = triggerShapes.maxOfOrNull { shape -> when (shape) {
-                is TriggerShape.XzCircle -> shape.radius.toDouble()
-                is TriggerShape.Sphere -> shape.radius.toDouble()
-                is TriggerShape.Box -> maxOf(shape.halfX.toDouble(), shape.halfZ.toDouble(), shape.maxY.toDouble())
-                is TriggerShape.Walls -> maxOf(shape.halfX.toDouble(), shape.halfZ.toDouble(), shape.maxY.toDouble())
-                is TriggerShape.Quad -> maxOf(shape.halfWidth.toDouble(), shape.halfHeight.toDouble())
-            } } ?: 0.0
             // These two objects have ranges far larger than their identifying markers. Frame the
             // marker so it remains recognizable in the small palette cell.
             val framingRadius = if (type is ObjectType && objectMarkerSpec(type) == ObjectMarkerSpec.Logic) {
                 bSphere.radius
             } else {
-                maxOf(bSphere.radius, figureSphere?.radius ?: 0.0, triggerRadius)
+                maxOf(bSphere.radius, figureSphere?.radius ?: 0.0)
             }
             if (wireSymbol) {
                 // Equivalent to the approved 120-unit reference viewed from (0, 90, 260).
                 // The scene geometry is uniformly scaled to 20 units for placed objects.
                 camera.position.add(Vector3(0.0, 15.0, 260.0 / 6.0))
             } else {
-                camera.position.add(cameraPos.clone().multiplyScalar(framingRadius * cameraDistFactor))
+                val distance = framingRadius * cameraDistFactor *
+                    if (clusteredThumbnail) 1.5 / 1.3 else 1.0
+                camera.position.add(cameraPos.clone().multiplyScalar(distance))
             }
             camera.lookAt(target)
 
@@ -129,7 +117,6 @@ class EntityImageRenderer(
             return threeRenderer.domElement.toDataURL()
         } finally {
             disposeObject3DResources(mesh)
-            triggerVisuals.forEach(::disposeObject3DResources)
             arrow?.let(::disposeObject3DResources)
             telepipeFigure?.let(::disposeObject3DResources)
         }

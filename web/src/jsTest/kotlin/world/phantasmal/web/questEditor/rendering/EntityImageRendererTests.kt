@@ -50,7 +50,7 @@ class EntityImageRendererTests : WebTestSuite {
     }
 
     @Test
-    fun logic_thumbnail_contains_family_colored_anchor_and_default_shape() = testAsync {
+    fun logic_thumbnail_contains_only_its_symbol() = testAsync {
         val assets = EntityAssetLoader(AssetLoader(basePath = "/assets"))
         var renderedScene: Scene? = null
         val images = EntityImageRenderer(assets, { canvas: HTMLCanvasElement ->
@@ -67,10 +67,10 @@ class EntityImageRendererTests : WebTestSuite {
             assertTrue(url.startsWith("data:image/png"))
             val scene = requireNotNull(renderedScene)
             assertTrue(scene.children.any { it.name == "LogicSymbolCloud" })
-            assertTrue(scene.children.any { it.name == "ObjectTriggerShape" })
+            assertTrue(scene.children.none { it.name == "ObjectTriggerShape" })
             val anchor = scene.children.first { it.name == "LogicSymbolCloud" }.asDynamic()
             val materials = anchor.material.unsafeCast<Array<dynamic>>()
-            assertTrue(materials.any { it.visible != false && it.color.getHex().unsafeCast<Int>() == 0xB89AE0 })
+            assertTrue(materials.any { it.visible != false && it.color.getHex().unsafeCast<Int>() == 0xC4AFD0 })
             assertTrue(materials.all { it.map == null })
         } finally {
             images.dispose()
@@ -79,7 +79,7 @@ class EntityImageRendererTests : WebTestSuite {
     }
 
     @Test
-    fun non_fog_sphere_thumbnail_has_only_a_circle() = testAsync {
+    fun non_fog_sphere_thumbnail_has_only_a_symbol() = testAsync {
         val assets = EntityAssetLoader(AssetLoader(basePath = "/assets"))
         var renderedScene: Scene? = null
         val images = EntityImageRenderer(assets, { canvas: HTMLCanvasElement ->
@@ -93,14 +93,7 @@ class EntityImageRendererTests : WebTestSuite {
         })
         try {
             images.renderToImage(ObjectType.EnvSound)
-            val shape = requireNotNull(renderedScene).children.single { it.name == "ObjectTriggerShape" }
-            assertEquals(1, shape.children.size)
-            assertEquals("LineSegments", shape.children.single().asDynamic().type as String)
-            val positions = shape.children[0].asDynamic().geometry.getAttribute("position").array
-            assertEquals(64 * 6, positions.length.unsafeCast<Int>())
-            for (i in 1 until positions.length.unsafeCast<Int>() step 3) {
-                assertEquals(0.0, positions[i].unsafeCast<Double>(), 0.0001)
-            }
+            assertTrue(requireNotNull(renderedScene).children.none { it.name == "ObjectTriggerShape" })
         } finally {
             images.dispose()
             assets.dispose()
@@ -108,7 +101,7 @@ class EntityImageRendererTests : WebTestSuite {
     }
 
     @Test
-    fun fog_thumbnail_keeps_a_sphere_and_room_id_shows_its_door_symbol() = testAsync {
+    fun fog_and_room_id_thumbnails_show_only_their_symbols() = testAsync {
         val assets = EntityAssetLoader(AssetLoader(basePath = "/assets"))
         var renderedScene: Scene? = null
         val images = EntityImageRenderer(assets, { canvas: HTMLCanvasElement ->
@@ -122,8 +115,7 @@ class EntityImageRendererTests : WebTestSuite {
         })
         try {
             images.renderToImage(ObjectType.FogCollision)
-            val fog = requireNotNull(renderedScene).children.single { it.name == "ObjectTriggerShape" }
-            assertEquals("SphereGeometry", fog.children[1].asDynamic().geometry.type as String)
+            assertEquals(0, requireNotNull(renderedScene).children.count { it.name == "ObjectTriggerShape" })
             images.renderToImage(ObjectType.ObjRoomID)
             val roomScene = requireNotNull(renderedScene)
             assertEquals(0, roomScene.children.count { it.name == "ObjectTriggerShape" })
@@ -190,11 +182,13 @@ class EntityImageRendererTests : WebTestSuite {
     fun off_origin_native_models_are_framed_relative_to_their_bounds() = testAsync {
         val assets = EntityAssetLoader(AssetLoader(basePath = "/assets"))
         var renderedCamera: PerspectiveCamera? = null
+        var renderedScene: Scene? = null
         val images = EntityImageRenderer(assets, { canvas: HTMLCanvasElement ->
             object : DisposableThreeRenderer {
                 override val renderer = NopRenderer().apply {
                     asDynamic().domElement = canvas
-                    asDynamic().render = { _: dynamic, camera: PerspectiveCamera ->
+                    asDynamic().render = { scene: Scene, camera: PerspectiveCamera ->
+                        renderedScene = scene
                         renderedCamera = camera
                     }
                 }.unsafeCast<WebGLRenderer>()
@@ -205,8 +199,22 @@ class EntityImageRendererTests : WebTestSuite {
             for (type in listOf(ObjectType.Camera, ObjectType.UnknownItem898,
                 ObjectType.Ep4BossRockSpawner)) {
                 val mesh = assets.loadInstancedMesh(type, null)
-                val center = mesh.geometry.boundingSphere!!.center
                 images.renderToImage(type)
+                val thumbnail = requireNotNull(renderedScene).children
+                    .single { it.asDynamic().isInstancedMesh == true }
+                val thumbnailGeometry = thumbnail.asDynamic().geometry
+                val center = thumbnailGeometry.boundingSphere.center.unsafeCast<Vector3>()
+                if (type == ObjectType.Camera || type == ObjectType.UnknownItem898) {
+                    assertTrue(thumbnailGeometry.userData.thumbnailClusterCount.unsafeCast<Int>() > 1)
+                    assertTrue(thumbnailGeometry.userData.thumbnailTriangleCount.unsafeCast<Int>() > 0)
+                    assertTrue(thumbnailGeometry.boundingSphere.radius.unsafeCast<Double>() <
+                        mesh.geometry.boundingSphere!!.radius)
+                    if (type == ObjectType.UnknownItem898) {
+                        val bounds = thumbnailGeometry.boundingBox
+                        assertTrue((bounds.max.x - bounds.min.x).unsafeCast<Double>() < 15.0)
+                        assertTrue((bounds.max.z - bounds.min.z).unsafeCast<Double>() < 15.0)
+                    }
+                }
                 val position = renderedCamera!!.position.clone().sub(center).normalize()
                 val expected = Vector3(1.0, 1.0, 2.0).normalize()
                 assertEquals(expected.x, position.x, 1e-6, type.uniqueName)

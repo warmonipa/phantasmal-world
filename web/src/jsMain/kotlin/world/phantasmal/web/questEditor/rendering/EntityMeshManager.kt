@@ -4,11 +4,13 @@ import kotlinx.coroutines.*
 import mu.KotlinLogging
 import org.khronos.webgl.Float32Array
 import world.phantasmal.cell.observeNow
+import world.phantasmal.cell.observe
 import world.phantasmal.core.disposable.Disposable
 import world.phantasmal.core.disposable.DisposableSupervisedScope
 import world.phantasmal.core.disposable.Disposer
 import world.phantasmal.psolib.Episode
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
+import world.phantasmal.psolib.fileFormats.ninja.XvrTexture
 import world.phantasmal.psolib.asm.dataFlowAnalysis.ScriptNpcTemplate
 import world.phantasmal.psolib.asm.dataFlowAnalysis.scriptNpcTemplate
 import world.phantasmal.psolib.fileFormats.quest.EntityType
@@ -17,9 +19,11 @@ import world.phantasmal.web.core.loading.LoadingCache
 import world.phantasmal.web.core.rendering.disposeObject3DResources
 import world.phantasmal.web.externals.three.*
 import world.phantasmal.web.questEditor.loading.EntityMeshLoader
+import world.phantasmal.psolib.fileFormats.quest.imageBoardImage
 import world.phantasmal.web.questEditor.loading.entityTextureVariant
 import world.phantasmal.web.questEditor.models.*
 import world.phantasmal.web.questEditor.stores.QuestEntitySelectionState
+import world.phantasmal.web.questEditor.stores.QuestDocumentState
 import world.phantasmal.web.questEditor.stores.QuestEditorUiStore
 import world.phantasmal.webui.DisposableContainer
 import world.phantasmal.webui.obj
@@ -35,11 +39,18 @@ class EntityMeshManager(
     private val renderContext: QuestRenderContext,
     private val entityMeshLoader: EntityMeshLoader,
     private val currentArea: () -> AreaModel? = { null },
+    private val imageBoardQuest: QuestDocumentState? = null,
 ) : DisposableContainer() {
     private val scope = addDisposable(DisposableSupervisedScope(this::class, Dispatchers.Main))
 
     private val playerSetMarkers = PlayerSetMarkers(renderContext)
     private val telepipeMannequins = addDisposable(TelepipeLocationMannequins(renderContext, entityMeshLoader))
+    private val imageBoardRevisionObserver = addDisposable(Disposer())
+    private val imageBoardEntities = mutableSetOf<QuestEntityModel<*, *>>()
+    private var imageBoardContainer: EntityInstanceContainer? = null
+    private var imageBoardDecodedQuest: QuestModel? = null
+    private var imageBoardLookupDone = false
+    private var decodedBoardImage: XvrTexture? = null
 
     private val directionIndicators = addDisposable(
         EntityDirectionIndicatorContainer(questEditorUiStore.showEntityDirections).also {
@@ -140,6 +151,21 @@ class EntityMeshManager(
     }
 
     init {
+        imageBoardQuest?.let { document ->
+            observeNow(document.currentQuest) { quest ->
+                imageBoardRevisionObserver.disposeAll()
+                if (quest == null) updateImageBoard(null)
+                else {
+                    imageBoardRevisionObserver.add(quest.bytecodeRevision.observe {
+                        updateImageBoard(quest)
+                    })
+                    imageBoardRevisionObserver.add(quest.objects.observe {
+                        updateImageBoard(quest, inspectImage = false)
+                    })
+                    updateImageBoard(quest)
+                }
+            }
+        }
         observeNow(questEditorStore.highlightedEntity) { entity ->
             // getEntityInstance can return null at this point because the entity mesh might not be
             // loaded yet.
@@ -158,8 +184,62 @@ class EntityMeshManager(
         }
     }
 
+    private fun updateImageBoard(quest: QuestModel?, inspectImage: Boolean = true) {
+        val hasBoards = quest?.objects?.value?.any { it.type == ObjectType.ImageBoard } == true
+        if (!hasBoards && quest === imageBoardDecodedQuest &&
+            !imageBoardLookupDone && imageBoardContainer == null) return
+        if (hasBoards && !inspectImage && quest === imageBoardDecodedQuest &&
+            imageBoardLookupDone) return
+        val image = if (hasBoards) imageBoardImage(quest!!.bytecodeIr) else null
+        if (quest === imageBoardDecodedQuest && hasBoards && imageBoardLookupDone &&
+            sameImage(image, decodedBoardImage)) return
+        imageBoardDecodedQuest = quest
+        imageBoardLookupDone = hasBoards
+        decodedBoardImage = image
+        val entities = imageBoardEntities.toList()
+        entities.forEach(::remove)
+        imageBoardContainer?.let { old ->
+            renderContext.entities.remove(old.mesh)
+            old.dispose()
+        }
+        imageBoardContainer = null
+        if (image != null) {
+            try {
+                val mesh = createImageBoardMesh(image)
+                renderContext.entities.add(mesh)
+                imageBoardContainer = EntityInstanceContainer(mesh) { entity ->
+                    detachMarkersFor(entity)
+                    add(entity)
+                }
+            } catch (e: Exception) {
+                logger.warn(e) { "Image Board picture could not be rendered." }
+            }
+        }
+        entities.forEach(::add)
+    }
+
+    private fun sameImage(a: XvrTexture?, b: XvrTexture?): Boolean {
+        if (a == null || b == null) return a == null && b == null
+        if (a.width != b.width || a.height != b.height || a.format != b.format ||
+            a.size != b.size || a.data.size != b.data.size) return false
+        for (i in 0 until a.data.size) if (a.data.getByte(i) != b.data.getByte(i)) return false
+        return true
+    }
+
+    private fun validImageBoardScale(entity: QuestEntityModel<*, *>): Boolean {
+        val board = entity as? QuestObjectModel ?: return false
+        val x = board.entity.data.getFloat(40)
+        val y = board.entity.data.getFloat(44)
+        return x.isFinite() && y.isFinite() && x != 0f && y != 0f
+    }
+
     override fun dispose() {
         removeAll()
+        imageBoardContainer?.let { container ->
+            renderContext.entities.remove(container.mesh)
+            container.dispose()
+        }
+        imageBoardContainer = null
         playerSetMarkers.dispose()
         renderContext.helpers.remove(directionIndicators.mesh)
         renderContext.entities.remove(destinationInstanceContainer.mesh)
@@ -173,6 +253,12 @@ class EntityMeshManager(
     }
 
     fun add(entity: QuestEntityModel<*, *>) {
+        if (entity.type == ObjectType.ImageBoard) {
+            imageBoardEntities.add(entity)
+            imageBoardQuest?.currentQuest?.value?.let { quest ->
+                if (imageBoardDecodedQuest !== quest) updateImageBoard(quest)
+            }
+        }
         if (entity.type != ObjectType.PlayerSet && directionIndicators.getInstance(entity) == null) {
             directionIndicators.addInstance(entity)
         }
@@ -190,7 +276,9 @@ class EntityMeshManager(
                         entityInstancedMesh = entityMeshCache.get(key)
                     }
 
-                    val instance = entityInstancedMesh.addInstance(entity)
+                    val board = if (entity.type == ObjectType.ImageBoard &&
+                        validImageBoardScale(entity)) imageBoardContainer else null
+                    val instance = (board ?: entityInstancedMesh).addInstance(entity)
 
                     if (instance == null) {
                         retryAfterRenderKeyChange(entity)
@@ -229,6 +317,7 @@ class EntityMeshManager(
     }
 
     fun remove(entity: QuestEntityModel<*, *>) {
+        imageBoardEntities.remove(entity)
         loadingEntities.remove(entity)?.cancel("Removed.")
         forgetRejection(entity)
 
@@ -238,6 +327,7 @@ class EntityMeshManager(
         if (entity is QuestObjectModel) telepipeMannequins.remove(entity)
 
         entityMeshCache.getIfPresentNow(renderKey(entity))?.removeInstance(entity)
+        imageBoardContainer?.removeInstance(entity)
 
         if (entity is QuestObjectModel && entity.hasDestination) {
             destinationInstanceContainer.removeInstance(entity)
@@ -260,6 +350,8 @@ class EntityMeshManager(
         markSelected(null)
         markHighlighted(null)
         entityMeshCache.loadedValues.forEach(EntityInstanceContainer::clearInstances)
+        imageBoardContainer?.clearInstances()
+        imageBoardEntities.clear()
 
         destinationInstanceContainer.clearInstances()
         directionIndicators.clearInstances()
@@ -356,7 +448,8 @@ class EntityMeshManager(
     }
 
     private fun getEntityInstance(entity: QuestEntityModel<*, *>): EntityInstance? =
-        entityMeshCache.getIfPresentNow(renderKey(entity))?.getInstance(entity)
+        imageBoardContainer?.getInstance(entity)
+            ?: entityMeshCache.getIfPresentNow(renderKey(entity))?.getInstance(entity)
 
     private fun renderKey(entity: QuestEntityModel<*, *>): TypeAndModel =
         TypeAndModel(

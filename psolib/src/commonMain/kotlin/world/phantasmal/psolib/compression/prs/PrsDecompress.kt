@@ -14,10 +14,10 @@ private val logger = KotlinLogging.logger {}
 
 // This code uses signed types for better KJS performance. In KJS unsigned types are always boxed.
 
-fun prsDecompress(cursor: Cursor): PwResult<Cursor> =
-    PrsDecompressor(cursor).decompress()
+fun prsDecompress(cursor: Cursor, maxOutputSize: Int = Int.MAX_VALUE): PwResult<Cursor> =
+    PrsDecompressor(cursor, maxOutputSize).decompress()
 
-private class PrsDecompressor(private val src: Cursor) {
+private class PrsDecompressor(private val src: Cursor, private val maxOutputSize: Int) {
     private val dst: WritableCursor =
         Buffer.withCapacity(6 * src.size, src.endianness).cursor()
     private var flags = 0
@@ -92,6 +92,7 @@ private class PrsDecompressor(private val src: Cursor) {
 
     private fun copyByte() {
         if (src.bytesLeft < 1) throw PrsEndOfInput()
+        require(dst.position < maxOutputSize) { "PRS output exceeds $maxOutputSize bytes." }
         dst.writeByte(src.byte())
     }
 
@@ -106,6 +107,7 @@ private class PrsDecompressor(private val src: Cursor) {
     }
 
     private fun offsetCopy(offset: Int, size: Int) {
+        require(dst.position <= maxOutputSize - size) { "PRS output exceeds $maxOutputSize bytes." }
         require(offset in -8192..0) {
             "offset was ${offset}, should be between -8192 and 0."
         }

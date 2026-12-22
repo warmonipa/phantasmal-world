@@ -7,12 +7,14 @@ import world.phantasmal.web.questEditor.loading.geometry.createSymbolGeometry
 internal enum class LogicSymbol {
     Bolt, Code, Door, Speaker, Music, Bulb, Star, Cloud, Flame, Chat, Hourglass, Plate,
     Radar, Wall, Unknown, Trade, Menu, Warp, Box, Crosshair, Sparkle, Picture,
-    Pin, Burst, LightningCloud, Camera, Map,
+    Pin, Burst, LightningCloud, Camera, Map, Quicksand, PushZone, Fireball,
+    ServiceCounter, CodeButton,
 }
 
 internal fun logicSymbol(type: ObjectType, bossWarp: Boolean = false): LogicSymbol = when (type.typeId?.toInt()) {
     8 -> LogicSymbol.Bolt
-    18, 21, 698 -> LogicSymbol.Code
+    18, 698 -> LogicSymbol.Code
+    21 -> LogicSymbol.CodeButton
     14 -> LogicSymbol.Door
     6, 40, 41 -> LogicSymbol.Speaker
     66 -> LogicSymbol.Music
@@ -27,7 +29,8 @@ internal fun logicSymbol(type: ObjectType, bossWarp: Boolean = false): LogicSymb
     23, 31 -> LogicSymbol.Radar
     9, 20 -> LogicSymbol.Wall
     87 -> LogicSymbol.Trade
-    64, 384 -> LogicSymbol.Menu
+    64 -> LogicSymbol.ServiceCounter
+    384 -> LogicSymbol.Menu
     697 -> LogicSymbol.Warp
     32 -> LogicSymbol.Box
     35 -> LogicSymbol.Crosshair
@@ -38,6 +41,9 @@ internal fun logicSymbol(type: ObjectType, bossWarp: Boolean = false): LogicSymb
     523 -> LogicSymbol.LightningCloud
     672 -> LogicSymbol.Camera
     424 -> LogicSymbol.Map
+    903 -> LogicSymbol.Quicksand
+    904 -> LogicSymbol.PushZone
+    912 -> LogicSymbol.Fireball
     else -> LogicSymbol.Unknown
 }
 

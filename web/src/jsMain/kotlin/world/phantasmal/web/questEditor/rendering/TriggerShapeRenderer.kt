@@ -51,8 +51,8 @@ internal object TriggerShapeRenderer {
             is TriggerShape.Quad -> {
                 val x = shape.halfWidth.toDouble()
                 val y = shape.halfHeight.toDouble()
-                group.add(lines(doubleArrayOf(-x,-y,0.0, x,-y,0.0, x,-y,0.0, x,y,0.0, x,y,0.0, -x,y,0.0, -x,y,0.0, -x,-y,0.0), color, opacity))
-                if (filled) group.add(Mesh(PlaneGeometry(x * 2, y * 2), fillMaterial(color)))
+                group.add(lines(quadEdges(x + 1.0, y + 1.0), 0x1A1D20, 1.0, true))
+                group.add(lines(quadEdges(x, y), 0xF2F4F0, 1.0, true))
             }
         }
         return group
@@ -65,18 +65,28 @@ internal object TriggerShapeRenderer {
         side = DoubleSide
     }).apply { asDynamic().depthWrite = false }
 
-    private fun lines(coords: DoubleArray, color: Int, opacity: Double): Object3D {
+    private fun lines(coords: DoubleArray, color: Int, opacity: Double, overlay: Boolean = false): Object3D {
         val vertices = Float32Array(coords.map { it.toFloat() }.toTypedArray())
         val material = LineBasicMaterial(obj {
             this.color = Color(color)
             transparent = true
             this.opacity = opacity
-        }).apply { asDynamic().depthWrite = false }
+        }).apply {
+            asDynamic().depthWrite = false
+            asDynamic().depthTest = !overlay
+        }
         return LineSegments(BufferGeometry().setAttribute("position", Float32BufferAttribute(vertices, 3)), material).apply {
             frustumCulled = false
-            renderOrder = 999
+            renderOrder = if (overlay) 1001 else 999
         }
     }
+
+    private fun quadEdges(x: Double, y: Double): DoubleArray = doubleArrayOf(
+        -x, -y, 0.0, x, -y, 0.0,
+        x, -y, 0.0, x, y, 0.0,
+        x, y, 0.0, -x, y, 0.0,
+        -x, y, 0.0, -x, -y, 0.0,
+    )
 
     private fun circle(radius: Double, y: Double): DoubleArray {
         val coords = DoubleArray(64 * 6)

@@ -49,21 +49,4 @@ class RangeCircleRenderer {
         }
     }
 
-    fun createRangeFill(centerX: Float, centerY: Float, centerZ: Float, radius: Float): Object3D {
-        val material = MeshBasicMaterial(obj {
-            color = Color(0x7293AC)
-            transparent = true
-            forceSinglePass = true
-            opacity = 0.11
-            side = DoubleSide
-        })
-        material.asDynamic().depthWrite = false
-        return Mesh(createRingGeometry(0f, radius, SEGMENTS), material).apply {
-            position.set(centerX.toDouble(), centerY + 0.35, centerZ.toDouble())
-            name = "RangeFill"
-            renderOrder = 999
-            frustumCulled = false
-        }
-    }
-
 }

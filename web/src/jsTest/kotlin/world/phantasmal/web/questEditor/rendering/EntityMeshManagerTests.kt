@@ -6,6 +6,11 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.w3c.dom.HTMLCanvasElement
 import world.phantasmal.psolib.Episode
+import world.phantasmal.psolib.asm.BytecodeIr
+import world.phantasmal.psolib.asm.DataSegment
+import world.phantasmal.psolib.buffer.Buffer
+import world.phantasmal.psolib.compression.prs.prsCompress
+import world.phantasmal.psolib.cursor.cursor
 import world.phantasmal.psolib.asm.dataFlowAnalysis.ScriptNpcCreationOpcode
 import world.phantasmal.psolib.asm.dataFlowAnalysis.ScriptNpcSpawn
 import world.phantasmal.psolib.asm.dataFlowAnalysis.ScriptNpcTemplate
@@ -29,8 +34,155 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.test.assertSame
+import kotlin.test.assertNotSame
 
 class EntityMeshManagerTests : WebTestSuite {
+    private fun boardPicture(pixel: Int): BytecodeIr {
+        val xvr = Buffer.withSize(72).zero().apply {
+            setInt(0, 0x54525658)
+            setInt(4, 64)
+            setInt(12, 6)
+            setShort(20, 4)
+            setShort(22, 4)
+            setInt(24, 8)
+            setInt(64, pixel)
+        }
+        return BytecodeIr(listOf(DataSegment(
+            mutableListOf(38), prsCompress(xvr.cursor()).buffer())))
+    }
+
+    @Test
+    fun board_picture_replacement_keeps_markers_and_releases_old_resources() = testAsync {
+        val context = disposer.add(QuestRenderContext(
+            document.createElement("canvas").unsafeCast<HTMLCanvasElement>(),
+            PerspectiveCamera(),
+        ))
+        val loader = disposer.add(EntityAssetLoader(components.assetLoader))
+        val selected = createQuestObjectModel(ObjectType.ImageBoard)
+        val highlighted = createQuestObjectModel(ObjectType.ImageBoard)
+        val quest = createQuestModel(
+            objects = listOf(selected, highlighted), bytecodeIr = boardPicture(1))
+        components.questEditorStore.setCurrentQuest(quest)
+        val manager = disposer.add(EntityMeshManager(
+            components.questEditorStore, components.questEditorUiStore,
+            context, loader, imageBoardQuest = components.questEditorStore,
+        ))
+        manager.add(selected)
+        manager.add(highlighted)
+        awaitCondition { pictureMesh(context)?.count == 2 }
+        components.questEditorStore.setSelectedEntity(selected)
+        components.questEditorStore.setHighlightedEntity(highlighted)
+        awaitCondition { selectionMarkers(context).count { it.visible } == 2 }
+
+        val first = pictureMesh(context)!!
+        var geometryDisposed = false
+        var materialDisposed = false
+        var textureDisposed = false
+        first.geometry.asDynamic().addEventListener("dispose", { _: dynamic ->
+            geometryDisposed = true
+        })
+        first.material.addEventListener("dispose", { _: dynamic ->
+            materialDisposed = true
+        })
+        first.material.map.addEventListener("dispose", { _: dynamic ->
+            textureDisposed = true
+        })
+
+        quest.setBytecodeIr(boardPicture(1))
+        assertSame(first, pictureMesh(context), "unchanged bytes retain the mesh")
+        assertEquals(2, selectionMarkers(context).count { it.visible })
+
+        quest.setBytecodeIr(boardPicture(2))
+        awaitCondition { pictureMesh(context)?.count == 2 && pictureMesh(context) !== first }
+        assertNotSame(first, pictureMesh(context))
+        assertEquals(2, selectionMarkers(context).count { it.visible })
+        assertTrue(geometryDisposed && materialDisposed && textureDisposed)
+
+        val second = pictureMesh(context)!!
+        var questGeometryDisposed = false
+        var questMaterialDisposed = false
+        var questTextureDisposed = false
+        second.geometry.asDynamic().addEventListener("dispose", { _: dynamic ->
+            questGeometryDisposed = true
+        })
+        second.material.addEventListener("dispose", { _: dynamic ->
+            questMaterialDisposed = true
+        })
+        second.material.map.addEventListener("dispose", { _: dynamic ->
+            questTextureDisposed = true
+        })
+        manager.removeAll()
+        components.questEditorStore.setCurrentQuest(createQuestModel())
+        assertEquals(null, pictureMesh(context))
+        assertTrue(questGeometryDisposed && questMaterialDisposed && questTextureDisposed)
+    }
+
+    @Test
+    fun boards_without_a_picture_or_with_zero_scale_use_the_placeholder() = testAsync {
+        val context = disposer.add(QuestRenderContext(
+            document.createElement("canvas").unsafeCast<HTMLCanvasElement>(),
+            PerspectiveCamera(),
+        ))
+        val loader = disposer.add(EntityAssetLoader(components.assetLoader))
+        val board = createQuestObjectModel(ObjectType.ImageBoard)
+        val emptyQuest = createQuestModel(objects = listOf(board))
+        components.questEditorStore.setCurrentQuest(emptyQuest)
+        val manager = disposer.add(EntityMeshManager(
+            components.questEditorStore, components.questEditorUiStore,
+            context, loader, imageBoardQuest = components.questEditorStore,
+        ))
+        manager.add(board)
+        awaitCondition { context.entities.children.any {
+            it.name.startsWith("LogicSymbol") && (it as? InstancedMesh)?.count == 1
+        } }
+        assertEquals(null, pictureMesh(context))
+
+        manager.removeAll()
+        board.properties.value.single { it.offset == 40 }.setValue(0f)
+        val picturedQuest = createQuestModel(objects = listOf(board), bytecodeIr = boardPicture(1))
+        components.questEditorStore.setCurrentQuest(picturedQuest)
+        manager.add(board)
+        awaitCondition { pictureMesh(context) != null }
+        awaitCondition { context.entities.children.any {
+            it.name.startsWith("LogicSymbol") && (it as? InstancedMesh)?.count == 1
+        } }
+        assertEquals(0, pictureMesh(context)?.count)
+    }
+
+    @Test
+    fun first_board_added_after_quest_load_starts_picture_lookup() = testAsync {
+        val context = disposer.add(QuestRenderContext(
+            document.createElement("canvas").unsafeCast<HTMLCanvasElement>(),
+            PerspectiveCamera(),
+        ))
+        val loader = disposer.add(EntityAssetLoader(components.assetLoader))
+        val quest = createQuestModel(bytecodeIr = boardPicture(1))
+        components.questEditorStore.setCurrentQuest(quest)
+        val manager = disposer.add(EntityMeshManager(
+            components.questEditorStore, components.questEditorUiStore,
+            context, loader, imageBoardQuest = components.questEditorStore,
+        ))
+        assertEquals(null, pictureMesh(context))
+
+        val board = createQuestObjectModel(ObjectType.ImageBoard)
+        quest.addObject(board)
+        manager.add(board)
+        awaitCondition { pictureMesh(context)?.count == 1 }
+
+        manager.remove(board)
+        quest.removeEntity(board)
+        assertEquals(null, pictureMesh(context))
+
+        quest.addObject(board) // Undo of deletion.
+        manager.add(board)
+        awaitCondition { pictureMesh(context)?.count == 1 }
+    }
+
+    private fun pictureMesh(context: QuestRenderContext): InstancedMesh? =
+        context.entities.children.filterIsInstance<InstancedMesh>()
+            .singleOrNull { it.name == "ImageBoardPicture" }
+
     @Test
     fun a_cancelled_old_load_cannot_unregister_its_replacement() = testAsync {
         val context = disposer.add(

@@ -254,47 +254,54 @@ The object palette offers Battery, Floating Soul, and Butterfly only for DC v1/v
 quests. It offers GBA Station only for GC v3 quests, in Episode I Pioneer II and Episode II Lab.
 Objects already present in a quest remain selectable and editable on every version.
 
-Logic objects use camera-facing, roughly 20-world-unit 3D symbols as their scene pick targets
-and palette markers. Each symbol starts about 2 units above its object and keeps its world size
+Logic objects use camera-facing, roughly 20-world-unit solid 3D symbols as their scene pick targets
+and palette markers. Each symbol starts above its object and keeps its world size
 as the map zooms. An invisible box covers its fixed bounds for raycast picking. Symbols turn
-horizontally toward the camera with a fixed −0.45-radian yaw offset to reveal their front and back lines. Their geometry and
+partially toward the camera's pitch, with a fixed −0.45-radian yaw offset. Their geometry and
 materials are shared across instances; no canvas icon texture is used. Palette thumbnails use
-the same geometry, yaw, and a fixed 30° reference camera. Event Collision uses a solid muted
-yellow lightning bolt with a pale yellow wireframe outline. Script triggers use blue code brackets;
+the same geometry, yaw, and a fixed 30° reference camera. The Camera and Sea Lily native-model
+thumbnails isolate their largest spatial triangle cluster from the asset's scattered copies;
+the placed objects still render every part. Event Collision uses a solid muted
+yellow lightning bolt with the same dark outline as its peers. Script Collision and Quest Collision 2
+use blue code brackets for walk-in activation; Interactive Script Collision adds a button for activation by a press.
 Obj Room ID uses a cyan door; sound, light, hazard, radar, chat, timing, plate, and collision objects
 use corresponding
-map-legend symbols. City Service Trigger uses a wireframe menu, Trade Range opposite arrows,
+map-legend symbols. City Service Trigger uses a service counter with a person, Trade Range opposite arrows,
 Lobby Warp Menu Trigger a list, and Insta-Warp a curved arrow.
 Ground Item Sensor uses a box, Targetable a crosshair, Effect sparkles, Image Board a picture,
 Radar Icon a pin, Firework a burst, Lightning Controller a cloud and bolt, Live Camera a camera,
 and Temple Map Detect a folded map. Poison Fog uses a cloud except in its floor-13 Boss Warp
-role, where it uses the warp arrow. Unverified logic types use a grey wireframe question mark.
+role, where it uses the warp arrow. Quicksand, Push Zone, and Fireball Launcher have named symbols. Unverified logic types use a grey solid question mark.
+When the quest BIN supplies a valid `call_image_data` XVR picture, placed Image Boards show
+that picture on their two-sided, scaled and rotated quad. A quest without that call uses its
+only valid PRS-compressed XVR data segment. Otherwise the Picture symbol remains as a
+placeholder. Palette thumbnails always use the Picture symbol.
 Legacy range rings appear only while selected, in bright red with the editor's existing radius
 formulas; Script Collision's ring is thicker. ObjRoomID shows a selected-only cyan formal-radius
 ring and dividing diameter, teal-green front and purple back translucent halves, and their room numbers;
 its palette thumbnail shows the door symbol. No pre-check circle is shown. Other trigger shapes appear only when selected.
-The palette uses shapes with the
-object's default DAT parameters. Shape kinds are an XZ circle
+Palette thumbnails show only the identifying symbol. Selected map objects show trigger shapes
+using the object's DAT parameters. Shape kinds are an XZ circle
 (vertical cylinder with unrestricted Y), a sphere, a rotated box, four wall sides, or a quad.
 Both circles and spheres have one horizontal circular outline in their shape family colour. Non-fog
-spheres draw only that circle at the object position in the scene and palette, with no fill. Fog
+spheres draw only that circle at the object position in the scene, with no fill. Fog
 Collision, Fog Collision SW, Poison Fog outside floor 13, and Heat keep a translucent sphere and
-outline when selected and in the palette. The Sphere shape kind remains distinct in quest data.
+outline when selected. The Sphere shape kind remains distinct in quest data.
 Secondary ranges use a dimmer outline. An anchor alone means no spatial range or no proven
 boundary at that object's DAT position; it does not imply a zero-sized trigger.
 
-Spatial shape outlines retain their separate, muted palette.
+Selected spatial shape outlines retain their separate, muted palette.
 
-| Anchor family | Colour | Typical objects |
+| Selected-range family | Colour | Typical objects |
 | --- | --- | --- |
-| Trigger, script, event, switch, chat, menu, service | `#4DA3FF` | Touch Plate |
-| Sound and BGM | `#3DDC84` | Env Sound, BGM Collision |
-| Light, visual effect, screen effect | `#FFB300` | Actor Light, Image Board |
-| Fog, heat, poison, ground hazard | `#C77DFF` | Fog Collision, Heat |
-| Collision, wall, door bounds | `#E0E0E0` | Chara Collision, Map Collision |
-| Radar, HUD, camera | `#1DE9B6` | Radar Collision, Live Camera |
-| Warp logic without a model | `#82B1FF` | Insta-Warp, Boss Warp on floor 13 |
-| Unknown or unverified | `#BDBDBD` | Unknown Item 16 |
+| Trigger, script, event, switch, chat, menu, service | `#7293AC` | Touch Plate |
+| Sound and BGM | `#6FA87C` | Env Sound, BGM Collision |
+| Light, visual effect, screen effect | `#C9A253` | Actor Light, Image Board |
+| Fog, heat, poison, ground hazard | `#9B7FC2` | Fog Collision, Heat |
+| Collision, wall, door bounds | `#9A9EA3` | Chara Collision, Map Collision |
+| Radar, HUD, camera | `#5FAFAF` | Radar Collision, Live Camera |
+| Warp logic without a model | `#6C8FD8` | Insta-Warp, Boss Warp on floor 13 |
+| Unknown or unverified | `#8C8C8C` | Unknown Item 16 |
 
 Viewer geometry, textures, and animations have independent request revisions. Results and failures
 may update only the outputs their request still owns; disposal invalidates all pending work.
@@ -574,7 +581,7 @@ objects use their extracted client models and textures, including GC GJ/GVM and 
 Particle, Ep. II Particle, Ep. IV Light Source, and Item Light use the particle table and texture
 atlas in the scene. Their palette thumbnails use verified effect `0x1CA` over the palette background.
 Other non-static object types, including invisible logic and unresolved types, use the shared
-wireframe symbols described above. Generic or unresolved NPCs use the original red cylinder.
+solid symbols described above. Generic or unresolved NPCs use the original red cylinder.
 Valid Stage NPCs retain their resolved opaque monster models.
 
 The NJ converter combines weighted vertex contributions at each polygon draw. GJ strips without

@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.js.unsafeCast
+import kotlin.math.pow
 
 class ObjectMarkerSpecTests : WebTestSuite {
     private val native = setOf(
@@ -28,20 +29,41 @@ class ObjectMarkerSpecTests : WebTestSuite {
     )
 
     private fun expectedSymbolColor(symbol: LogicSymbol): Int = when (symbol) {
-        LogicSymbol.Bolt -> 0xE8D25A
-        LogicSymbol.Door -> 0x5FD8E8
-        LogicSymbol.Speaker, LogicSymbol.Music -> 0x6FDDB0
+        LogicSymbol.Bolt -> 0xD6B54C
+        LogicSymbol.Door -> 0x83C6CC
+        LogicSymbol.Speaker, LogicSymbol.Music -> 0x91C6A5
         LogicSymbol.Bulb, LogicSymbol.Star, LogicSymbol.Sparkle, LogicSymbol.Picture,
-        LogicSymbol.Burst, LogicSymbol.LightningCloud -> 0xE8B85A
-        LogicSymbol.Cloud -> 0xB89AE0
-        LogicSymbol.Flame -> 0xE8885A
-        LogicSymbol.Radar, LogicSymbol.Pin, LogicSymbol.Camera, LogicSymbol.Map -> 0x5FD8C0
-        LogicSymbol.Wall -> 0xC8C8C8
-        LogicSymbol.Unknown -> 0xA8A8A8
-        LogicSymbol.Warp -> 0x8FA8F0
-        LogicSymbol.Code, LogicSymbol.Chat, LogicSymbol.Hourglass, LogicSymbol.Plate,
-        LogicSymbol.Trade, LogicSymbol.Menu, LogicSymbol.Box,
-        LogicSymbol.Crosshair -> 0x6FB7E8
+        LogicSymbol.Burst, LogicSymbol.LightningCloud -> 0xD5B572
+        LogicSymbol.Cloud -> 0xC4AFD0
+        LogicSymbol.Flame, LogicSymbol.Quicksand, LogicSymbol.Fireball -> 0xDFAA82
+        LogicSymbol.Radar, LogicSymbol.Pin, LogicSymbol.Camera, LogicSymbol.Map,
+        LogicSymbol.PushZone -> 0x85C5B8
+        LogicSymbol.Wall -> 0xB9C0BD
+        LogicSymbol.Unknown -> 0xB5B9B5
+        LogicSymbol.Warp -> 0xA4B5D2
+        LogicSymbol.Code, LogicSymbol.CodeButton, LogicSymbol.Chat,
+        LogicSymbol.Hourglass, LogicSymbol.Plate,
+        LogicSymbol.Trade, LogicSymbol.Menu, LogicSymbol.ServiceCounter, LogicSymbol.Box,
+        LogicSymbol.Crosshair -> 0x93BCD2
+    }
+
+    @Test
+    fun body_colors_keep_three_to_one_contrast_at_seventy_five_percent_brightness() {
+        fun luminance(color: Int, brightness: Double): Double {
+            val weights = listOf(0.2126, 0.7152, 0.0722)
+            return listOf(16, 8, 0).mapIndexed { index, shift ->
+                val channel = (((color shr shift) and 255) * brightness).toInt() / 255.0
+                val linear = if (channel <= 0.04045) channel / 12.92
+                else ((channel + 0.055) / 1.055).pow(2.4)
+                linear * weights[index]
+            }.sum()
+        }
+        val floor = luminance(0x323F3F, 1.0)
+        for (symbol in LogicSymbol.entries) {
+            val contrast = (luminance(expectedSymbolColor(symbol), 0.75) + 0.05) /
+                (floor + 0.05)
+            assertTrue(contrast >= 3.0, "${symbol.name}: $contrast")
+        }
     }
 
     @Test
@@ -60,10 +82,9 @@ class ObjectMarkerSpecTests : WebTestSuite {
                         material.opacity.unsafeCast<Double>() > 0.0 &&
                             material.color.getHex().unsafeCast<Int>() == expectedSymbolColor(logicSymbol(type))
                     }, "${type.uniqueName} must use its symbol color")
-                    if (logicSymbol(type) != LogicSymbol.Bolt) {
-                        assertTrue(materials.none { it.opacity.unsafeCast<Double>() == 0.85 },
-                            "${type.uniqueName} unexpectedly has a fill")
-                    }
+                    assertTrue(materials.filter { it.opacity.unsafeCast<Double>() > 0.0 }
+                        .all { it.opacity.unsafeCast<Double>() == 1.0 && it.depthWrite.unsafeCast<Boolean>() },
+                        "${type.uniqueName} visible materials must be opaque")
                     mesh.count = 1
                     mesh.setMatrixAt(0, Matrix4())
                     mesh.updateMatrixWorld(true)
@@ -79,23 +100,23 @@ class ObjectMarkerSpecTests : WebTestSuite {
     }
 
     @Test
-    fun event_symbol_has_solid_fill_and_translucent_wire_materials_with_invisible_pick_volume() {
+    fun event_symbol_has_opaque_fill_and_dark_outline_with_invisible_pick_volume() {
         val mesh = createLogicSymbol(ObjectType.EventCollision)
         try {
             val materials = mesh.material.unsafeCast<Array<dynamic>>()
             val opacities = materials.map { it.opacity.unsafeCast<Double>() }.toSet()
-            assertTrue(opacities.containsAll(setOf(0.0, 0.3, 0.35, 0.8, 0.85)))
+            assertEquals(setOf(0.0, 1.0), opacities)
             val fillIndex = materials.indexOfFirst {
-                it.opacity.unsafeCast<Double>() == 0.85 &&
-                    it.color.getHex().unsafeCast<Int>() == 0xE8D25A
+                it.opacity.unsafeCast<Double>() == 1.0 &&
+                    it.color.getHex().unsafeCast<Int>() == 0xD6B54C
             }
-            assertTrue(fillIndex >= 0, "Bolt fill must be muted yellow at 85% opacity")
-            assertEquals(true, materials[fillIndex].transparent.unsafeCast<Boolean>())
-            assertEquals(false, materials[fillIndex].depthWrite.unsafeCast<Boolean>())
+            assertTrue(fillIndex >= 0, "Bolt fill must be muted yellow")
+            assertEquals(false, materials[fillIndex].transparent.unsafeCast<Boolean>())
+            assertEquals(true, materials[fillIndex].depthWrite.unsafeCast<Boolean>())
             assertTrue(materials.any {
-                it.opacity.unsafeCast<Double>() == 0.8 &&
-                    it.color.getHex().unsafeCast<Int>() == 0xFFF3A0
-            }, "Bolt outline must be pale yellow")
+                it.opacity.unsafeCast<Double>() == 1.0 &&
+                    it.color.getHex().unsafeCast<Int>() == 0x1A1D20
+            }, "Bolt outline must be dark")
             assertTrue(materials.all { it.map == null })
             val groups = mesh.geometry.asDynamic().groups
             assertEquals(materials.size, groups.length.unsafeCast<Int>())
@@ -158,7 +179,7 @@ class ObjectMarkerSpecTests : WebTestSuite {
     @Test
     fun every_logic_type_maps_to_its_expected_symbol() {
         val expected = mapOf(
-            8 to LogicSymbol.Bolt, 18 to LogicSymbol.Code, 21 to LogicSymbol.Code,
+            8 to LogicSymbol.Bolt, 18 to LogicSymbol.Code, 21 to LogicSymbol.CodeButton,
             698 to LogicSymbol.Code, 14 to LogicSymbol.Door, 6 to LogicSymbol.Speaker,
             40 to LogicSymbol.Speaker, 41 to LogicSymbol.Speaker, 66 to LogicSymbol.Music,
             4 to LogicSymbol.Bulb, 17 to LogicSymbol.Star, 29 to LogicSymbol.Star,
@@ -166,11 +187,13 @@ class ObjectMarkerSpecTests : WebTestSuite {
             352 to LogicSymbol.Cloud, 913 to LogicSymbol.Flame, 33 to LogicSymbol.Chat,
             38 to LogicSymbol.Chat, 37 to LogicSymbol.Hourglass, 34 to LogicSymbol.Plate,
             23 to LogicSymbol.Radar, 31 to LogicSymbol.Radar, 9 to LogicSymbol.Wall,
-            20 to LogicSymbol.Wall, 64 to LogicSymbol.Menu, 87 to LogicSymbol.Trade,
+            20 to LogicSymbol.Wall, 64 to LogicSymbol.ServiceCounter, 87 to LogicSymbol.Trade,
             384 to LogicSymbol.Menu, 697 to LogicSymbol.Warp, 32 to LogicSymbol.Box,
             35 to LogicSymbol.Crosshair, 36 to LogicSymbol.Sparkle, 26 to LogicSymbol.Picture,
             39 to LogicSymbol.Pin, 83 to LogicSymbol.Burst, 523 to LogicSymbol.LightningCloud,
             672 to LogicSymbol.Camera, 424 to LogicSymbol.Map,
+            903 to LogicSymbol.Quicksand, 904 to LogicSymbol.PushZone,
+            912 to LogicSymbol.Fireball,
         )
         for (type in ObjectType.entries) {
             assertEquals(expected[type.typeId?.toInt()] ?: LogicSymbol.Unknown, logicSymbol(type), type.uniqueName)

@@ -49,7 +49,12 @@ class SelectionVisualizationManager(
                 }
             }
             observers.add(entity.worldPosition.observeNow { if (entity == questEditorStore.selectedEntity.value) updateSelected(entity) else refresh(entity) })
-            observers.add(entity.rotation.observeNow { if (entity == questEditorStore.selectedEntity.value) updateSelected(entity) else refresh(entity) })
+            val visualRotation = if (entity.type == ObjectType.ImageBoard)
+                entity.worldRotation else entity.rotation
+            observers.add(visualRotation.observeNow {
+                if (entity == questEditorStore.selectedEntity.value) updateSelected(entity)
+                else refresh(entity)
+            })
             refresh(entity)
         }
         updateSelected(questEditorStore.selectedEntity.value)
@@ -112,8 +117,8 @@ class SelectionVisualizationManager(
                 objects += TriggerShapeRenderer.createShape(shape, color, true, ObjectTriggerShape.isFogFamily(variant)).apply {
                     position.set(pos.x, if (shape is TriggerShape.Box && shape.worldY) 0.0 else pos.y, pos.z)
                     if (shape is TriggerShape.Quad) {
-                        val angles = entity.rotation.value
-                        rotation.set(angles.x, angles.y, angles.z, "YXZ")
+                        val angles = entity.worldRotation.value
+                        rotation.set(angles.x, angles.y, angles.z, "ZXY")
                     } else {
                         rotation.y = entity.rotation.value.y
                     }

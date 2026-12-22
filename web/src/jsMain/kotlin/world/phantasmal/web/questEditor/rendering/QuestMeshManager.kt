@@ -85,6 +85,7 @@ abstract class QuestMeshManager protected constructor(
             renderContext,
             entityAssetLoader,
             { questEditorStore.currentArea.value },
+            questEditorStore,
         )
     )
     private val particleMarkerManager = addDisposable(ParticleMarkerManager(renderContext, particleAssetLoader))

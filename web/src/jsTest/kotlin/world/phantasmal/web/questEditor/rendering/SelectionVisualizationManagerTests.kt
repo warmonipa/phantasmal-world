@@ -4,6 +4,9 @@ import kotlinx.browser.document
 import org.w3c.dom.HTMLCanvasElement
 import world.phantasmal.psolib.fileFormats.quest.ObjectType
 import world.phantasmal.web.externals.three.PerspectiveCamera
+import world.phantasmal.web.externals.three.Euler
+import world.phantasmal.web.externals.three.Matrix4
+import world.phantasmal.web.externals.three.Quaternion
 import world.phantasmal.web.externals.three.Vector3
 import world.phantasmal.web.test.WebTestSuite
 import world.phantasmal.web.test.WebTestContext
@@ -12,6 +15,7 @@ import world.phantasmal.web.test.createQuestObjectModel
 import kotlin.js.unsafeCast
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SelectionVisualizationManagerTests : WebTestSuite {
     @Test
@@ -62,6 +66,10 @@ class SelectionVisualizationManagerTests : WebTestSuite {
         for ((type, values) in cases) {
             val obj = createQuestObjectModel(type).apply {
                 for ((offset, value) in values) entity.data.setFloat(offset, value)
+                if (type == ObjectType.ImageBoard) {
+                    setWorldPosition(Vector3(7.0, 11.0, 13.0))
+                    setWorldRotation(Euler(0.2, 0.4, 0.6, "ZXY"))
+                }
                 setRoomInitialized()
             }
             components.questEditorStore.setCurrentQuest(createQuestModel(objects = listOf(obj)))
@@ -78,8 +86,45 @@ class SelectionVisualizationManagerTests : WebTestSuite {
                 ObjectType.CharaCollision -> "BoxGeometry"
                 else -> "PlaneGeometry"
             }
-            assertEquals(if (type == ObjectType.MapCollision) 4 else 1,
-                shape.children.count { it.asDynamic().geometry.type == expectedGeometry }, type.uniqueName)
+            if (type == ObjectType.ImageBoard) {
+                assertEquals(2, shape.children.size)
+                assertEquals(0, shape.children.count {
+                    it.asDynamic().geometry.type == "PlaneGeometry"
+                })
+                assertTrue(shape.children.all {
+                    it.asDynamic().type == "LineSegments" &&
+                        it.asDynamic().material.depthTest == false
+                })
+                shape.updateMatrixWorld(true)
+                val expected = Matrix4().compose(
+                    Vector3(7.0, 11.0, 13.0),
+                    Quaternion().setFromEuler(Euler(0.2, 0.4, 0.6, "ZXY")),
+                    Vector3(1.0, 1.0, 1.0),
+                )
+                for ((child, radius) in shape.children.zip(listOf(21.0 to 31.0, 20.0 to 30.0))) {
+                    val positions = child.asDynamic().geometry.getAttribute("position")
+                    for ((index, corner) in listOf(
+                        -radius.first to -radius.second,
+                        radius.first to -radius.second,
+                        radius.first to radius.second,
+                        -radius.first to radius.second,
+                    ).withIndex()) {
+                        val actual = Vector3(
+                            (positions.getX(index * 2) as Number).toDouble(),
+                            (positions.getY(index * 2) as Number).toDouble(),
+                            0.0,
+                        ).applyMatrix4(shape.matrixWorld)
+                        val world = Vector3(corner.first, corner.second, 0.0)
+                            .applyMatrix4(expected)
+                        assertEquals(world.x, actual.x, 0.001)
+                        assertEquals(world.y, actual.y, 0.001)
+                        assertEquals(world.z, actual.z, 0.001)
+                    }
+                }
+            } else {
+                assertEquals(if (type == ObjectType.MapCollision) 4 else 1,
+                    shape.children.count { it.asDynamic().geometry.type == expectedGeometry }, type.uniqueName)
+            }
             if (type == ObjectType.FogCollision) {
                 assertEquals(2, shape.children.size)
                 assertEquals(20.0, horizontalRadius(shape), 0.01)
