@@ -365,15 +365,14 @@ internal fun scriptNpcPreviewModels(
                 // Quest VM angles are degrees; the client converts them with signed integer division.
                 data.setInt(36, (spawn.angle.toLong() * 0x10000L / 360L).toInt())
             }
+            // This runs inside a derived cell, so constructing the preview must not change cells.
+            // Script coordinates are already map/world coordinates and need no room.
             QuestNpcModel(
                 npc,
                 waveId = 0,
                 quest.npcPlacementPolicy,
                 scriptSpawn = spawn,
-            ).apply {
-                // Script coordinates are already map/world coordinates rather than room-local.
-                setRoomInitialized()
-            }
+            )
         }
         .toList()
 }

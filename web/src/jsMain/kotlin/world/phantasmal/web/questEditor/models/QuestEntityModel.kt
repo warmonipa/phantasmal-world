@@ -25,10 +25,11 @@ abstract class QuestEntityModel<Type : EntityType, Entity : QuestEntity<Type>>(
      * reflected in this model's properties.
      */
     val entity: Entity,
+    roomInitialized: Boolean = false,
 ) {
     private val _roomId = mutableCell(entity.roomId.toInt())
     private val _room = mutableCell<RoomModel?>(null)
-    private val _roomInitialized = mutableCell(false)
+    private val _roomInitialized = mutableCell(roomInitialized)
     private val _position = mutableCell(vec3ToThree(entity.position))
     private val _worldPosition = mutableCell(_position.value)
     private val _rotation = mutableCell(

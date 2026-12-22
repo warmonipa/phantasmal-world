@@ -8,15 +8,80 @@ import world.phantasmal.psolib.asm.dataFlowAnalysis.FloorMapping
 import world.phantasmal.psolib.fileFormats.quest.NpcType
 import world.phantasmal.cell.list.ListChange
 import world.phantasmal.cell.list.ListChangeEvent
+import world.phantasmal.cell.list.mapToList
+import world.phantasmal.cell.mutableCell
+import world.phantasmal.core.Success
+import world.phantasmal.psolib.asm.assemble
+import world.phantasmal.psolib.fileFormats.quest.ObjectType
+import world.phantasmal.psolib.fileFormats.quest.Version
 import world.phantasmal.web.questEditor.models.QuestNpcModel
 import world.phantasmal.web.test.WebTestSuite
 import world.phantasmal.web.test.createQuestModel
+import world.phantasmal.web.test.createQuestObjectModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ScriptNpcRenderingTests : WebTestSuite {
+    @Test
+    fun changing_script_spawns_updates_observed_preview_list_with_initialized_rooms() = test {
+        val quest = createQuestModel()
+        val spawns = mutableCell(emptyList<ScriptNpcSpawn>())
+        val visibleNpcs = spawns.mapToList { scriptSpawns ->
+            scriptNpcPreviewModels(scriptSpawns, setOf(0), quest)
+        }
+        val changes = mutableListOf<List<QuestNpcModel>>()
+        disposer.add(visibleNpcs.observeListChange { changes.add(it.value) })
+        val spawn = ScriptNpcSpawn(
+            ScriptNpcCreationOpcode.NpcCrp,
+            x = 1,
+            y = 2,
+            z = 3,
+            angle = 4,
+            templateIndex = 0x0F,
+            executionFloorIds = setOf(0),
+        )
+
+        spawns.value = listOf(spawn)
+
+        assertEquals(1, changes.size)
+        assertTrue(changes.single().single().roomInitialized.value)
+        assertTrue(visibleNpcs.value.single().roomInitialized.value)
+    }
+
+    @Test
+    fun adding_object_preserves_observed_script_npc_preview() = test {
+        val result = assemble(
+            asm = listOf(
+                "0:",
+                "leti r0, 10",
+                "leti r1, 20",
+                "leti r2, 30",
+                "leti r3, 40",
+                "leti r4, 0",
+                "leti r5, 15",
+                "npc_crp_v3 r0",
+                "ret",
+            ),
+            version = Version.BB_V4,
+        )
+        assertTrue(result is Success, "Assembly failed: $result")
+        val quest = createQuestModel(bytecodeIr = result.value)
+        assertTrue(quest.scriptNpcSpawns.value.isNotEmpty())
+        val visibleNpcs = mapToList(quest.npcs, quest.scriptNpcSpawns) { datNpcs, spawns ->
+            datNpcs + scriptNpcPreviewModels(spawns, setOf(0), quest)
+        }
+        disposer.add(visibleNpcs.observeListChange { })
+        assertTrue(visibleNpcs.value.any { it.isScriptCreated })
+        val obj = createQuestObjectModel(ObjectType.Teleporter)
+
+        quest.addObject(obj)
+
+        assertTrue(obj in quest.objects.value)
+        assertTrue(visibleNpcs.value.any { it.isScriptCreated && it.roomInitialized.value })
+    }
+
     @Test
     fun magnitude_of_metal_templates_become_read_only_preview_models() = test {
         val quest = createQuestModel()

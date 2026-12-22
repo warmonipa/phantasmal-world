@@ -14,7 +14,7 @@ class QuestNpcModel(
     internal val placementPolicy: NpcPlacementPolicy,
     /** Present for a read-only preview derived from a quest VM creation opcode. */
     val scriptSpawn: ScriptNpcSpawn? = null,
-) : QuestEntityModel<NpcType, QuestNpc>(npc) {
+) : QuestEntityModel<NpcType, QuestNpc>(npc, roomInitialized = scriptSpawn != null) {
     val isScriptCreated: Boolean get() = scriptSpawn != null
     override val isEditable: Boolean = !isScriptCreated
 
