@@ -25,15 +25,19 @@ Primary client references used for this change:
 - GC `src/pso/unk/text_8018A150.cpp`, `init_container_base @ 0x8018A150`, and
   `src/pso/unk/text_80104FCC.cpp`, `request_box_item_drop @ 0x8010567C`:
   param1 selects ordinary versus specialized generation and param3–6 enter the request.
-- BB Ghidra dump `original-psobb-client-source/src/Psobb.exe-05112026.c`,
-  `unknown_request_box_drop` (line 417532): writes param3–6 unchanged to the 0xA2 request.
-  Its decompiler prints the opcode as `~(emote|lock_or_unlock_door)`; the enum values
-  are 88 and 5, so the emitted byte is 0xA2. The request size is 10 four-byte units.
-  `DerollePartObjectOnBoxDropCallback_0064eb14` forwards the box's random-generation flag.
-  `DerolleEnemy_HandleDeathLogic_00677354` additionally confirms the Desert contents modes:
-  1 sends an ordinary request; 2 a specialized request; 3 an event.
-- BB `box_debug_function` (line 513795) copies the same three parameters but calls
-  `return_param1`, a no-op stub (line 858352), rather than the GC item decoder.
+- BB JP 1.25.13b client, checked against the local
+  Tethealla 12513 executable. Addresses below are given as Tethealla 12513 / JP; each
+  function cited is instruction-for-instruction identical apart from relocated addresses.
+- Request sender `0x005C9874` / `0x005C9878`: copies the
+  object's param3–6 (object `+0x70`, `+0x84`, `+0x88`, `+0x8C`) unchanged into the 0xA2 request.
+  The request size byte is 10, counted in four-byte units.
+  The box-drop callback `0x0064EB14` / `0x0064EB68`
+  forwards the box's random-generation flag (object `+0x368`).
+  The Desert crystal handler `0x00677354` / `0x006773C0`
+  additionally confirms the contents modes: 1 sends an ordinary request; 2 a specialized request;
+  3 an event.
+- The box debug routine `0x0064D8EC` / `0x0064D8C0` copies param4–6 but then calls a stub that only
+  returns its argument (`0x0083DDC4` / `0x0085E708`), rather than the GC item decoder.
 
 This is an important runtime distinction: the traced GC path constructs the item on the client;
 the traced BB path asks the server to construct it. BB client evidence proves transmission of
@@ -83,8 +87,9 @@ For the Stage 2 examples:
 
 The Desert crystal box (`0x038D`) is different: param1 is **Contents type**, with
 `< 1` empty, `[1, 2)` ordinary random, `[2, 3)` specialized, and `>= 3` event.
-These are float ranges, not equality tests. BB `DerolleEnemyHead_UpdatePhase_00677770`
-compares against globals at `0x0093AFCC`, `0x0093AFC8`, `0x0093AFC4`; the matching
+These are float ranges, not equality tests. The BB variant selector (Tethealla `0x00677770` / JP
+`0x006777DC`) compares against globals at `0x0093AFCC`,
+`0x0093AFC8`, `0x0093AFC4`; the matching
 local Tethealla executable contains `1.0`, `2.0`, `3.0`, and its code at `0x00677770`
 begins `D9 05 CC AF 93 00 D9 41 68 D8 D1 DF E0 9E 73 0F DD D9 DD D8`.
 Param3 selects exact versus category-based generation only inside `[2, 3)`. Do not apply the ordinary

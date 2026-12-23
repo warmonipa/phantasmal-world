@@ -156,11 +156,12 @@ Sources checked on 2026-10-27:
 - [Matt's room-ID explanation](https://www.pioneer2.net/community/threads/qedit-help.7358/)
   and [tofuman's placement advice](https://www.pioneer2.net/community/threads/qedit-help%EF%BC%81.10865/):
   first-hand community guidance, not official Sega specifications.
-- Local BB decompilation `Psobb.exe-05112026.c`:
-  `SinowberillMapObjectUpdateHandler_0066f044` (`0x0066F044`),
-  `SinowberillChallengePlayer_UpdateLoop_00689790` (`0x00689790`),
-  `set_player_room_id`, and `get_player_room_id`. Recovered names are not
-  original symbols; the "Sinowberill" name does not identify the owning enemy.
+- BB JP 1.25.13b client, with
+  addresses given as Tethealla 12513 / JP (whole functions match apart from relocations):
+  room trigger update `0x0066F044` / `0x0066F0A8`,
+  player update loop `0x00689790` / `0x006897FC`,
+  set player room ID `0x007BA924` / `0x007BB6D0`,
+  and get player room ID `0x007BA980` / `0x007BB72C`.
 - Local GC reconstruction: `pso-decomp/src/pso/object/TObjRoomId.cpp`.
 
 Project validation passed psolib JVM tests, the 13 selected property-controller

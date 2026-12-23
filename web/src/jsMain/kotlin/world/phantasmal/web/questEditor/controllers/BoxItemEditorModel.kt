@@ -109,7 +109,7 @@ class BoxItemEditorModel(private val store: QuestEditorStore, val entity: QuestO
     }
 
     companion object {
-        // BB DerolleEnemyHead_UpdatePhase_00677770 compares param1 against 2.0 and 3.0.
+        // BB (Tethealla 12513 0x00677770, JP 0x006777DC) compares param1 against 2.0 and 3.0.
         fun isDesertItemMode(contents: Float): Boolean = contents >= 2f && contents < 3f
 
         fun supports(type: ObjectType): Boolean = type in setOf(ObjectType.FixedTypeBox,

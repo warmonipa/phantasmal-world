@@ -314,8 +314,9 @@ class EntityAssetLoader internal constructor(
             (primary + secondary).map { gvrTextureToThree(it, DEFAULT_TEXTURE_ANISOTROPY) }
         }
         // Verified model / motion 0 / starting frame 0 pairings (part suffix shown):
-        // 898: BB Psobb.exe-05112026.c:544790-544806, 544858-544873, 475005-475020.
-        // 400: BB Psobb.exe-05112026.c:507117-507152, 507159-507234;
+        // BB addresses are Tethealla 12513/JP 1.25.13b.
+        // 898: BB 0x67A1F4/0x67A260, 0x67A2E0/0x67A34C, 0x6132E4/0x6132DC.
+        // 400: BB 0x643C84/0x643CE0, 0x643D60/0x643DBC;
         //      GC TObjCamera_8017F80C.cpp:125-146.
         // 524: GC LobbyPigeonPath.cpp:1213, 1248-1266.
         // 525: GC LobbyPigeonPath.cpp:999, 1035-1053.

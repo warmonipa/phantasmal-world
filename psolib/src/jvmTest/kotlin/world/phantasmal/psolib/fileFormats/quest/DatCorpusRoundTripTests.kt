@@ -25,10 +25,10 @@ import kotlin.test.assertTrue
 class DatCorpusRoundTripTests : LibTestSuite {
     companion object {
         // Paths relative to the quest library root. These files store floor 11's random-location
-        // room table as [71, 70]; the BB client looks rooms up with a binary search (original-psobb-
-        // client-source Psobb.exe-05112026.c, ep1cm_shuffle_spawn_list_for_section, around line
-        // 827110), so room 70 misses and its waves reuse room 71's points. PW sorts the table on save
-        // on purpose, which matches the author's separate room-70 points.
+        // room table as [71, 70]; the BB client looks rooms up with a binary search (Tethealla
+        // 12513 0x80E930, JP 1.25.13b 0x0080F6B8), so room 70 misses and its waves
+        // reuse room 71's points. PW sorts the table on save on purpose, which matches the
+        // author's separate room-70 points.
         private val KNOWN_SORTED_ROOM_TABLE_FILES = setOf(
             "EP2/V4/Tower/Kayak's Trashcan.qst",
             "EP2/V4/Server Downloads/SCHTServ/Event & Shop/Kayak's Trashcan.qst",

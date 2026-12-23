@@ -22,7 +22,11 @@ Supporting sources:
 
 - newserv `src/QuestScript.cc`
 - newserv `src/CommandFormats.hh`
-- original BB client decompilation `Psobb.exe-05112026.c`
+- BB JP 1.25.13b client (different
+  addresses from the executable above). Opcode handlers, Tethealla 12513 / JP: `0x66`
+  `0x006B2B90` / `0x006B2BD8`, `0x79` `0x006B3954` / `0x006B399C`, `0x7C` `0x006B27B4` /
+  `0x006B27FC`, `0x7D` `0x006B2868` / `0x006B28B0`, `0x7F` `0x006B2C38` / `0x006B2C80`,
+  `0xCE` `0x006B29F4` / `0x006B2A3C`
 - [QEdit opcode index](https://qedit.info/index.php?title=OPCodes)
 - Exact V4 Side Story QST files under
   `web/assets-generation/src/main/resources/ephinea/ship-config/quest`
