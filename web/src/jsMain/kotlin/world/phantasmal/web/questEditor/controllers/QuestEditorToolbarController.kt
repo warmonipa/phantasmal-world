@@ -434,7 +434,7 @@ class QuestEditorToolbarController(
             area.id <= 0 -> ""
             area.bossArea -> ""
             area.name == "Lobby" && variantId != null ->
-                " ${variantId.toString().padStart(2, '0')}"
+                " ${(variantId + 1).toString().padStart(2, '0')}"
             variantId != null -> " - Map ${variantId + 1}"  // Show Map X if variant is specified
             else -> ""  // No Map suffix for areas without variants
         }
@@ -637,16 +637,16 @@ class QuestEditorToolbarController(
         setCurrentQuest(fileHolder = null, Version.BB_V4, questEditorStore.getCityQuest(episode))
     }
 
-    suspend fun loadLobbyQuest(variant: Int) {
+    suspend fun loadLobbyQuest(number: Int) {
         freeRoam.clearFreeRoamState()
         _showCityMap.value = false
-        val definition = requireNotNull(getLobbyVariant(variant)) {
-            "Unknown lobby number $variant."
+        val definition = requireNotNull(getLobbyVariant(number)) {
+            "Unknown lobby number $number."
         }
         setCurrentQuest(
             FileHolder.LobbyDat(null, definition.datFileName),
             Version.BB_V4,
-            questEditorStore.getLobbyQuest(variant),
+            questEditorStore.getLobbyQuest(number),
         )
     }
 
@@ -704,9 +704,9 @@ class QuestEditorToolbarController(
         val freeRoamFile = binFile ?: datFile
         if (freeRoamFile != null) {
             if (datFile != null && binFile == null) {
-                val lobbyVariant = parseLobbyDatFilename(datFile.name)
-                if (lobbyVariant != null) {
-                    return QuestLoadStrategy.LobbyDat(datFile, lobbyVariant)
+                val lobbyNumber = parseLobbyDatFilename(datFile.name)
+                if (lobbyNumber != null) {
+                    return QuestLoadStrategy.LobbyDat(datFile, lobbyNumber)
                 }
             }
 
@@ -757,7 +757,7 @@ class QuestEditorToolbarController(
         setCurrentQuest(
             FileHolder.LobbyDat(strategy.file, strategy.file.name),
             Version.BB_V4,
-            questEditorStore.getLobbyQuest(strategy.variant, objectData),
+            questEditorStore.getLobbyQuest(strategy.number, objectData),
         )
     }
 
@@ -1654,7 +1654,7 @@ class QuestEditorToolbarController(
     private sealed class QuestLoadStrategy {
         class Qst(val file: FileHandle) : QuestLoadStrategy()
         class BinDat(val binFile: FileHandle, val datFile: FileHandle) : QuestLoadStrategy()
-        class LobbyDat(val file: FileHandle, val variant: Int) : QuestLoadStrategy()
+        class LobbyDat(val file: FileHandle, val number: Int) : QuestLoadStrategy()
         class FreeRoam(val info: FreeRoamAreaInfo) : QuestLoadStrategy()
     }
 

@@ -437,9 +437,9 @@ class QuestEditorStore(
     suspend fun getCityQuest(episode: Episode): QuestModel =
         convertQuestToModel(questLoader.loadCityQuest(episode), areaStore::getVariant, npcPlacementPolicy)
 
-    suspend fun getLobbyQuest(variant: Int, objectData: Buffer? = null): QuestModel =
+    suspend fun getLobbyQuest(number: Int, objectData: Buffer? = null): QuestModel =
         convertQuestToModel(
-            questLoader.loadLobbyQuest(variant, objectData),
+            questLoader.loadLobbyQuest(number, objectData),
             areaStore::getVariant,
             npcPlacementPolicy,
             floorMappingsFromScript = false,

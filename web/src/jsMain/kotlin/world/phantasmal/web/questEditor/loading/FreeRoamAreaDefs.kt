@@ -63,21 +63,24 @@ data class LobbyVariantDef(
     val datFileName: String = "${assetBaseName}o.dat",
 )
 
-/** Ephinea's 30-lobby layout, introduced in July 2024. */
+/**
+ * The editor uses Ephinea's zero-based order for all versions, though stock GC v3 and BB
+ * differ from variant 11 onward and DC v2 uses its own scenes.
+ */
 val LOBBY_VARIANTS: List<LobbyVariantDef> =
     (1..10).map { number ->
         LobbyVariantDef(number, "map_lobby_${number.toString().padStart(2, '0')}")
     } + listOf(
-        LobbyVariantDef(11, "map_lobby_black_be00"),
+        LobbyVariantDef(11, "map_lobby_red_be00"),
         LobbyVariantDef(12, "map_lobby_blue_be00"),
-        LobbyVariantDef(13, "map_lobby_bluegreen_be00"),
-        LobbyVariantDef(14, "map_lobby_green_be00"),
-        LobbyVariantDef(15, "map_lobby_orange_be00"),
-        LobbyVariantDef(16, "map_lobby_purple_be00"),
-        LobbyVariantDef(17, "map_lobby_red_be00"),
-        LobbyVariantDef(18, "map_lobby_white_be00"),
-        LobbyVariantDef(19, "map_lobby_y_green_be00"),
-        LobbyVariantDef(20, "map_lobby_yellow_be00"),
+        LobbyVariantDef(13, "map_lobby_yellow_be00"),
+        LobbyVariantDef(14, "map_lobby_y_green_be00"),
+        LobbyVariantDef(15, "map_lobby_green_be00"),
+        LobbyVariantDef(16, "map_lobby_orange_be00"),
+        LobbyVariantDef(17, "map_lobby_bluegreen_be00"),
+        LobbyVariantDef(18, "map_lobby_purple_be00"),
+        LobbyVariantDef(19, "map_lobby_white_be00"),
+        LobbyVariantDef(20, "map_lobby_black_be00"),
     ) + (1..5).map { index ->
         LobbyVariantDef(20 + index, "map_cardlobby${index.toString().padStart(2, '0')}")
     } + (11..15).map { index ->
@@ -87,25 +90,15 @@ val LOBBY_VARIANTS: List<LobbyVariantDef> =
 private val LOBBY_VARIANTS_BY_FILE_NAME =
     LOBBY_VARIANTS.associateBy { it.datFileName }.toMutableMap().apply {
         // Original Episode III filenames used by older clients.
-        this["map_lobby_soccer01o.dat"] = LOBBY_VARIANTS[25]
-        this["map_lobby_soccer02o.dat"] = LOBBY_VARIANTS[26]
+        this["map_lobby_soccer01o.dat"] = getValue("map_soccer11o.dat")
+        this["map_lobby_soccer02o.dat"] = getValue("map_soccer12o.dat")
     }
 
 fun getLobbyVariant(number: Int): LobbyVariantDef? =
     LOBBY_VARIANTS.getOrNull(number - 1)?.takeIf { it.number == number }
 
-/**
- * Resolves the resource basename for an editor lobby variant.
- *
- * Variant 0 predates Ephinea's numbered layout. Its geometry uses `map_lobby_00`, while its
- * texture has always fallen back to lobby 1 because there is no `map_lobby_00.xvm`.
- */
-internal fun getLobbyAssetBaseName(number: Int, texture: Boolean): String? =
-    if (number == 0) {
-        if (texture) "map_lobby_01" else "map_lobby_00"
-    } else {
-        getLobbyVariant(number)?.assetBaseName
-    }
+internal fun getLobbyAssetBaseName(variantId: Int): String? =
+    LOBBY_VARIANTS.getOrNull(variantId)?.assetBaseName
 
 /** Returns the Ephinea lobby number associated with a loose lobby object DAT. */
 fun parseLobbyDatFilename(fileName: String): Int? =

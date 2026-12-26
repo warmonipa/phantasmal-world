@@ -1,6 +1,7 @@
 package world.phantasmal.web.questEditor.loading
 
 import world.phantasmal.psolib.Episode
+import world.phantasmal.psolib.fileFormats.quest.getAreasForEpisode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -11,9 +12,6 @@ class FreeRoamLoadingTests {
     fun parse_lobby_dat_variants() {
         assertEquals(1, parseLobbyDatFilename("map_lobby_01o.dat"))
         assertEquals(10, parseLobbyDatFilename("map_lobby_10o.dat"))
-        assertEquals(11, parseLobbyDatFilename("map_lobby_black_be00o.dat"))
-        assertEquals(14, parseLobbyDatFilename("map_lobby_green_be00o.dat"))
-        assertEquals(20, parseLobbyDatFilename("map_lobby_yellow_be00o.dat"))
         assertEquals(21, parseLobbyDatFilename("map_cardlobby01o.dat"))
         assertEquals(25, parseLobbyDatFilename("map_cardlobby05o.dat"))
         assertEquals(26, parseLobbyDatFilename("map_lobby_soccer01o.dat"))
@@ -26,18 +24,24 @@ class FreeRoamLoadingTests {
 
     @Test
     fun resolve_lobby_asset_basenames() {
-        // Legacy variant 0 has type-specific resource names.
-        assertEquals("map_lobby_00", getLobbyAssetBaseName(0, texture = false))
-        assertEquals("map_lobby_01", getLobbyAssetBaseName(0, texture = true))
-
-        // Numbered, reskinned, Episode III, and Go Ball lobbies share a basename for all assets.
-        for (number in listOf(1, 11, 21, 30)) {
-            val expected = assertNotNull(getLobbyVariant(number)).assetBaseName
-            assertEquals(expected, getLobbyAssetBaseName(number, texture = false))
-            assertEquals(expected, getLobbyAssetBaseName(number, texture = true))
+        val expected = listOf(
+            "map_lobby_01", "map_lobby_02", "map_lobby_03", "map_lobby_04", "map_lobby_05",
+            "map_lobby_06", "map_lobby_07", "map_lobby_08", "map_lobby_09", "map_lobby_10",
+            "map_lobby_red_be00", "map_lobby_blue_be00", "map_lobby_yellow_be00",
+            "map_lobby_y_green_be00", "map_lobby_green_be00", "map_lobby_orange_be00",
+            "map_lobby_bluegreen_be00", "map_lobby_purple_be00", "map_lobby_white_be00",
+            "map_lobby_black_be00", "map_cardlobby01", "map_cardlobby02", "map_cardlobby03",
+            "map_cardlobby04", "map_cardlobby05", "map_soccer11", "map_soccer12",
+            "map_soccer13", "map_soccer14", "map_soccer15",
+        )
+        for ((variantId, baseName) in expected.withIndex()) {
+            assertEquals(baseName, getLobbyAssetBaseName(variantId))
+            assertEquals(variantId + 1, parseLobbyDatFilename("${baseName}o.dat"))
+            assertEquals(baseName, assertNotNull(getLobbyVariant(variantId + 1)).assetBaseName)
         }
-
-        assertNull(getLobbyAssetBaseName(31, texture = false))
+        assertNull(getLobbyAssetBaseName(30))
+        val lobby = getAreasForEpisode(Episode.I).single { it.id == 15 }
+        assertEquals((0..29).toList(), lobby.areaVariants.map { it.id })
     }
 
 

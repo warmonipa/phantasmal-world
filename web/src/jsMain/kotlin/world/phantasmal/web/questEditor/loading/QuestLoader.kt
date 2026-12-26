@@ -53,20 +53,20 @@ class QuestLoader(private val assetLoader: AssetLoader) : DisposableContainer() 
         return loadQuest("/city/city_ep_$ver.qst")
     }
 
-    suspend fun loadLobbyQuest(variant: Int, objectData: Buffer? = null): Quest {
-        val definition = requireNotNull(getLobbyVariant(variant)) {
-            "Unknown lobby number $variant."
+    suspend fun loadLobbyQuest(number: Int, objectData: Buffer? = null): Quest {
+        val definition = requireNotNull(getLobbyVariant(number)) {
+            "Unknown lobby number $number."
         }
         // All lobby entries use the same editor quest shell. The floor mapping and object DAT
         // below select the actual Ephinea lobby.
         val quest = loadQuest("/lobby/lobby_01.qst")
-        quest.name = "Lobby ${variant.toString().padStart(2, '0')}"
+        quest.name = "Lobby ${number.toString().padStart(2, '0')}"
         quest.floorMappings = listOf(
             FloorMapping(
                 floorId = LOBBY_FLOOR_ID,
                 mapId = LOBBY_FLOOR_ID,
                 mapAreaId = LOBBY_FLOOR_ID,
-                mapVariation = variant,
+                mapVariation = number - 1,
             )
         )
 

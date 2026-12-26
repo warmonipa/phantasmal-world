@@ -185,7 +185,7 @@ class QuestEditorToolbarControllerTests : WebTestSuite {
             val lobbyLabel = "Lobby ${number.toString().padStart(2, '0')}"
             assertTrue(ctrl.currentArea.value?.label?.contains(lobbyLabel) == true)
             assertEquals(15, components.questEditorStore.currentArea.value?.id)
-            assertEquals(number, components.questEditorStore.currentAreaVariant.value?.id)
+            assertEquals(number - 1, components.questEditorStore.currentAreaVariant.value?.id)
             assertTrue(
                 components.questEditorStore.currentQuest.value?.objects?.value?.isNotEmpty() == true
             )
@@ -221,7 +221,30 @@ class QuestEditorToolbarControllerTests : WebTestSuite {
         assertFalse(ctrl.result.value is Failure)
         assertEquals(1, components.questEditorStore.currentQuest.value?.objects?.value?.size)
         assertEquals(15, components.questEditorStore.currentArea.value?.id)
-        assertEquals(1, components.questEditorStore.currentAreaVariant.value?.id)
+        assertEquals(0, components.questEditorStore.currentAreaVariant.value?.id)
+    }
+
+    @Test
+    fun quest_lobby_mapping_uses_zero_based_variation() = testAsync {
+        val ctrl = disposer.add(QuestEditorToolbarController(
+            components.uiStore,
+            components.areaStore,
+            components.questEditorStore,
+            components.questEditorUiStore,
+            components.asmStore,
+        ))
+        val quest = createQuestModel(
+            episode = Episode.I,
+            floorMappingsFromScript = false,
+            floorMappings = listOf(
+                FloorMapping(floorId = 15, mapId = 15, mapAreaId = 15, mapVariation = 2),
+            ),
+        )
+        components.questEditorStore.setCurrentQuest(quest)
+
+        val lobby = ctrl.areas.value.single { it.floorId == 15 }
+        assertEquals(2, lobby.variant?.id)
+        assertEquals("Floor 15 — Lobby 03", lobby.label)
     }
 
     @Test

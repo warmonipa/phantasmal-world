@@ -130,7 +130,7 @@ class AsmFloorMappingTests : WebTestSuite {
         asm.textModel.value!!.setValue("999:\n    ret")
         awaitLabel(asm, 999)
         assertEquals(expected, quest.floorMappings)
-        assertEquals(26, components.questEditorStore.currentAreaVariant.value?.id)
+        assertEquals(25, components.questEditorStore.currentAreaVariant.value?.id)
     }
 
     @Test
