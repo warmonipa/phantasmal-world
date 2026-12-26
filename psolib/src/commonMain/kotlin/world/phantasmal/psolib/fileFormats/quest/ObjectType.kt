@@ -1683,9 +1683,24 @@ enum class ObjectType(
         ),
         typeId = 192,
         properties = listOf(
-            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Unused (param1)",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Overwritten with a constant when the button is created, so it has no effect.",
+            ),
+            EntityProp(
+                name = "Unused (param2)",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Overwritten with a constant when the button is created, so it has no effect.",
+            ),
+            EntityProp(
+                name = "Unused (param3)",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Overwritten with a constant when the button is created, so it has no effect.",
+            ),
             EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
                 name = "Sticky",
@@ -2041,9 +2056,24 @@ enum class ObjectType(
         ),
         typeId = 257,
         properties = listOf(
-            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Unused (param1)",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Overwritten with a constant when the button is created, so it has no effect.",
+            ),
+            EntityProp(
+                name = "Unused (param2)",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Overwritten with a constant when the button is created, so it has no effect.",
+            ),
+            EntityProp(
+                name = "Unused (param3)",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Overwritten with a constant when the button is created, so it has no effect.",
+            ),
             EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
                 name = "Sticky",
@@ -2247,9 +2277,24 @@ enum class ObjectType(
         ),
         typeId = 323,
         properties = listOf(
-            EntityProp(name = "Scale X", offset = 40, type = EntityPropType.F32),
-            EntityProp(name = "Scale Y", offset = 44, type = EntityPropType.F32),
-            EntityProp(name = "Scale Z", offset = 48, type = EntityPropType.F32),
+            EntityProp(
+                name = "Unused (param1)",
+                offset = 40,
+                type = EntityPropType.F32,
+                description = "Overwritten with a constant when the button is created, so it has no effect.",
+            ),
+            EntityProp(
+                name = "Unused (param2)",
+                offset = 44,
+                type = EntityPropType.F32,
+                description = "Overwritten with a constant when the button is created, so it has no effect.",
+            ),
+            EntityProp(
+                name = "Unused (param3)",
+                offset = 48,
+                type = EntityPropType.F32,
+                description = "Overwritten with a constant when the button is created, so it has no effect.",
+            ),
             EntityProp(name = "Switch flag", offset = 52, type = EntityPropType.I32),
             EntityProp(
                 name = "Sticky",

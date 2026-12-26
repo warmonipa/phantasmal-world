@@ -214,9 +214,9 @@ Object	LaserSquareFenceEx	44	F32	Collision half-depth	Half of the collision dept
 Object	LaserSquareFenceEx	48	F32	Collision half-length	Half of the collision length, parallel to the lasers (newserv doubles it).
 Object	LaserSquareFenceEx	52	I32	Switch flag	
 Object	LaserSquareFenceEx	60	I32	Model	
-Object	FloorPanel1	40	F32	Scale X	
-Object	FloorPanel1	44	F32	Scale Y	
-Object	FloorPanel1	48	F32	Scale Z	
+Object	FloorPanel1	40	F32	Unused (param1)	Overwritten with a constant when the button is created, so it has no effect.
+Object	FloorPanel1	44	F32	Unused (param2)	Overwritten with a constant when the button is created, so it has no effect.
+Object	FloorPanel1	48	F32	Unused (param3)	Overwritten with a constant when the button is created, so it has no effect.
 Object	FloorPanel1	52	I32	Switch flag	
 Object	FloorPanel1	56	I32	Sticky	Negative: temporary, the switch flag turns off when the player steps off. Zero or more: permanent. Offline single player is always permanent.
 Object	Caves4ButtonDoor	52	I32	First switch flag	Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.
@@ -249,9 +249,9 @@ Object	FloorPanel2	60	I32	Sound mode and index	Low 16 bits: the sound to play (0
 Object	DestructableRockCaves1	52	I32	Switch flag	
 Object	MinesDoor	52	I32	First switch flag	Base switch flag: the door needs this flag and the ones after it. Negative: always unlocked.
 Object	MinesDoor	56	I32	Unused switch flags	4 minus the number of switch flags the door needs: 0 = 4 switches, 1 = 3 switches, and so on.
-Object	FloorPanel3	40	F32	Scale X	
-Object	FloorPanel3	44	F32	Scale Y	
-Object	FloorPanel3	48	F32	Scale Z	
+Object	FloorPanel3	40	F32	Unused (param1)	Overwritten with a constant when the button is created, so it has no effect.
+Object	FloorPanel3	44	F32	Unused (param2)	Overwritten with a constant when the button is created, so it has no effect.
+Object	FloorPanel3	48	F32	Unused (param3)	Overwritten with a constant when the button is created, so it has no effect.
 Object	FloorPanel3	52	I32	Switch flag	
 Object	FloorPanel3	56	I32	Sticky	Negative: temporary, the switch flag turns off when the player steps off. Zero or more: permanent. Offline single player is always permanent.
 Object	MinesSwitchDoor	52	I32	Switch flag	Switch flag that unlocks the door. Negative: always unlocked. Above 0x100: always locked.
@@ -272,9 +272,9 @@ Object	RuinsWarpSiteToSite	44	F32	Destination Y
 Object	RuinsWarpSiteToSite	48	F32	Destination Z	
 Object	RuinsWarpSiteToSite	52	Angle	Destination angle	
 Object	RuinsSwitch	52	I32	Switch flag	
-Object	FloorPanel4	40	F32	Scale X	
-Object	FloorPanel4	44	F32	Scale Y	
-Object	FloorPanel4	48	F32	Scale Z	
+Object	FloorPanel4	40	F32	Unused (param1)	Overwritten with a constant when the button is created, so it has no effect.
+Object	FloorPanel4	44	F32	Unused (param2)	Overwritten with a constant when the button is created, so it has no effect.
+Object	FloorPanel4	48	F32	Unused (param3)	Overwritten with a constant when the button is created, so it has no effect.
 Object	FloorPanel4	52	I32	Switch flag	
 Object	FloorPanel4	56	I32	Sticky	Negative: temporary, the switch flag turns off when the player steps off. Zero or more: permanent. Offline single player is always permanent.
 Object	Ruins1Door	52	I32	Switch flag	

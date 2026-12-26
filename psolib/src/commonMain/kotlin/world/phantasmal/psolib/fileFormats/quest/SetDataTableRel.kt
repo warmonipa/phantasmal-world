@@ -7,9 +7,10 @@ import world.phantasmal.psolib.cursor.Cursor
  * Parsed PSO V3 GC `SetDataTable*.rel`. Maps `(area, layout, entities)` indices to the
  * basenames used to construct map data filenames.
  *
- * On a V3 GC disc the actual on-disk file is `<areaSetupBasename>d.dat` (objects) and
- * `<areaSetupBasename>ad.dat` (enemies + events). The longer obj/enemy basenames are
- * exposed too but the disc does not use them as filenames.
+ * The disc uses the short setup basename for `<areaSetupBasename>d.dat` and its alternate
+ * `<areaSetupBasename>ad.dat`. Both store 68-byte decoration object records for lights,
+ * particles and ambient sounds. Neither contains enemies or events. The client loads
+ * only one list, as described in [DatFilenameStyle].
  */
 class SetDataTableRel(
     /** Indexed `[area][layout][entities]`. */

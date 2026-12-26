@@ -203,8 +203,8 @@ class QuestLoader(private val assetLoader: AssetLoader) : DisposableContainer() 
      * Loads per-floor dat (obj + npc) and evt files for each floor in the area's floor range.
      * Returns the list of [DatFloorSection]s and a map of floorId to (objDatName, npcDatName, evtName).
      *
-     * On V3 GC there is no separate `.evt` file — events are inline in the object/npc dat,
-     * so [DatFloorSection.eventData] is left empty and the third triple element is "".
+     * V3 GC has no separate `.evt` file and its decoration lists hold no events, so
+     * [DatFloorSection.eventData] is left empty and the third triple element is "".
      */
     private suspend fun loadFloorSections(
         dataDir: FileSystemDirectoryHandle,
@@ -230,25 +230,17 @@ class QuestLoader(private val assetLoader: AssetLoader) : DisposableContainer() 
             val evtName: String
             val relEntry = relTable?.get(floor, v1, v2)
             if (relEntry != null) {
-                // V3 GC REL-driven path. On this disc:
-                //   `<setup>d.dat`  = primary entity list (main data)
-                //   `<setup>ad.dat` = holiday-decoration overlay used only during seasonal
-                //                     events (Halloween / Easter / Christmas — see
-                //                     `bm_ene_lappy_ap_hw.bml` etc. on the same disc).
-                // Both files share the 68-byte stride and the same entity-type numbering;
-                // most areas have byte-identical d/ad (no decoration), only a few differ.
-                //
-                // We load `d.dat` only — treating `ad.dat` as if it were a BB-style 72-byte
-                // NPC array caused misalignment and rendered Halloween entities on top of
-                // the main scene. NPCs come either from this list (by type ID) or from
-                // `npc_act` calls in the bin script.
+                // The client selects one decoration list. It uses `ad.dat` for an internal override
+                // or on Ultimate when the GC lobby/game state value is zero. We load only `d.dat`.
+                // Reading 68-byte `ad.dat` records as a 72-byte NPC array misaligns them.
+                // On the GC disc, 51 of 53 pairs are byte-identical. Only `map_forest01` and
+                // `map_forest02` differ. `map_boss04` has only `ad.dat`.
                 objCandidates = listOf("${relEntry.areaSetupBasename}d.dat")
                 npcCandidates = emptyList()
                 evtName = ""
             } else {
                 objCandidates = datCandidates(floorInfo, v1, v2, DatFileType.OBJECTS, datStyle, offlineSuffix)
-                // V3 `ad.dat` is the holiday overlay (68-byte stride), not a BB-style NPC array:
-                // never load it as NPCs (misaligned) nor write it back, same as the rel path above.
+                // As above, V3 loads only `d.dat` and never reads or writes `ad.dat` as NPCs.
                 npcCandidates = if (datStyle == DatFilenameStyle.V3) emptyList()
                 else datCandidates(floorInfo, v1, v2, DatFileType.ENEMIES, datStyle, offlineSuffix)
                 evtName = if (datStyle == DatFilenameStyle.BB)

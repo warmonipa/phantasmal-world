@@ -484,9 +484,9 @@ internal fun setObjectDefaultData(type: ObjectType, data: Buffer) {
         ObjectType.FloorPanel1 -> {
             data.setShort(4, 1556)
             data.setShort(6, 4)
-            data.setFloat(40, 1.000000238418579f) // Scale x
-            data.setFloat(44, 1.000000238418579f) // Scale y
-            data.setFloat(48, 0.9990062713623047f) // Scale z
+            data.setFloat(40, 1.000000238418579f) // Unused (param1)
+            data.setFloat(44, 1.000000238418579f) // Unused (param2)
+            data.setFloat(48, 0.9990062713623047f) // Unused (param3)
             data.setInt(64, -1929651776)
         }
 
@@ -774,9 +774,9 @@ internal fun setObjectDefaultData(type: ObjectType, data: Buffer) {
         ObjectType.FloorPanel4 -> {
             data.setShort(4, 1660)
             data.setShort(6, 9)
-            data.setFloat(40, 0f) // Scale x
-            data.setFloat(44, 0f) // Scale y
-            data.setFloat(48, 0f) // Scale z
+            data.setFloat(40, 0f) // Unused (param1)
+            data.setFloat(44, 0f) // Unused (param2)
+            data.setFloat(48, 0f) // Unused (param3)
             data.setInt(64, -1929749648)
         }
 
